@@ -972,6 +972,19 @@ html.sc-enabled:not(#sc-specificity) [class*="_diffLine"]:is([class*="_before"],
 html.sc-enabled [class*="_diffLinePair"][data-merge-flash] {
   border-radius: 0;
 }
+/* "Show full tab": the History card's bevelled link button (was a pill with a
+   green hover). Fill and text are both ours, so it reads on either page. */
+html.sc-enabled [class*="_showFullTab"] {
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled [class*="_showFullTab"]:hover {
+  background: var(--sc-btn-bg-hover);
+  color: var(--sc-text);
+}
 /* The blocks behind the changed notes */
 html.sc-enabled svg[data-testid^="Revision Before"] rect[class*="_diffHighlight"] {
   fill: color-mix(in srgb, var(--sc-diff-old) 16%, transparent);
