@@ -914,8 +914,10 @@ html.sc-enabled #sc-welcome .sc-wl-done:hover {
  * AFTER green, with yellow date tiles. Here AFTER takes the Color theme and
  * BEFORE a neutral grey, so old and new stay apart in every theme. The view
  * sits on the notation background, which follows Songsterr's own theme, so
- * tints are see-through and greys mix from the page's text colour. The strips
- * under the headings and the History list's rows keep Songsterr's colours.
+ * tints are see-through and greys mix from the page's text colour. Bar
+ * columns, the strips under the headings and the History list's compared rows
+ * all read two Songsterr variables; unchanged bars stay clear by Songsterr's
+ * own rule.
  * ------------------------------------------------------------------------- */
 html.sc-enabled {
   --sc-diff-new: var(--sc-accent);
@@ -923,6 +925,32 @@ html.sc-enabled {
 }
 html.sc-enabled.sc-accent-off {
   --sc-diff-new: var(--text, #80838a);   /* --sc-accent follows our theme, not the page's */
+}
+/* Songsterr sets these on html[color-scheme], hence the extra specificity. */
+html.sc-enabled:not(#sc-specificity) {
+  --revision-background-changes-before: color-mix(in srgb, var(--sc-diff-old) 7%, transparent);
+  --revision-background-changes-after: color-mix(in srgb, var(--sc-diff-new) 10%, transparent);
+  /* changed markers and effect text */
+  --revision-ink-before: color-mix(in srgb, var(--text, #888) 70%, #888);
+  --revision-ink-after: color-mix(in srgb, var(--sc-diff-new) 55%, var(--text, #000));
+  /* History: current row's edge, "synchronization points changed" icon,
+     "Added" track badge, flashed comment */
+  --revision-active-border: var(--sc-diff-new);
+  --mixer-added: color-mix(in srgb, var(--sc-diff-new) 70%, var(--text, #000));
+  --revision-highlighted-comment-in: color-mix(in srgb, var(--sc-diff-new) 45%, transparent);
+  --revision-highlighted-comment-out: color-mix(in srgb, var(--sc-diff-new) 10%, transparent);
+}
+/* History card: song and author links, the notify switch */
+html.sc-enabled [class*="_sidebar"] {
+  --link-color: var(--sc-accent);
+  --link-color-active: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
+  --toggle-notification-on: var(--sc-switch-on, var(--sc-accent-fill));
+  --revision-recover-btn: var(--sc-accent-bg);
+}
+/* "Approved" / "On review" badges; the other states keep their warning colours */
+html.sc-enabled [class*="_label"]:is([class*="_approved"], [class*="_onReview"]) {
+  --revision-moderation-badge-text: var(--sc-on-accent);
+  background: var(--sc-accent-bg);
 }
 /* Date tiles */
 html.sc-enabled span[class*="_versionDate"] {
@@ -938,14 +966,7 @@ html.sc-enabled.sc-accent-off span[class*="_versionDate"] {
   background: color-mix(in srgb, var(--sc-diff-old) 14%, transparent);
   color: var(--text, currentColor);
 }
-/* Changed bars, and the blocks behind the changed notes. Unchanged bars have
-   the same classes, so a bar is told apart by holding highlight blocks. */
-html.sc-enabled [class*="_diffLine"][class*="_before"]:has(rect[class*="_diffHighlight"]) {
-  background: color-mix(in srgb, var(--sc-diff-old) 7%, transparent);
-}
-html.sc-enabled [class*="_diffLine"][class*="_after"]:has(rect[class*="_diffHighlight"]) {
-  background: color-mix(in srgb, var(--sc-diff-new) 10%, transparent);
-}
+/* The blocks behind the changed notes */
 html.sc-enabled svg[data-testid^="Revision Before"] rect[class*="_diffHighlight"] {
   fill: color-mix(in srgb, var(--sc-diff-old) 16%, transparent);
 }
