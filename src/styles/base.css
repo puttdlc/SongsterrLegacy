@@ -966,6 +966,12 @@ html.sc-enabled.sc-accent-off span[class*="_versionDate"] {
   background: color-mix(in srgb, var(--sc-diff-old) 14%, transparent);
   color: var(--text, currentColor);
 }
+/* The bar columns: square, like our cards. Songsterr rounds each changed run
+   by 20px at its ends and every bar by 3px (notches between bars). */
+html.sc-enabled:not(#sc-specificity) [class*="_diffLine"]:is([class*="_before"], [class*="_after"]),
+html.sc-enabled [class*="_diffLinePair"][data-merge-flash] {
+  border-radius: 0;
+}
 /* The blocks behind the changed notes */
 html.sc-enabled svg[data-testid^="Revision Before"] rect[class*="_diffHighlight"] {
   fill: color-mix(in srgb, var(--sc-diff-old) 16%, transparent);
