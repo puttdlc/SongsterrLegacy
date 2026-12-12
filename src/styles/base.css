@@ -674,6 +674,25 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
   html.sc-enabled header#header {
     font-family: var(--sc-font);
   }
+  /* Hover on the artist / author links fades to Songsterr's green
+     (--tab-header-hover, --link-color-active); the History page's song link
+     and "Last edited by" link are green by --link-color. Set on the
+     variables, not the colours, so the transition stays in the theme. */
+  html.sc-enabled:not(#sc-specificity) {
+    --link-color: var(--sc-accent);
+    --link-color-active: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
+    --tab-header-hover: var(--sc-accent);
+  }
+  html.sc-enabled header#header,
+  html.sc-enabled [class*="_infoRow"] {
+    --link-color: var(--sc-accent);
+    --link-color-active: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
+    --tab-header-hover: var(--sc-accent);
+  }
+  html.sc-enabled header#header a:is([class*="_lastEditLink"], [class*="_songTitle"], [class*="_artist"]) {
+    text-decoration-color: currentColor;
+    border-bottom-color: currentColor;
+  }
   html.sc-enabled header#header [class*="_song"] {
     font-family: var(--sc-font);
     letter-spacing: -0.01em;
