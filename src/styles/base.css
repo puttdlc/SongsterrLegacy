@@ -470,7 +470,9 @@ html.sc-enabled [data-feature] > [class*="_field"] [class*="_icon"] {
    range is a rect with rx="8". Songsterr colours them with --loop-color
    (its own green) and multiplies the range onto the page. Handles follow
    the accent with a tight shadow, the range gets the theme's corner. */
-html.sc-enabled {
+/* Songsterr sets --loop-color on html[color-scheme=light|dark] too, which
+   beat a plain html.sc-enabled on every Appearance but Device theme. */
+html.sc-enabled:not(#sc-specificity) {
   --loop-color: var(--sc-accent-fill, var(--sc-accent));
   --loop-hover-color: var(--sc-accent-hover);
 }
@@ -562,7 +564,7 @@ html.sc-enabled.sc-accent-off [data-feature] > [class*="_fieldOn"] {
   background: var(--sc-text);
   color: var(--sc-surface);
 }
-html.sc-enabled.sc-accent-off {
+html.sc-enabled:not(#sc-specificity).sc-accent-off {
   --loop-color: var(--sc-text-muted);
   --loop-hover-color: var(--sc-text);
 }
@@ -947,10 +949,23 @@ html.sc-enabled [class*="_sidebar"] {
   --toggle-notification-on: var(--sc-switch-on, var(--sc-accent-fill));
   --revision-recover-btn: var(--sc-accent-bg);
 }
+/* Compare view's header rows: "Show all bars." link and the Sheet / Tab
+   dropdown's arrow read --link-color, which is Songsterr's green. */
+html.sc-enabled [class*="_infoRow"] {
+  --link-color: var(--sc-accent);
+  --link-color-active: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
+}
+html.sc-enabled [class*="_infoRow"] a {
+  color: var(--sc-accent);
+}
+html.sc-enabled [class*="_infoRow"] :is([class*="_arrow"], [class*="_chevron"]) {
+  fill: var(--sc-accent);
+}
 /* "Approved" / "On review" badges; the other states keep their warning colours */
 html.sc-enabled [class*="_label"]:is([class*="_approved"], [class*="_onReview"]) {
   --revision-moderation-badge-text: var(--sc-on-accent);
   background: var(--sc-accent-bg);
+  border-radius: 2px;
 }
 /* Date tiles */
 html.sc-enabled span[class*="_versionDate"] {

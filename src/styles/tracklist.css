@@ -133,3 +133,46 @@ html.sc-enabled #default-mixer [class*="_tooltipButton"] {
 html.sc-enabled #default-mixer [class*="_tooltipButton"] svg {
   fill: var(--sc-icon);
 }
+
+/* ---------------------------------------------------------------------------
+ * tracklist.diff: the mixer opened from History (revision compare). Own
+ * component (MixerDiff, classes `_item`, `_itemActive`, `_itemUnchanged`),
+ * rows have no `mixer-item-` id, so the rules above never reached it.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled [class*="_mixerDiff"] [class*="_tracks"] {
+  gap: 0;
+}
+html.sc-enabled [class*="_mixerDiff"] [class*="_item"]:is([class$="_item"], [class*="_item "]) {
+  border-radius: 0;
+  border-bottom: 1px solid var(--sc-divider);
+  background: transparent;
+  transition: background-color var(--sc-ease);
+}
+html.sc-enabled [class*="_mixerDiff"] [class*="_item"]:is([class$="_item"], [class*="_item "]):hover {
+  background: var(--sc-row-hover);
+}
+html.sc-enabled [class*="_mixerDiff"] [class*="_itemActive"],
+html.sc-enabled [class*="_mixerDiff"] [class*="_itemActive"]:hover {
+  background: var(--sc-selected-bg);
+  box-shadow: inset 3px 0 0 var(--sc-accent);
+  color: var(--sc-selected-fg);
+}
+html.sc-enabled [class*="_mixerDiff"] [class*="_itemActive"] :is([class*="_name"], [class*="_instrument"]) {
+  color: var(--sc-selected-fg);
+}
+html.sc-enabled [class*="_mixerDiff"] [class*="_icon"][class*="_iconActive"] {
+  fill: var(--sc-selected-fg);
+}
+html.sc-enabled [class*="_mixerDiff"] [class*="_instrument"] {
+  font: 600 var(--sc-font-size) / 1.3 var(--sc-font);
+  letter-spacing: 0;
+}
+html.sc-enabled [class*="_mixerDiff"] [class*="_name"] {
+  font: 400 var(--sc-font-size-small) / 1.3 var(--sc-font);
+  letter-spacing: 0;
+}
+
+/* The green dot beside playing tracks (--mixer-indication-active), in both mixers. */
+html.sc-enabled [class*="_indicationActive"] {
+  background: var(--sc-accent-fill, var(--sc-accent));
+}
