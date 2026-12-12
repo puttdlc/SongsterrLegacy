@@ -176,3 +176,9 @@ html.sc-enabled [class*="_mixerDiff"] [class*="_name"] {
 html.sc-enabled [class*="_indicationActive"] {
   background: var(--sc-accent-fill, var(--sc-accent));
 }
+/* While playing, the dot of the sounding track pulses (_indicationAnimated):
+   its keyframes fade the background to --mixer-chosen-text, so that is the
+   variable to set; a background rule can't beat an animation. */
+html.sc-enabled [class*="_indicationAnimated"] {
+  --mixer-chosen-text: var(--sc-accent-fill, var(--sc-accent));
+}
