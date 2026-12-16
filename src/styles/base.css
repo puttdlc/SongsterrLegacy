@@ -102,10 +102,27 @@ html.sc-enabled #note-editing-menu {
   --editor-cursor-bg-0: var(--sc-accent-bg);
   --editor-cursor-hover-bg-0: var(--sc-accent-bg-hover, var(--sc-accent-bg));
 }
+/* The selected note on the tab (the gold square with the folded corner), its
+   hover, the rhythm preview and the active-bar highlights are voice 1's gold
+   too. Voices 2-4 keep theirs. Songsterr sets these on html[color-scheme]. */
+html.sc-enabled:not(#sc-specificity) {
+  --editor-cursor-bg-0: var(--sc-accent);
+  --editor-cursor-hover-bg-0: var(--sc-accent-hover, var(--sc-accent));
+  --editor-active-bg: var(--sc-accent);
+  --editor-rhythm-preview-bg-0: var(--sc-accent);
+}
+
 /* Tiles: the extension's button edge (hairline ring + bevel, pressed bevel on
    chosen ones). Drawn with inset shadows so the 25px tiles don't grow. */
 html.sc-enabled #note-editing-menu {
   --context-menu-item-surface: var(--sc-btn-bg);
+  --popup-surface: var(--sc-surface);
+  --context-menu-submenu-surfase: var(--sc-surface-sunken);
+}
+/* The frame behind the tiles: theme surface, hairline, tight shadow, bevel. */
+html.sc-enabled #note-editing-menu [class*="_toolsBlock"] {
+  border-radius: var(--sc-radius-panel);
+  box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev), var(--sc-bevel);
 }
 html.sc-enabled #note-editing-menu :is(button[class*="_group"], button[class*="_dualLeft"], button[class*="_dualRight"]) {
   box-shadow: inset 0 0 0 1px var(--sc-border), var(--sc-bevel);
