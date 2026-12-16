@@ -88,20 +88,11 @@ html.sc-enabled:not(#sc-specificity) {
 
 /* ---------------------------------------------------------------------------
  * editor.palette: the note editing menu (#note-editing-menu, inside the tab).
- * Chosen tiles, hover and the submenu corner flag are Songsterr's yellow, and
- * the first voice's highlight is the same gold (--editor-cursor-bg-0). They
- * follow the Color theme now; voices 2-4 keep their own colours, since they
- * tell the voices apart. Shapes already come from section 1. Set on the menu
+ * Songsterr's gold for chosen / hovered tiles, the submenu corner flag and
+ * voice 1 stays (user's choice, like the selected note on the tab); shapes
+ * already come from section 1, the edge and frame are below. Set on the menu
  * itself: it sits outside the chrome containers of section 2.
  * ------------------------------------------------------------------------- */
-html.sc-enabled #note-editing-menu {
-  --context-menu-item-active: var(--sc-accent-bg);
-  --context-menu-item-hover: var(--sc-accent-bg-hover, var(--sc-accent-bg));
-  --context-menu-icon-hover: var(--sc-on-accent);
-  --submenu-marker: var(--sc-accent);
-  --editor-cursor-bg-0: var(--sc-accent-bg);
-  --editor-cursor-hover-bg-0: var(--sc-accent-bg-hover, var(--sc-accent-bg));
-}
 /* Tiles: the extension's button edge (hairline ring + bevel, pressed bevel on
    chosen ones). Drawn with inset shadows so the 25px tiles don't grow. */
 html.sc-enabled #note-editing-menu {
@@ -121,7 +112,7 @@ html.sc-enabled #note-editing-menu :is(button[class*="_group"], button[class*="_
   box-shadow: none;
 }
 html.sc-enabled #note-editing-menu button:is([class*="_groupActive"], [class*="_dualRightExpanded"], [aria-pressed="true"]) {
-  box-shadow: inset 0 0 0 1px var(--sc-accent-border, var(--sc-border)), var(--sc-bevel-pressed);
+  box-shadow: inset 0 0 0 1px var(--sc-border), var(--sc-bevel-pressed);
 }
 
 /* ---------------------------------------------------------------------------
