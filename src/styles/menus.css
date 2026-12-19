@@ -423,6 +423,39 @@ html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*=
   opacity: 0.5;
 }
 
+/* Download window: the picture over "Choose file format" (sound bars, a note
+   on a tile) is an image with Songsterr's green baked in. It stays in place,
+   invisible, to keep its space; the same picture is drawn over it: the tile
+   (::before), then bars and note as a mask filled with the accent (::after). */
+html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"] {
+  position: relative;
+}
+html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"] img {
+  opacity: 0;
+}
+html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: calc(50% - 22px);
+  width: 45px;
+  height: 60px;
+  border-radius: 5px;
+  background: var(--sc-surface-sunken);
+  box-shadow: 0 3px 8px var(--sc-shade);
+}
+html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(50% - 73px);
+  width: 146px;
+  height: 80px;
+  background: var(--sc-accent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cfilter id='g' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.6'/%3E%3C/filter%3E%3Cpath id='p' d='M8 29.5V40.5M138 29.5V40.5M14.2 26V44.5M131.8 26V44.5M20.4 23.5V47M125.6 23.5V47M26.6 26V44.5M119.4 26V44.5M32.8 29.5V40.5M113.2 29.5V40.5M39 20.5V49.5M107 20.5V49.5M45.2 29.5V40.5M100.8 29.5V40.5M65.9 38.2C62.8 38.2 60.6 40.4 60.6 42.6C60.6 44.5 62.3 45.6 64.4 45.6C67.3 45.6 69.7 43.6 69.7 41.2V25.4L83.8 22.4V39.3C83.8 41.7 81.4 43.6 78.8 43.6C76.6 43.6 75 42.5 75 40.6C75 38.2 77.2 36.4 80.1 36.4M74.4 29.4L83.8 27.5'/%3E%3Cuse href='%23p' y='1.5' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cfilter id='g' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.6'/%3E%3C/filter%3E%3Cpath id='p' d='M8 29.5V40.5M138 29.5V40.5M14.2 26V44.5M131.8 26V44.5M20.4 23.5V47M125.6 23.5V47M26.6 26V44.5M119.4 26V44.5M32.8 29.5V40.5M113.2 29.5V40.5M39 20.5V49.5M107 20.5V49.5M45.2 29.5V40.5M100.8 29.5V40.5M65.9 38.2C62.8 38.2 60.6 40.4 60.6 42.6C60.6 44.5 62.3 45.6 64.4 45.6C67.3 45.6 69.7 43.6 69.7 41.2V25.4L83.8 22.4V39.3C83.8 41.7 81.4 43.6 78.8 43.6C76.6 43.6 75 42.5 75 40.6C75 38.2 77.2 36.4 80.1 36.4M74.4 29.4L83.8 27.5'/%3E%3Cuse href='%23p' y='1.5' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* Submit buttons (Print, the mixer's "Add track" link in the editor ...):
    flat accent slab -> the bevelled accent button of the Classic play button. */
 html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"] {
