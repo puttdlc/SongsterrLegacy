@@ -1095,6 +1095,266 @@ html.sc-enabled [class*="_speedSliderPointer"] {
   background-color: var(--sc-accent-fill);
 }
 
+/* menus.speedBox: the player Speed popup's own box. A Songsterr release
+   (Dec 2026) dropped its layout rules while keeping the markup, so the
+   popup lost its window and spilled along the top of the page. These
+   restate the layout it had, found by the dialog's data-tab-control. Position
+   "fixed" also matters to content.js: only fixed popups are put over (Classic)
+   or level with (Legacy) their button. */
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) {
+  position: fixed;
+  right: var(--controls-panel-right, 15px);
+  bottom: 0;
+  z-index: var(--zIndexTabPopup, 75);
+  box-sizing: border-box;
+  width: min(var(--controls-panel-width, 360px), 100vw);
+  user-select: none;
+  touch-action: manipulation;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_popup"]:not([class*="_popupContent"], [class*="_popupHeader"], [class*="_popupClose"]) {
+  box-sizing: border-box;
+  border-radius: var(--controls-popup-border-radius, 0);
+  background: var(--popup-surface, var(--sc-bg));
+  box-shadow: var(--popup-shadow, var(--sc-elev));
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_popupContent"] {
+  display: flex;
+  flex-direction: column;
+}
+/* Tempo strip: - 120 bpm + */
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmStrip"] {
+  padding: 6px 0;
+  background: var(--speed-bpm-strip, var(--sc-surface-sunken));
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmControls"] {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) button[class*="_bpmButton"] {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 40px;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmIcon"] {
+  display: block;
+  fill: currentColor;
+  pointer-events: none;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmIconMinus"] {
+  width: 12px;
+  height: 1px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmIconPlus"] {
+  width: 11px;
+  height: 11px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmValue"] {
+  min-width: 90px;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+/* Slider, its end labels, and the value bubble riding above the thumb */
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSlider"]:not([class*="_speedSliderTrack"] *, [class*="_speedSliderTrack"], [class*="_speedSliderLabels"]) {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 15px 13px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderLabels"] {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px 2px 0;
+  color: var(--text-second, var(--sc-text-muted));
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderTrack"] {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderInput"] {
+  margin: 4px 0;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) :is([class*="_speedSliderBubble"], [class*="_speedSliderPointer"]) {
+  position: absolute;
+  transform: translate(-50%);
+  pointer-events: none;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderBubble"] {
+  bottom: calc(100% + 7px);
+  padding: 1px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderPointer"] {
+  bottom: calc(100% + 3px);
+  width: 18px;
+  height: 4px;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+/* Preset tiles */
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_presetSpeed"] {
+  padding: 10px 15px 20px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_grid"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px 10px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) button[class*="_preset"] {
+  width: 100%;
+  min-width: 0;
+  max-width: 58px;
+  height: 44px;
+  padding: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: normal;
+  text-overflow: clip;
+}
+/* Fine tuning view ("- | +") */
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineTuning"] {
+  padding: 0 15px 20px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineControls"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineValue"]:not([class*="_fineValuePercent"]) {
+  display: flex;
+  flex: auto;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineValuePercent"] {
+  color: var(--text);
+  font-size: 60px;
+  font-weight: 600;
+  line-height: normal;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) button[class*="_backButton"] {
+  width: 100%;
+  margin-top: 10px;
+}
+@media (width < 480px) and (height < 990px) and (orientation: portrait) {
+  html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) {
+    right: 0;
+    width: 100%;
+  }
+}
+
+/* menus.metronomeBox: the Metronome window's own box, lost in the same
+   release as the Speed popup's (menus.speedBox) and restated the same way.
+   Legacy's placement (minimal.css) outranks the position here. */
+html.sc-enabled #metronome-popup {
+  position: fixed;
+  right: var(--controls-panel-right, 15px);
+  bottom: 0;
+  z-index: var(--zIndexMixer, 75);
+  overflow: hidden;
+  border-radius: var(--controls-popup-border-radius, 0);
+  background: var(--popup-surface, var(--sc-bg));
+  box-shadow: var(--popup-shadow, var(--sc-elev));
+  cursor: default;
+  user-select: none;
+  touch-action: manipulation;
+}
+/* Volume row: speaker, slider, value */
+html.sc-enabled #metronome-sound-value {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+html.sc-enabled #metronome-sound-value > [class*="_iconContainer"] {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+}
+html.sc-enabled #metronome-sound-value > [class*="_iconContainer"] svg {
+  display: block;
+  width: 16px;
+  height: 12px;
+}
+html.sc-enabled #metronome-sound-value > input[type="range"] {
+  flex: 1;
+}
+html.sc-enabled #metronome-sound-value > [class*="_soundVolumeLabel"] {
+  min-width: 28px;
+  padding-right: 3px;
+  color: var(--text-second, var(--sc-text-muted));
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+}
+/* Tick tock / One two */
+html.sc-enabled #metronome-popup > [class*="_wrapper"] {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  width: var(--controls-panel-width, 360px);
+  max-width: 100vw;
+  padding: 16px 15px 20px;
+}
+html.sc-enabled #metronome-popup > [class*="_wrapper"] > button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 90px;
+  height: 60px;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.25s;
+}
+html.sc-enabled #metronome-popup > [class*="_wrapper"] > button:disabled {
+  cursor: unset;
+}
+html.sc-enabled #metronome-popup > [class*="_wrapper"] > button span {
+  display: block;
+  text-transform: uppercase;
+  transition: color 0.25s;
+}
+html.sc-enabled #metronome-popup > [class*="_wrapper"] > button svg {
+  margin-bottom: 6px;
+  transition: fill 0.25s;
+}
+@media (width < 480px) and (height < 990px) and (orientation: portrait) {
+  html.sc-enabled #metronome-popup {
+    right: 0;
+    width: 100%;
+  }
+  html.sc-enabled #metronome-popup > [class*="_wrapper"] {
+    width: 100%;
+  }
+}
+
 /* ---------------------------------------------------------------------------
  * menus.mixerButtons: the per-track option buttons in the Mixer (show in
  * multitrack, edit lyrics ...). 10px-radius tiles -> bevelled squares; on
