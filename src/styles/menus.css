@@ -121,30 +121,46 @@ html.sc-enabled main[id^="panel-"] #song-list-header {
   }
 }
 
-/* My tabs: plain buttons ("Select" ...) were flat grey slabs -> bevelled
-   like the player windows' buttons. Submit and delete keep their fills. */
-html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]) {
+/* My tabs: plain buttons ("Select" ...) and any panel's thin ones ("Delete"
+   in Select mode ...) were flat grey slabs -> bevelled like the player
+   windows' buttons. Submit and delete keep their fills. */
+html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]) {
   border: 1px solid var(--sc-border);
   border-radius: var(--sc-radius);
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
 }
-html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled, [aria-pressed="true"]):hover {
+html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled, [aria-pressed="true"]):hover {
   background: var(--sc-btn-bg-hover);
 }
-html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled):active {
+html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled):active {
   background: var(--sc-btn-pressed);
   box-shadow: var(--sc-bevel-pressed);
 }
-html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"])[aria-pressed="true"] {
+html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"])[aria-pressed="true"] {
   border-color: var(--sc-accent-border);
   background: var(--sc-accent-fill);
   box-shadow: var(--sc-accent-pressed-shade);
   color: var(--sc-on-accent);
 }
-html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):disabled {
+html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):disabled {
   opacity: 0.5;
+}
+
+/* Buttons Songsterr turns red on hover keep that warning. */
+html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"])[class*="_buttonNegative"]:not(:disabled):is(:hover, :active) {
+  background: var(--moderation-button-negative);
+  color: var(--white-color, #fff);
+}
+
+/* Status tags: "Not published", the private mark, the editor's "Saved" ...
+   were pills -> square tags like "Approved". Amber, green and red stay:
+   they carry the meaning. */
+html.sc-enabled main[id^="panel-"] :is([class*="_notPublished"], span[class$="_mark"]),
+html.sc-enabled #header [class*="_titleBadge"] [class*="_badge"],
+html.sc-enabled [class*="_editedBadge"] {
+  border-radius: 2px;
 }
 
 /* ---------------------------------------------------------------------------
