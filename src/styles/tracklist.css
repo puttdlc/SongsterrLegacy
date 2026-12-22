@@ -134,6 +134,75 @@ html.sc-enabled #default-mixer [class*="_tooltipButton"] svg {
   fill: var(--sc-icon);
 }
 
+/* tracklist.autoswitchCog: the settings cog beside the "?" was a round grey
+   tile; now the same bevelled square, same size. */
+html.sc-enabled #default-mixer [class*="_autoSwitch"] button[class*="_settings"] {
+  width: 21px;
+  height: 21px;
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+}
+html.sc-enabled #default-mixer [class*="_autoSwitch"] button[class*="_settings"]:not(:disabled):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled #default-mixer [class*="_autoSwitch"] button[class*="_settings"]:not(:disabled):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+html.sc-enabled #default-mixer [class*="_autoSwitch"] button[class*="_settings"] svg {
+  flex-shrink: 0;
+  fill: var(--sc-icon);
+}
+html.sc-enabled #default-mixer [class*="_autoSwitch"] button[class*="_settings"]:not(:disabled):hover svg {
+  fill: var(--sc-text);
+}
+
+/* ---------------------------------------------------------------------------
+ * tracklist.autoswitch: the track cards in "Autoswitch settings" and in the
+ * per-bar autoswitch picker (same `_track` / `_trackActive` cards). 10px
+ * rounded slabs -> square hairline cards; the chosen one gets the mixer's
+ * accent bar. The gap between cards stays Songsterr's: they are dragged.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled ol[class*="_trackList"] [class*="_track"] {
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-surface-raised);
+  color: var(--sc-text);
+  fill: var(--sc-text);
+}
+html.sc-enabled ol[class*="_trackList"] [class*="_track"]:not([class*="_trackActive"]):hover {
+  background: var(--sc-row-hover);
+}
+html.sc-enabled ol[class*="_trackList"] [class*="_track"][class*="_trackActive"] {
+  background: var(--sc-selected-bg);
+  box-shadow: inset 3px 0 0 var(--sc-accent);
+  color: var(--sc-selected-fg);
+  fill: var(--sc-selected-fg);
+}
+html.sc-enabled ol[class*="_trackList"] [class*="_track"] [class*="_instrument"] {
+  font: 600 var(--sc-font-size) / 1.3 var(--sc-font);
+  letter-spacing: 0;
+}
+html.sc-enabled ol[class*="_trackList"] [class*="_track"] [class*="_infoInstrument"] > p:not([class*="_instrument"]) {
+  font: 400 var(--sc-font-size-small) / 1.3 var(--sc-font);
+  letter-spacing: 0;
+}
+html.sc-enabled ol[class*="_trackList"] [class*="_track"]:not([class*="_trackActive"]) [class*="_infoInstrument"] > p:not([class*="_instrument"]) {
+  color: var(--sc-text-muted);
+}
+html.sc-enabled ol[class*="_trackList"] [class*="_track"] :is([class*="_priority"], button[class*="_handle"]) {
+  font-family: var(--sc-font);
+}
+html.sc-enabled ol[class*="_trackList"] [class*="_track"] button[class*="_handle"]:hover {
+  color: var(--sc-accent);
+}
+html.sc-enabled h3[id^="autoswitch-"] {
+  font: 600 var(--sc-font-size) / 1.3 var(--sc-font);
+  letter-spacing: 0;
+}
+
 /* ---------------------------------------------------------------------------
  * tracklist.diff: the mixer opened from History (revision compare). Own
  * component (MixerDiff, classes `_item`, `_itemActive`, `_itemUnchanged`),
