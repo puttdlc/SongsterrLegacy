@@ -194,6 +194,7 @@ html.sc-enabled.sc-menu-classic #sc-nav-toggle {
  * ------------------------------------------------------------------------- */
 html.sc-enabled.sc-menu-classic main[id^="panel-"][class*="_mainPanel"] {
   top: calc(var(--sc-menu-h) + 1px);
+  padding-top: 13px;   /* onto a multiple of 4px, see menus.css panels.main */
 }
 /* Account menu (id profile-popup-desktop): absolute on the Account item and
    opens upward (bottom: 100%), which put it off the top of the screen. Open

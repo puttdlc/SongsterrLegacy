@@ -31,7 +31,10 @@ html.sc-enabled main[id^="panel-"][class*="_mainPanel"] {
   border-radius: 0;
   border-left: 1px solid var(--sc-border);
   border-right: 1px solid var(--sc-border);
-  padding: 14px 6px 6px 16px;
+  /* 12px down (Classic menu: 13px, below its 55px bar): the scroll area
+     starts on a multiple of 4px, a whole pixel at 125 / 150 / 175% scale.
+     Between pixels a sliver of the list showed above its stuck top bar. */
+  padding: 12px 6px 6px 16px;
   box-shadow: var(--sc-elev);
 }
 /* Right-hand variant (rare: narrow side panels docked like the mixer; the
@@ -102,6 +105,46 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) input:focus {
 /* Sticky search/filter bars: hairline under them instead of a blur. */
 html.sc-enabled main[id^="panel-"] #song-list-header {
   border-bottom: 1px solid var(--sc-divider);
+}
+
+/* The bars that stay put while a list scrolls (title + search, the My tabs
+   groups, the filters) sit edge to edge, and the topmost edge to edge with
+   the scroll area. On fractional display scales or scroll positions the
+   edges round apart and the list shows through a 1px slit. Each bar's
+   colour now reaches 3px up, over the empty foot of the bar above. Wide
+   layout only: on phones Songsterr uses its own, larger overlap. */
+@media (width >= 650px) and ((height >= 480px) or (width >= 990px)) {
+  html.sc-enabled main[id^="panel-"] :is([class*="_searchContainer"], [class*="_filterContainer"], [class*="_artistMark"]:not([class*="_artistMarkTitle"]), [class*="TextAdShowroom"]),
+  html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) [class*="_header"]:not([class*="_header"] *),
+  html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) [class*="_group"]:not([class*="_group"] *) {
+    box-shadow: 0 -3px 0 var(--panel-surface);
+  }
+}
+
+/* My tabs: plain buttons ("Select" ...) were flat grey slabs -> bevelled
+   like the player windows' buttons. Submit and delete keep their fills. */
+html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]) {
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled, [aria-pressed="true"]):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"])[aria-pressed="true"] {
+  border-color: var(--sc-accent-border);
+  background: var(--sc-accent-fill);
+  box-shadow: var(--sc-accent-pressed-shade);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) button[class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):disabled {
+  opacity: 0.5;
 }
 
 /* ---------------------------------------------------------------------------
