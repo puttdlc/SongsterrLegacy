@@ -165,7 +165,7 @@ html.sc-enabled.sc-layout-minimal #controls #mixer-button[data-arranging] > [dat
 /* ---------------------------------------------------------------------------
  * minimal.buttons: round, icon only (the title attribute stays the tooltip)
  * ------------------------------------------------------------------------- */
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:not(#control-source),
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source),
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor) {
   position: relative;
   box-sizing: border-box;
@@ -187,44 +187,44 @@ html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle
   text-decoration: none;
   transition: background-color var(--sc-ease), color var(--sc-ease);
 }
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:not(#control-source) svg,
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source) svg,
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor) svg {
   fill: var(--sc-icon);
   transition: fill var(--sc-ease);
 }
 
 /* Hover (not while toggled on: that keeps its accent fill) */
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:not(#control-source):not(:disabled, [aria-pressed="true"]):hover,
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):not(:disabled, [aria-pressed="true"]):hover,
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover {
   background: var(--sc-row-hover);
   color: var(--sc-text);
 }
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:not(#control-source):not(:disabled, [aria-pressed="true"]):hover svg,
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):not(:disabled, [aria-pressed="true"]):hover svg,
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover svg {
   fill: var(--sc-text);
 }
 
 /* Pressed, and toggled on (loop, solo, track list open, favourited ...):
    a filled accent circle with a white icon, like the 2020-era player. */
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:not(#control-source):not(:disabled):active,
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not(#control-source),
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):not(:disabled):active,
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not(#control-source),
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle[class*="_toggleChosen"], #control-editor[aria-pressed="true"]) {
   background: var(--sc-accent-bg);
   box-shadow: inset 0 0 0 1px var(--sc-accent-edge);
   color: var(--sc-on-accent);
 }
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:not(#control-source):not(:disabled):active svg,
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not(#control-source) svg,
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):not(:disabled):active svg,
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not(#control-source) svg,
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle[class*="_toggleChosen"], #control-editor[aria-pressed="true"]) svg {
   fill: var(--sc-on-accent);
 }
 
 /* Disabled / Plus-locked: dim icon; badges stay legible. */
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:not(#control-source):is(:disabled, [class*="_disabled"]) {
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):is(:disabled, [class*="_disabled"]) {
   background: transparent;
   color: var(--sc-text-disabled);
 }
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
   fill: var(--sc-text-disabled);
 }
 

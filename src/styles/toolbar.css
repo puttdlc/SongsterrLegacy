@@ -202,7 +202,7 @@ html.sc-enabled.sc-layout-fusion #controls #mixer-button {
 /* ---------------------------------------------------------------------------
  * toolbar.buttons: rectangular, bevelled, joined
  * ------------------------------------------------------------------------- */
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"], [id="control-source"]) {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"], [id="control-source"]) {
   box-sizing: border-box;
   min-width: var(--sc-ctl-w);
   width: auto;
@@ -217,60 +217,60 @@ html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([i
 }
 
 /* Outer corners of the strip. */
-html.sc-enabled.sc-layout-fusion #controls [class*="_controlsCard"] > div > :first-child :is(button, a)[id^="control-"] {
+html.sc-enabled.sc-layout-fusion #controls [class*="_controlsCard"] > div > :first-child :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)) {
   border-top-left-radius: var(--sc-radius);
   border-bottom-left-radius: var(--sc-radius);
 }
-html.sc-enabled.sc-layout-fusion #controls [class*="_controlsCard"] > div > :last-child :is(button, a)[id^="control-"] {
+html.sc-enabled.sc-layout-fusion #controls [class*="_controlsCard"] > div > :last-child :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)) {
   border-top-right-radius: var(--sc-radius);
   border-bottom-right-radius: var(--sc-radius);
 }
 
 /* Icons: recolor only. */
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"]) svg {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"]) svg {
   fill: var(--sc-icon);
   transition: fill var(--sc-ease);
 }
 
 /* Hover: slight lighten. */
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"], [id="control-source"]):not(:disabled):hover {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"], [id="control-source"]):not(:disabled):hover {
   background: var(--sc-btn-bg-hover);
   color: var(--sc-text);
 }
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"]):not(:disabled):hover svg {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"]):not(:disabled):hover svg {
   fill: var(--sc-text);
 }
 
 /* Active (mouse down): inverted bevel, slight darken. */
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"], [id="control-source"]):not(:disabled):active {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"], [id="control-source"]):not(:disabled):active {
   background: var(--sc-btn-pressed);
   box-shadow: var(--sc-bevel-pressed);
 }
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"]):not(:disabled):active svg {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"]):not(:disabled):active svg {
   fill: var(--sc-text);
 }
 
 /* Selected / toggled on (loop on, metronome on, mixer open ...): accent tint
    plus inverted bevel. Same look whether hovered or not. */
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not([id="control-play"], [id="control-source"]),
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not([id="control-play"], [id="control-source"]):not(:disabled):is(:hover, :active) {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not([id="control-play"], [id="control-source"]),
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not([id="control-play"], [id="control-source"]):not(:disabled):is(:hover, :active) {
   background: var(--sc-selected-bg);
   box-shadow: var(--sc-bevel-pressed);
   color: var(--sc-selected-fg);
 }
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not([id="control-play"]) svg,
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not([id="control-play"]):is(:hover, :active) svg {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not([id="control-play"]) svg,
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not([id="control-play"]):is(:hover, :active) svg {
   fill: var(--sc-selected-fg);
 }
 
 /* Disabled (including Plus-locked features): dim the icon only, so the lock /
    Plus badge stays fully legible. Songsterr's own disabled logic is untouched. */
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"]):is(:disabled, [class*="_disabled"]) {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"]):is(:disabled, [class*="_disabled"]) {
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text-disabled);
 }
-html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([id="control-play"]):is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
+html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not([id="control-play"]):is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
   fill: var(--sc-text-disabled);
   opacity: 0.8;
 }
@@ -280,7 +280,7 @@ html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:not([i
    same position, always visible. */
 html.sc-enabled.sc-layout-fusion #controls,
 html.sc-enabled.sc-layout-fusion [data-controls-top-panel],
-html.sc-enabled.sc-layout-fusion #controls [id^="control-"] :is([class*="_lock"], [class*="_plus"]) {
+html.sc-enabled.sc-layout-fusion #controls [id^="control-"]:where(:not([class*="_actions"] > *)) :is([class*="_lock"], [class*="_plus"]) {
   --lock-surface: var(--sc-btn-bottom);
   --lock: var(--sc-icon);
   --plus-surface: var(--sc-btn-bottom);
@@ -289,8 +289,8 @@ html.sc-enabled.sc-layout-fusion #controls [id^="control-"] :is([class*="_lock"]
 
 /* Small corner badges (lock, Plus, "R" re-pitch, solo/mute indicator):
    squarer, same position. */
-html.sc-enabled.sc-layout-fusion #controls [id^="control-"] [class*="_badge"],
-html.sc-enabled.sc-layout-fusion #controls [id^="control-"] [class*="_soloMuteIndicator"] {
+html.sc-enabled.sc-layout-fusion #controls [id^="control-"]:where(:not([class*="_actions"] > *)) [class*="_badge"],
+html.sc-enabled.sc-layout-fusion #controls [id^="control-"]:where(:not([class*="_actions"] > *)) [class*="_soloMuteIndicator"] {
   border-radius: 2px;
 }
 

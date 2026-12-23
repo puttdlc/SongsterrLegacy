@@ -34,7 +34,7 @@
       card:      { sel: '#controls [class*="_controlsCard"]', tier: 'stem', note: 'Card wrapper. Its ::before draws the 20px-radius floating bubble when the panel floats.' },
       row:       { sel: '#controls div:has(> [id^="c-"])', tier: 'id', note: 'Wrapping flex row that directly contains the c-* item wrappers.' },
       items:     { sel: '#controls [id^="c-"]', tier: 'id', note: 'Item wrappers: c-loop, c-play, c-speed, c-countin, c-metronome, c-solo, c-mute, c-settings, c-print, c-fretboard ...' },
-      buttons:   { sel: '#controls button[id^="control-"]', tier: 'id', note: 'Every toolbar button (id = control-<icon>). States: aria-pressed="true", :disabled.' },
+      buttons:   { sel: '#controls button[id^="control-"]', tier: 'id', note: 'Every toolbar button (id = control-<icon>). States: aria-pressed="true", :disabled. The video panel\'s upload button has such an id too (#control-upload-user-audio, Dec 2026) but belongs to menus.videoPane: the CSS leaves out children of its _actions row, with :where() so no rule changes weight.' },
       playGroup: { sel: '#item-play-button', tier: 'id', note: 'Container joining the play button and the audio-source toggle.' },
       play:      { sel: '#control-play', tier: 'id', note: 'Main play/pause button. aria-pressed="true" while playing.' },
       source:    { sel: '#control-source', tier: 'id', note: 'Original/Synth audio-source toggle next to play (only on some songs).' },

@@ -456,7 +456,7 @@
 
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    const button = target && target.closest('#controls :is([id^="control-"], #metronome-settings)');
+    const button = target && target.closest('#controls :is([id^="control-"]:not([class*="_actions"] > *), #metronome-settings)');
     if (button) {
       lastControl = button;
       lastControlAt = Date.now();

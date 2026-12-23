@@ -140,7 +140,7 @@ html.sc-enabled.sc-layout-classic #controls #c-speed      { flex-shrink: 0; }  /
 /* ---------------------------------------------------------------------------
  * classic.buttons: flat, icon over an uppercase label
  * ------------------------------------------------------------------------- */
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer),
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer),
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor) {
   box-sizing: border-box;
   display: flex;
@@ -162,7 +162,7 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle
 }
 
 /* Labels. Set per button through --sc-label; buttons without one get none. */
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer)::after,
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer)::after,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor)::after {
   content: var(--sc-label, none);
   display: block;
@@ -209,25 +209,25 @@ html.sc-enabled.sc-layout-classic {
 }
 
 /* Icons: recolour only, size untouched (28px sprites stay crisp). */
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source) svg,
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source) svg,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor) svg {
   fill: var(--sc-icon);
   transition: fill var(--sc-ease);
 }
 
 /* Hover (not while toggled on: that keeps its accent colours) */
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer):not(:disabled, [aria-pressed="true"]):hover,
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer):not(:disabled, [aria-pressed="true"]):hover,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover {
   background: var(--sc-row-hover);
   color: var(--sc-text);
 }
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source):not(:disabled, [aria-pressed="true"]):hover svg,
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source):not(:disabled, [aria-pressed="true"]):hover svg,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover svg {
   fill: var(--sc-text);
 }
 
 /* Pressed */
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer):not(:disabled):active,
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer):not(:disabled):active,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):active {
   background: var(--sc-btn-pressed);
   box-shadow: var(--sc-bevel-pressed);
@@ -235,24 +235,24 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle
 
 /* Toggled on (loop, metronome, solo, favourited, editor ...): accent text
    and icon plus an accent underline, like the old bar's lit buttons. */
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not(#control-play, #control-source, #control-mixer),
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not(#control-play, #control-source, #control-mixer),
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle[class*="_toggleChosen"], #control-editor[aria-pressed="true"]) {
   background: var(--sc-selected-bg);
   box-shadow: inset 0 -2px 0 var(--sc-accent);
   color: var(--sc-selected-fg);
 }
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"][aria-pressed="true"]:not(#control-play, #control-source, #control-mixer) svg,
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *))[aria-pressed="true"]:not(#control-play, #control-source, #control-mixer) svg,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle[class*="_toggleChosen"], #control-editor[aria-pressed="true"]) svg {
   fill: var(--sc-selected-fg);
 }
 
 /* Disabled / Plus-locked: dim icon and label; badges stay legible. */
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer):is(:disabled, [class*="_disabled"]) {
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer):is(:disabled, [class*="_disabled"]) {
   background: transparent;
   box-shadow: none;
   color: var(--sc-text-disabled);
 }
-html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:not(#control-play):is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
+html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play):is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
   fill: var(--sc-text-disabled);
 }
 
@@ -269,17 +269,17 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] {
   --plus-surface: var(--sc-toolbar-top);
   --plus: var(--sc-icon);
 }
-html.sc-enabled.sc-layout-classic #controls [id^="control-"] :is([class*="_badge"], [class*="_soloMuteIndicator"]) {
+html.sc-enabled.sc-layout-classic #controls [id^="control-"]:where(:not([class*="_actions"] > *)) :is([class*="_badge"], [class*="_soloMuteIndicator"]) {
   border-radius: 2px;
 }
 /* The buttons are now full bar height with a label underneath, so corner
    badges would land on the label. Pin them to the icon's corners instead:
    Plus top-right, lock bottom-right. Same badge, same size. */
-html.sc-enabled.sc-layout-classic #controls [id^="control-"] > [class*="_plus"] {
+html.sc-enabled.sc-layout-classic #controls [id^="control-"]:where(:not([class*="_actions"] > *)) > [class*="_plus"] {
   top: 4px;
   right: calc(50% - 22px);
 }
-html.sc-enabled.sc-layout-classic #controls [id^="control-"] > [class*="_lock"] {
+html.sc-enabled.sc-layout-classic #controls [id^="control-"]:where(:not([class*="_actions"] > *)) > [class*="_lock"] {
   top: 20px;
   bottom: auto;
   right: calc(50% - 22px);
@@ -812,7 +812,7 @@ html.sc-enabled.sc-layout-classic.sc-bar-spread #controls [class*="_controlsCard
   flex-grow: 1;
   align-items: stretch;
 }
-html.sc-enabled.sc-layout-classic.sc-bar-spread #controls [class*="_controlsCard"] > div > :not(#mixer-button, #c-play, [class*="_itemPlayButtonInChords"]) > :is(button, a)[id^="control-"] {
+html.sc-enabled.sc-layout-classic.sc-bar-spread #controls [class*="_controlsCard"] > div > :not(#mixer-button, #c-play, [class*="_itemPlayButtonInChords"]) > :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)) {
   width: 100%;
 }
 
@@ -830,10 +830,10 @@ html.sc-enabled.sc-layout-classic:is(.sc-classic-small, .sc-bar-icons) {
   --sc-classic-btn-w: 0px;
   --sc-classic-label: 600 9px / 1 var(--sc-font);
 }
-html.sc-enabled.sc-layout-classic:is(.sc-classic-small, .sc-bar-icons) #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer) {
+html.sc-enabled.sc-layout-classic:is(.sc-classic-small, .sc-bar-icons) #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer) {
   padding: 2px 3px 0;
 }
-html.sc-enabled.sc-layout-classic:is(.sc-classic-small, .sc-bar-icons) #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer)::after,
+html.sc-enabled.sc-layout-classic:is(.sc-classic-small, .sc-bar-icons) #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer)::after,
 html.sc-enabled.sc-layout-classic:is(.sc-classic-small, .sc-bar-icons) [data-controls-top-panel] :is(#favorite-toggle, #control-editor)::after {
   letter-spacing: 0.02em;
 }
@@ -872,7 +872,7 @@ html.sc-enabled.sc-layout-classic:is(.sc-classic-tight, .sc-bar-icons) {
 html.sc-enabled.sc-layout-classic:is(.sc-classic-tight, .sc-bar-icons) [data-controls-top-panel] :is(#favorite-toggle, #control-editor) {
   min-width: 44px;
 }
-html.sc-enabled.sc-layout-classic:is(.sc-classic-tight, .sc-bar-icons) #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer)::after,
+html.sc-enabled.sc-layout-classic:is(.sc-classic-tight, .sc-bar-icons) #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer)::after,
 html.sc-enabled.sc-layout-classic:is(.sc-classic-tight, .sc-bar-icons) [data-controls-top-panel] :is(#favorite-toggle, #control-editor)::after {
   content: none;
 }
@@ -880,7 +880,7 @@ html.sc-enabled.sc-layout-classic:is(.sc-classic-tight, .sc-bar-icons) [data-con
 html.sc-enabled.sc-layout-classic.sc-classic-tighter {
   --sc-classic-btn-w: 34px;
 }
-html.sc-enabled.sc-layout-classic.sc-classic-tighter #controls :is(button, a)[id^="control-"]:not(#control-play, #control-source, #control-mixer) {
+html.sc-enabled.sc-layout-classic.sc-classic-tighter #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer) {
   padding: 0 2px;
 }
 html.sc-enabled.sc-layout-classic.sc-classic-tighter #controls [class*="_controlsCard"] > div {

@@ -23,7 +23,7 @@
  *                              tab's own inline `translate` instead: a variable
  *                              on <html> would restyle the page every frame)
  * and data-sc-im-line on the tab lines shown (the others are hidden), with, in
- * pages, --sc-im-cut-l / -cut-r: what is cut off the line left and right.
+ * pages, --sc-im-clip: the part of the line that shows.
  *
  * Side scroll: Songsterr has broken the song into lines, one under the other.
  * The line in view stays as it is; the ones before and after it are drawn
@@ -72,7 +72,7 @@
   const BARS_WEIGHT = 0.7;      // against ZOOM_WEIGHT, see pageCost
   const ZOOM_WEIGHT = 1.5;
   const EDGE = 1.5;             // tab units kept either side of a page (its bar lines)
-  const CURSOR_HALF = 9;        // tab units: half Songsterr's cursor (6), and its next step
+  const CURSOR_HALF = 13;       // tab units: half Songsterr's cursor (10.5), and its next step
   const GHOST_SHARE = 0.2;      // pages: most of the window the next bar's ghost may take
   const IDLE_MS = 250;
   const GRACE_MS = 1000;        // how long a track switch may leave us without data
@@ -388,6 +388,24 @@
     return match ? Number(match[1]) + 6 : NaN;
   }
 
+  // What shows of the line: the page's bars and, where the cursor hangs over
+  // their edge, the cursor. After the last note it runs on over the ghost, up
+  // to the next bar's first note, so it gets a window of its own out there
+  // (joined to the page's by a line without height). Sideways only: what
+  // stands above and below the line stays whole.
+  function clipFor(head, left, right, beside, unit) {
+    const from = (head - CURSOR_HALF) * unit;
+    const to = (head + CURSOR_HALF) * unit;
+    const near = to > left && from < right + beside;
+    const l = near ? Math.min(left, from) : left;
+    const r = near && from <= right ? Math.max(right, to) : right;
+    const T = '-100vh';
+    const B = 'calc(100% + 100vh)';
+    const box = (a, b) => `${a}px ${T}, ${b}px ${T}, ${b}px ${B}, ${a}px ${B}`;
+    if (!near || from <= right) return `polygon(${box(l, r)})`;
+    return `polygon(${l}px ${T}, ${box(from, to)}, ${from}px ${T}, ${r}px ${T}, ${r}px ${B}, ${l}px ${B})`;
+  }
+
   function showPage(tab, model, index, room, state, cursor, now) {
     const page = model.pages[index];
     const group = groupOf(tab, page.line);
@@ -407,14 +425,7 @@
       keepCopies(tab, model);
     }
     showGhost(tab, model, next, next ? ghostWidth(page, next) : 0, page.right * unit, top + size.staff * unit, unit);
-    // The cursor is part of the line, and half of it hangs over the page's edge
-    // on the last note: let the cut follow it out.
-    const head = cursorAt(group);
-    const inside = head >= page.left && head <= page.right + EDGE;
-    const cutLeft = inside ? Math.min(left, (head - CURSOR_HALF) * unit) : left;
-    const cutRight = inside ? Math.max(left + width, (head + CURSOR_HALF) * unit) : left + width;
-    setVar('--sc-im-cut-l', `${cutLeft}px`, group);
-    setVar('--sc-im-cut-r', `${view.width - cutRight}px`, group);
+    setVar('--sc-im-clip', clipFor(cursorAt(group), left, left + width, beside, unit), group);
     const key = [index, top, left, width + beside, height, zoom, room.left, room.top, room.width, room.height].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
@@ -631,8 +642,7 @@
     el.removeAttribute('data-sc-im-line');
     el.style.removeProperty('--sc-im-dx');
     el.style.removeProperty('--sc-im-dy');
-    el.style.removeProperty('--sc-im-cut-l');
-    el.style.removeProperty('--sc-im-cut-r');
+    el.style.removeProperty('--sc-im-clip');
   }
 
   // Songsterr works out which line and beat was hit from the pointer's place
