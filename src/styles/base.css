@@ -472,11 +472,16 @@ html.sc-layout-minimal #sc-immerse-stage {
     background: var(--sc-btn-bg);
     box-shadow: var(--sc-bevel);
     color: var(--sc-icon);
+    opacity: 0.55;   /* stays out of the tab's way; solid under the pointer */
     cursor: pointer;
+    transition: opacity var(--sc-ease);
   }
   html.sc-enabled.sc-immerse-button.sc-layout-minimal #sc-immerse-toggle {
     border-radius: 50%;
   }
+}
+html.sc-enabled.sc-immerse-button #sc-immerse-toggle:is(:hover, :focus-visible) {
+  opacity: 1;
 }
 html.sc-enabled.sc-immerse-button #sc-immerse-toggle:not([aria-pressed="true"]):hover {
   background: var(--sc-btn-bg-hover);
