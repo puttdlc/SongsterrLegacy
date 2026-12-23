@@ -480,7 +480,7 @@ html.sc-layout-minimal #sc-immerse-stage {
     border-radius: 50%;
   }
 }
-html.sc-enabled.sc-immerse-button #sc-immerse-toggle:is(:hover, :focus-visible) {
+html.sc-enabled.sc-immerse-button #sc-immerse-toggle:is(:hover, :focus-visible, [data-sc-hint]) {
   opacity: 1;
 }
 html.sc-enabled.sc-immerse-button #sc-immerse-toggle:not([aria-pressed="true"]):hover {
@@ -504,6 +504,63 @@ html.sc-enabled #sc-immerse-toggle svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
+}
+
+/* immerse.hint: what the button does, for a moment after Immerse mode is
+   turned on (content.js). Right of the button, pointing at it; under it with
+   Legacy controls, whose strip takes the place to the right. */
+#sc-immerse-hint {
+  display: none;
+}
+@keyframes sc-immerse-hint-in {
+  from { opacity: 0; }
+}
+@media screen {
+  html.sc-enabled.sc-immerse-button #sc-immerse-hint {
+    position: fixed;
+    top: calc(var(--sc-top-inset, 0px) + 10px);
+    left: calc(var(--sc-left-inset, 0px) + 58px);
+    z-index: var(--zIndexControls, 73);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    max-width: calc(100vw - var(--sc-left-inset, 0px) - var(--sc-right-inset, 0px) - 70px);
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-surface-raised);
+    box-shadow: var(--sc-elev);
+    color: var(--sc-text);
+    font: 600 13px/1.3 var(--sc-font);
+    pointer-events: none;
+    animation: sc-immerse-hint-in 0.3s ease-out;
+    transition: opacity 0.3s ease-in;
+  }
+  html.sc-enabled.sc-immerse-button #sc-immerse-hint.sc-hint-leaving {
+    opacity: 0;
+  }
+  html.sc-enabled.sc-immerse-button #sc-immerse-hint::before {
+    content: "";
+    position: absolute;
+    top: 13px;
+    left: -5px;
+    width: 8px;
+    height: 8px;
+    border: solid var(--sc-border);
+    border-width: 0 0 1px 1px;
+    background: inherit;
+    transform: rotate(45deg);
+  }
+  html.sc-enabled.sc-immerse-button.sc-layout-minimal #sc-immerse-hint {
+    top: calc(var(--sc-top-inset, 0px) + 54px);
+    left: calc(var(--sc-left-inset, 0px) + 12px);
+  }
+  html.sc-enabled.sc-immerse-button.sc-layout-minimal #sc-immerse-hint::before {
+    top: -5px;
+    left: 13px;
+    transform: rotate(135deg);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -968,7 +1025,20 @@ html.sc-enabled #sc-welcome .sc-wl-row {
   margin-top: 8px;
   min-width: 0;
 }
-/* Color theme and Note flash share one line (stacked when narrow). */
+/* Experimental: a heading, its settings side by side (stacked when narrow), a note. */
+html.sc-enabled #sc-welcome .sc-wl-section {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sc-divider);
+}
+html.sc-enabled #sc-welcome .sc-wl-section .sc-wl-row {
+  margin-top: 0;
+}
+html.sc-enabled #sc-welcome .sc-wl-section .sc-wl-row .sc-wl-label {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--sc-text);
+}
 html.sc-enabled #sc-welcome .sc-wl-pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1036,7 +1106,7 @@ html.sc-enabled #sc-welcome .sc-wl-option small {
 html.sc-enabled #sc-welcome .sc-wl-pic {
   position: relative;
   width: 60px;
-  height: 32px;
+  height: 26px;
   overflow: hidden;
   border: 1px solid var(--sc-border);
   border-radius: 2px;
@@ -1055,21 +1125,21 @@ html.sc-enabled #sc-welcome .sc-wl-pic-navLayout-minimal i { left: 0; top: 0; bo
 
 /* Color theme: a swatch instead of a sketch, smaller buttons. */
 html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-options { gap: 6px; }
-html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-option { padding: 7px 2px 6px; }
+html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-option { flex-direction: row; justify-content: center; gap: 7px; padding: 5px 2px; }
 html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-pic {
   width: 18px;
   height: 18px;
   border-radius: 3px;
 }
 html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-pic i { display: none; }
-html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-option b { margin-top: 2px; font-size: 12px; }
+html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-option b { margin-top: 0; font-size: 12px; }
 html.sc-enabled #sc-welcome .sc-wl-pic-accent-blue  { background: #3a82e4; }
 html.sc-enabled #sc-welcome .sc-wl-pic-accent-green { background: #2f9e44; }
 html.sc-enabled #sc-welcome .sc-wl-pic-accent-red   { background: #d64545; }
 html.sc-enabled #sc-welcome .sc-wl-pic-accent-off   {
   background: linear-gradient(135deg, transparent 45%, var(--sc-text-muted) 45% 55%, transparent 55%), var(--sc-btn-pressed);
 }
-/* Note flash: text only, same height as the swatch buttons. */
+/* Note flash, Immerse mode: text only. */
 html.sc-enabled #sc-welcome .sc-wl-kind-plain .sc-wl-option {
   justify-content: center;
   min-height: 48px;
@@ -1087,7 +1157,7 @@ html.sc-enabled #sc-welcome .sc-wl-note {
 html.sc-enabled #sc-welcome .sc-wl-pic[class*="-theme-"] i {
   left: 8px;
   right: 8px;
-  bottom: 6px;
+  bottom: 4px;
   height: 9px;
   border-radius: 1px;
 }
@@ -1099,8 +1169,8 @@ html.sc-enabled #sc-welcome .sc-wl-pic-theme-auto  { background: linear-gradient
 html.sc-enabled #sc-welcome .sc-wl-pic-theme-auto i  { background: linear-gradient(135deg, #dfe2e7 50%, #3a3d44 50%); }
 
 html.sc-enabled #sc-welcome .sc-wl-more {
-  margin: 12px 0 10px;
-  padding: 7px 10px;
+  margin: 10px 0 8px;
+  padding: 6px 10px;
   border-left: 3px solid var(--sc-accent);
   border-radius: 2px;
   background: var(--sc-surface-sunken);
@@ -1110,7 +1180,7 @@ html.sc-enabled #sc-welcome .sc-wl-more {
 html.sc-enabled #sc-welcome .sc-wl-done {
   display: block;
   width: 100%;
-  height: 40px;
+  height: 38px;
   margin: 0;
   border: 1px solid var(--sc-accent-border, var(--sc-accent));
   border-radius: var(--sc-radius);

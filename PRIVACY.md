@@ -25,7 +25,7 @@ The only data the extension saves is its own settings:
 | Density and tab line thickness | choices you make in the popup |
 | Author line, animations, gradients, Stay open | on / off |
 | Note flash and its color | on / off, color |
-| Immerse mode and its style | on / off, pages / side scroll |
+| Immerse mode, its style and button | on / off, pages / side scroll, whether the button's hint is still to be shown |
 | Nav bar, player and video panel | shown / collapsed |
 | Welcome card | whether you have dismissed it |
 

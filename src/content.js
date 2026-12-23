@@ -41,6 +41,7 @@
     noteFlash: false,       // experimental: tab numbers flash during playback (page-flash.js)
     immerse: false,         // experimental: zoomed in on the bars being played (page-immerse.js); puts its button on the page
     immerseView: true,      // that button: pressed = zoomed in, otherwise the normal page
+    immerseHint: false,     // set when Immerse mode is turned on: its button explains itself once
     immerseStyle: 'pages',  // pages (a few bars at a time) | scroll (one long line gliding past)
     flashColor: 'orange',   // orange | pink | theme (the accent) | custom
     flashCustom: '#f76707'  // #rrggbb, used when flashColor = custom
@@ -56,7 +57,7 @@
     immerseStyle: ['pages', 'scroll'],
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
-  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse', 'immerseView'];
+  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse', 'immerseView', 'immerseHint'];
   // Mirror of the last-known settings in the page's localStorage. It is read
   // synchronously at document_start so the right theme paints on the first
   // frame; chrome.storage stays the source of truth.
@@ -401,7 +402,7 @@
     // A viewfinder closing in on a note on its strings.
     btn.append(chevron('M1 6V1H6M14 1H19V6M19 14V19H14M6 19H1V14M4 10H6.5M13.5 10H16M10 6.5A3.5 3.5 0 1 0 10 13.5A3.5 3.5 0 1 0 10 6.5', 20, 20));
     btn.addEventListener('click', (event) => {
-      save({ immerseView: !settings.immerseView });
+      save({ immerseView: !settings.immerseView, ...(settings.immerseHint && { immerseHint: false }) });
       // (don't wait for page-immerse.js's next idle check)
       document.dispatchEvent(new Event('sc-classic:immerse'));
       // After a mouse click, leave the space bar to Songsterr's play / pause.
@@ -412,10 +413,47 @@
 
   function updateImmerseToggle() {
     if (!immerseToggle) return;
-    const label = settings.immerseView ? 'Leave Immerse mode' : 'Immerse mode';
+    const label = settings.immerseView ? 'Exit Immerse mode' : 'Immerse mode';
     setAttr(immerseToggle, 'aria-pressed', String(settings.immerseView));
     setAttr(immerseToggle, 'aria-label', 'Immerse mode');
     setAttr(immerseToggle, 'title', label);
+    syncImmerseHint();
+  }
+
+  // The words beside the button after Immerse mode is turned on (popup or
+  // welcome card), so nobody is stuck in it. Starts once the tab really is
+  // zoomed in and the welcome card is gone; ends at a press or after a while.
+  const HINT_MS = 12000;
+  const HINT_FADE_MS = 300;
+  let immerseHint = null;
+  let hintTimer = 0;
+
+  function syncImmerseHint() {
+    const show = settings.enabled && settings.immerse && settings.immerseView && settings.immerseHint &&
+      !!immerseToggle && immerseToggle.isConnected && root.hasAttribute('data-sc-immersed') &&
+      !document.hidden && !welcomePending;
+    if (show === !!hintTimer) {
+      if (show && !immerseHint.isConnected) immerseToggle.after(immerseHint);
+      return;
+    }
+    if (show) {
+      if (!immerseHint) {
+        immerseHint = document.createElement('div');
+        immerseHint.id = 'sc-immerse-hint';
+        immerseHint.setAttribute('role', 'status');
+        immerseHint.textContent = 'Press to exit Immerse mode. Press again to return.';
+      }
+      immerseHint.classList.remove('sc-hint-leaving');
+      immerseToggle.after(immerseHint);
+      immerseToggle.setAttribute('data-sc-hint', '');
+      hintTimer = setTimeout(() => save({ immerseHint: false }), HINT_MS);
+      return;
+    }
+    clearTimeout(hintTimer);
+    hintTimer = 0;
+    immerseToggle.removeAttribute('data-sc-hint');
+    immerseHint.classList.add('sc-hint-leaving');
+    setTimeout(() => { if (!hintTimer) immerseHint.remove(); }, HINT_FADE_MS);
   }
 
   function syncImmerseToggle() {
@@ -424,6 +462,7 @@
     const host = tab && tab.getAttribute('data-editor') !== 'on' && controls ? controls.parentElement : null;
     if (!host) {
       if (immerseToggle && immerseToggle.isConnected) immerseToggle.remove();
+      syncImmerseHint();
       return;
     }
     if (!immerseToggle) {
@@ -431,6 +470,7 @@
       updateImmerseToggle();
     }
     if (immerseToggle.parentNode !== host) host.append(immerseToggle);
+    syncImmerseHint();
   }
 
   // ---------------------------------------------------------------------------
@@ -1003,7 +1043,8 @@
   // ---------------------------------------------------------------------------
   const WELCOME_KEY = 'welcomed';
   // kind: pic = sketch + name + hint, swatch = colour + name, plain = name + hint.
-  // Rows with `pair` sit side by side (base.css welcome).
+  // Rows with the same `section` sit side by side under that heading, with
+  // the section's note below them (base.css welcome).
   const WELCOME_ROWS = [
     { key: 'layout', title: 'Controls', kind: 'pic', options: [
       ['fusion', 'Fusion', 'Compact, bottom right'],
@@ -1017,13 +1058,18 @@
       ['dark', 'Dark', 'Dark controls'],
       ['light', 'Light', 'Light controls'],
       ['auto', 'Auto', "Follows Songsterr's theme"]] },
-    { key: 'accent', title: 'Color theme', kind: 'swatch', pair: true, options: [
+    { key: 'accent', title: 'Color theme', kind: 'swatch', options: [
       ['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['off', 'Off']] },
-    { key: 'noteFlash', title: 'Note flash (experimental)', kind: 'plain', pair: true, options: [
+    { key: 'noteFlash', title: 'Note flash', kind: 'plain', section: 'Experimental', options: [
       ['false', 'Off', 'Plain tab'],
-      ['true', 'On', 'Notes light up as they play']],
-      note: 'Experimental: may stop working with future Songsterr updates. You can turn it off any time.' }
+      ['true', 'On', 'Notes light up']] },
+    { key: 'immerse', title: 'Immerse mode', kind: 'plain', section: 'Experimental', options: [
+      ['false', 'Off', 'Full tab'],
+      ['true', 'On', 'Zooms in as it plays']] }
   ];
+  const WELCOME_NOTES = {
+    Experimental: 'Immerse mode adds a button at the top left of the tab to exit and return. Both features may stop working with future Songsterr updates, and you can turn them off any time.'
+  };
   const WELCOME_FADE_MS = 300;
   let welcomePending = false;
   let welcomeEl = null;
@@ -1072,16 +1118,15 @@
         sub.textContent = hint;
         btn.append(sub);
       }
-      btn.addEventListener('click', () => save({ [row.key]: welcomeValue(row.key, value) }));
+      btn.addEventListener('click', () => {
+        const patch = { [row.key]: welcomeValue(row.key, value) };
+        // As in the popup: turning it on zooms in and explains the button.
+        if (patch.immerse && !settings.immerse) Object.assign(patch, { immerseView: true, immerseHint: true });
+        save(patch);
+      });
       options.append(btn);
     }
     group.append(label, options);
-    if (row.note) {
-      const note = document.createElement('p');
-      note.className = 'sc-wl-note';
-      note.textContent = row.note;
-      group.append(note);
-    }
     return group;
   }
 
@@ -1099,18 +1144,28 @@
     intro.className = 'sc-wl-intro';
     intro.textContent = 'Pick the look you like. Each choice applies right away, so try them all.';
     card.append(title, intro);
-    let pair = null;
+    const pairs = {};
     for (const row of WELCOME_ROWS) {
-      if (!row.pair) {
+      if (!row.section) {
         card.append(buildWelcomeRow(row));
         continue;
       }
-      if (!pair) {
-        pair = document.createElement('div');
+      if (!pairs[row.section]) {
+        const section = document.createElement('div');
+        section.className = 'sc-wl-section';
+        const heading = document.createElement('div');
+        heading.className = 'sc-wl-label';
+        heading.textContent = row.section;
+        const pair = document.createElement('div');
         pair.className = 'sc-wl-pair';
-        card.append(pair);
+        const note = document.createElement('p');
+        note.className = 'sc-wl-note';
+        note.textContent = WELCOME_NOTES[row.section];
+        section.append(heading, pair, note);
+        card.append(section);
+        pairs[row.section] = pair;
       }
-      pair.append(buildWelcomeRow(row));
+      pairs[row.section].append(buildWelcomeRow(row));
     }
     const more = document.createElement('p');
     more.className = 'sc-wl-more';
@@ -1260,6 +1315,7 @@
     schedule();
   });
   document.addEventListener('DOMContentLoaded', schedule);
+  document.addEventListener('visibilitychange', schedule);
   schedule();
 
   // 4. Popup diagnostics.

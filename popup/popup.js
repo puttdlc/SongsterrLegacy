@@ -27,6 +27,7 @@
     noteFlash: false,
     immerse: false,
     immerseView: true,       // the button on the page
+    immerseHint: false,      // its one-time explanation is due
     immerseStyle: 'pages',
     flashColor: 'orange',
     flashCustom: '#f76707'
@@ -132,8 +133,9 @@
       return;
     }
     const patch = { [input.name]: value };
-    // Turning Immerse mode on zooms in, however its button was left last time.
-    if (input.name === 'immerse' && value) patch.immerseView = true;
+    // Turning Immerse mode on zooms in, however its button was left last time,
+    // and has the button explain itself.
+    if (input.name === 'immerse' && value) Object.assign(patch, { immerseView: true, immerseHint: true });
     current = { ...current, ...patch };
     render(current);
     chrome.storage.sync.set(patch);
