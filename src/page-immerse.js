@@ -1,27 +1,43 @@
 /*
  * Classic Skin: Immerse mode (runs in the page's MAIN world)
  * ==========================================================
- * Shows a few bars of the tab at a time, zoomed to fill the window, and turns
- * the page as the playback cursor moves on, like a tab tutorial video. On
- * only while <html> has sc-enabled and sc-immerse (the popup's "Immerse").
+ * Zooms in on the bars being played and hides the rest of the tab, like a tab
+ * tutorial video. On only while <html> has sc-enabled and sc-immerse (the
+ * popup's "Immerse mode"), in one of two styles:
+ *   side scroll (sc-immerse-scroll)   the tab glides past as one long line, the
+ *                                     cursor staying near ANCHOR of the way in,
+ *                                     so what comes next is always in sight
+ *   pages (sc-immerse-pages)          a few whole bars fill the window, and the
+ *                                     page turns after them
  *
  * It is Songsterr's own #tablature, pinned to the window and scaled by CSS
  * (base.css immerse), not a copy: the cursor, clicks, loops and note flash
  * keep working, because Songsterr converts clicks from the tab's size on
- * screen. This script decides which bars to show and publishes, on <html>:
- *   data-sc-immersed           set while the view is up
+ * screen. This script publishes, on <html>:
+ *   data-sc-immersed           "scroll" or "pages" while the view is up
  *   --sc-im-w / -h             the tab's own size: its width is kept while it is
  *                              pinned, and its section (data-sc-im-hold) keeps
  *                              the height, so what follows the tab stays put
- *   --sc-im-x / -y / -s        where it goes and how far it is zoomed
- *   --sc-im-cut-l / -cut-r     what is cut off left and right of the bars
- * and data-sc-im-line on the tab line shown (the other lines are hidden).
+ *   --sc-im-s                  how far it is zoomed
+ *   --sc-im-x / -y             pages: where it goes (side scroll writes the
+ *                              tab's own inline `translate` instead: a variable
+ *                              on <html> would restyle the page every frame)
+ *   --sc-im-cut-l / -cut-r     pages: what is cut off left and right of the bars
+ * and data-sc-im-line on the tab lines shown (the others are hidden).
  *
- * How many bars (choosePages): Songsterr has already broken the song into
- * lines, so a page never crosses one. Each line is split into whole-bar
- * pages, picking the split with the best trade between two wishes: about
- * IDEAL_BARS bars, and fret numbers about IDEAL_ZOOM times their usual size.
- * Short bars therefore give four or more to a page, dense ones two or three.
+ * Side scroll: Songsterr has broken the song into lines, one under the other.
+ * The line in view stays as it is; the ones before and after it are drawn
+ * beside it, staves level (--sc-im-dx / -dy on each line, applied to what is
+ * inside it). The line's own box doesn't move, so Songsterr still loads the
+ * next lines before they are needed. A click on a line drawn beside the
+ * current one is moved back to where that line really is before Songsterr
+ * reads it (undisplace). The speed is even within a bar and eases from one
+ * bar's to the next (pathOf), rather than following every beat's spacing.
+ *
+ * Pages (choosePages): a page never crosses one of Songsterr's lines. Each
+ * line is split into whole-bar pages, picking the split with the best trade
+ * between two wishes: about IDEAL_BARS bars, and fret numbers about
+ * IDEAL_ZOOM times their usual size.
  *
  * Reads, from Songsterr's store (as page-flash.js does):
  *   <player>.getCursor() / cursor.position.cursor   playing / paused position
@@ -42,6 +58,11 @@
   const IDEAL_BARS = 4;
   const IDEAL_ZOOM = 1.9;       // screen px per tab unit (Songsterr's usual is about 1)
   const MAX_ZOOM = 4;
+  const SCROLL_MIN_ZOOM = 1.4;  // side scroll: IDEAL_BARS in sight, within these
+  const SCROLL_MAX_ZOOM = 2.2;
+  const ANCHOR = 0.25;          // side scroll: how far in from the left the cursor stays
+  const GLIDE_MS = 90;
+  const JOIN_GAP = 80;          // tab units
   const BARS_WEIGHT = 0.35;     // against ZOOM_WEIGHT, see pageCost
   const ZOOM_WEIGHT = 1.5;
   const EDGE = 1.5;             // tab units kept either side of a page (its bar lines)
@@ -54,8 +75,8 @@
 
   let store = null;
   let stage = null;             // our invisible box: the room left between the docked bars
-  let view = null;              // while up: { tab, width, model, page, shown, checkedAt, lostAt }
-  let browse = null;            // wheel, while paused: { page, cursor }
+  let view = null;              // while up: see enter()
+  let browse = null;            // wheel, while paused: { page or x, cursor, model }
 
   function enabled() {
     return root.classList.contains('sc-enabled') && root.classList.contains('sc-immerse');
@@ -155,7 +176,8 @@
           const width = Number(group && group.width) || line.expectedSliceWidth;
           const height = Number(group && group.height) || line.height;
           if (!(width > 0) || !(height > 0)) return [];
-          lines.set(line.index, { index: line.index, width, height, bars: [] });
+          const staff = Number(line.staffOffset) || 0;   // top of the line -> its first string
+          lines.set(line.index, { index: line.index, width, height, staff, end: 0, bars: [] });
         }
         lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width });
       }
@@ -166,7 +188,9 @@
       // The tuning, clef and time signature before the first bar, and the
       // closing bar line, belong to the outer pages.
       line.bars[0].left = Math.min(0, line.bars[0].left);
-      line.bars[line.bars.length - 1].right = Math.max(line.width, line.bars[line.bars.length - 1].right);
+      const final = line.bars[line.bars.length - 1];
+      line.end = final.right;   // where the next line joins on (side scroll)
+      final.right = Math.max(line.width, final.right);
     }
     return sorted;
   }
@@ -188,7 +212,7 @@
     const lines = linesOf(part, groups);
     const pages = lines.flatMap((line) => choosePages(line, room));
     if (!pages.length) return null;
-    return { part, groups: multi?.lineGroups, room, pages, sizes: new Map(lines.map((l) => [l.index, l])) };
+    return { part, groups: multi?.lineGroups, room, pages, strip: stripOf(part, lines), sizes: new Map(lines.map((l) => [l.index, l])) };
   }
 
   function pageAt(model, cursor) {
@@ -228,12 +252,7 @@
     return tab.querySelector(`div[data-line-unit-index="${line}"]`);
   }
 
-  function markLine(tab, group) {
-    for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) el.removeAttribute('data-sc-im-line');
-    if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
-  }
-
-  function show(tab, model, index, room) {
+  function showPage(tab, model, index, room) {
     const page = model.pages[index];
     const group = groupOf(tab, page.line);
     const size = model.sizes.get(page.line);
@@ -246,7 +265,8 @@
     const width = (page.right - page.left + 2 * EDGE) * unit;
     const zoom = Math.min(MAX_ZOOM / unit, room.width / width, room.height / height);
     const key = [index, top, height, zoom, room.left, room.top].map((n) => Math.round(n * 1000)).join();
-    markLine(tab, group);
+    for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
+    if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
     if (key === view.shown) return true;
     // Slide between pages of one line; a new line appears in place.
     const slide = view.line === page.line && view.model === model;
@@ -263,7 +283,12 @@
   function enter(tab) {
     const { width, height } = tab.getBoundingClientRect();
     if (!(width > 0) || !tab.parentElement) return false;
-    view = { tab, width, height, hold: tab.parentElement, minHeight: tab.style.minHeight, model: null, page: -1, shown: '', line: -1, lostAt: 0 };
+    view = {
+      tab, width, height, hold: tab.parentElement, minHeight: tab.style.minHeight,
+      style: '', model: null, line: -1, lostAt: 0, room: null, roomAt: 0,
+      page: -1, shown: '',                                          // pages
+      shift: new Map(), lines: '', measuredAt: 0, move: '', glide: 0   // side scroll
+    };
     return true;
   }
 
@@ -276,7 +301,8 @@
     root.removeAttribute('data-sc-immersed');
     root.removeAttribute('data-sc-im-slide');
     for (const name of VARS) root.style.removeProperty(name);
-    for (const el of document.querySelectorAll('[data-sc-im-line]')) el.removeAttribute('data-sc-im-line');
+    for (const el of document.querySelectorAll('[data-sc-im-line]')) unmarkLine(el);
+    tab.style.removeProperty('translate');
     hold.removeAttribute('data-sc-im-hold');
     // Songsterr stretches the tab to its section's height when tracks are added
     // or removed: don't leave it stretched to the height we held.
@@ -287,6 +313,201 @@
     if (group) window.scrollTo(0, Math.max(0, window.scrollY + group.getBoundingClientRect().top - 60));
   }
 
+  // --- Side scroll -----------------------------------------------------------
+  // The strip: every line's place on one long line, in tab units.
+  function stripOf(part, lines) {
+    const places = new Map();
+    let at = 0;
+    let above = 0;
+    let below = 0;
+    for (const line of lines) {
+      const from = line.bars[0].left;
+      const to = line.end;
+      places.set(line.index, { start: at - from, left: at, right: at + to - from });
+      at += to - from;
+      above = Math.max(above, line.staff);
+      below = Math.max(below, line.height - line.staff);
+    }
+    const widths = lines.flatMap((l) => l.bars.map((b) => b.right - b.left)).sort((a, b) => a - b);
+    return { places, width: at, above, below, barWidth: widths[widths.length >> 1], runs: pathOf(part, places) };
+  }
+
+  // Where the strip is at any time: one step per bar as played (repeats
+  // unrolled), joined into runs of bars that follow on from each other. A
+  // repeat or a jump starts a new run.
+  function pathOf(part, places) {
+    const ts = part.timestamps;
+    const runs = [];
+    let bar = null;
+    let last = null;
+    const end = (t) => { if (bar) bar.t1 = t; };
+    for (const t of ts) {
+      const entry = part.timeline.get(t);
+      const beat = entry && entry.beats && entry.beats[0];
+      const layout = (entry && entry.measureLayout) || (beat && beat.layout && beat.layout.measureLayout);
+      const place = layout && layout.line && places.get(layout.line.index);
+      if (!place) continue;
+      const tick = beat ? beat.startTick : NaN;
+      if (!bar || bar.layout !== layout || tick <= last) {
+        end(t);
+        const x0 = place.start + layout.x;
+        const next = { layout, t0: t, t1: t, x0, x1: x0 + layout.width };
+        const run = runs[runs.length - 1];
+        // (a line's opening clef or tuning may sit between two bars)
+        const gap = bar ? x0 - bar.x1 : NaN;
+        if (bar && layout !== bar.layout && gap > -2 && gap < JOIN_GAP) {
+          bar.x1 = x0;
+          run.push(next);
+        } else {
+          runs.push([next]);
+        }
+        bar = next;
+      }
+      last = tick;
+    }
+    if (bar) {
+      const tail = part.timeline.get(ts[ts.length - 1]);
+      end(ts[ts.length - 1] + (Number(tail && tail.duration) || (ts.length > 1 ? ts[ts.length - 1] - ts[ts.length - 2] : 500)));
+    }
+    return runs.map((run) => run.filter((b) => b.t1 > b.t0)).filter((run) => run.length);
+  }
+
+  // Position on the strip at time t: through every bar line on time, with a
+  // smooth change of speed between bars (monotone cubic, so never backwards).
+  function positionAt(runs, t) {
+    let r = 0;
+    while (r < runs.length - 1 && runs[r + 1][0].t0 <= t) r++;
+    const run = runs[r];
+    let lo = 0;
+    let hi = run.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (run[mid].t0 <= t) lo = mid;
+      else hi = mid - 1;
+    }
+    const b = run[lo];
+    const speed = (bar) => (bar.x1 - bar.x0) / (bar.t1 - bar.t0);
+    const own = speed(b);
+    const meet = (other) => {
+      if (!other) return own;
+      const s = speed(other);
+      return s + own > 0 ? (2 * s * own) / (s + own) : 0;
+    };
+    const span = b.t1 - b.t0;
+    const u = Math.max(0, Math.min(1, (t - b.t0) / span));
+    const m0 = meet(run[lo - 1]) * span;
+    const m1 = meet(run[lo + 1]) * span;
+    const u2 = u * u;
+    const u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * b.x0 + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b.x1 + (u3 - u2) * m1;
+  }
+
+  function scrollZoom(strip, room) {
+    const wanted = room.width / (IDEAL_BARS * strip.barWidth);
+    return Math.min(Math.max(SCROLL_MIN_ZOOM, Math.min(SCROLL_MAX_ZOOM, wanted)),
+      room.height / (strip.above + strip.below));
+  }
+
+  function showScroll(tab, model, cursor, room, now) {
+    const { strip, sizes } = model;
+    if (!strip.runs.length) return false;
+    const zoom = scrollZoom(strip, room);
+    const across = room.width / zoom;      // tab units in sight
+    const target = browse ? browse.x : positionAt(strip.runs, cursor);
+    // Jumps (a repeat, a seek, a click) glide over; far ones land at once.
+    if (view.model !== model || view.target === undefined) view.glide = 0;
+    else if (!browse && Math.abs(target - view.target) > Math.max(20, across / 25)) {
+      const from = view.x - target;
+      view.glide = root.classList.contains('sc-no-motion') || Math.abs(from) > across * 1.5 ? 0 : from;
+    } else {
+      view.glide *= Math.exp(-(now - view.at) / GLIDE_MS);
+      if (Math.abs(view.glide) < 0.05) view.glide = 0;
+    }
+    const x = target + view.glide;
+    Object.assign(view, { target, x, at: now });
+
+    // The line under the cursor's place keeps its real position.
+    const places = strip.places;
+    let base = -1;
+    for (const [index, p] of places) if (base < 0 || p.left <= x) base = index;
+    const from = x - across * (ANCHOR + 0.1);
+    const to = x + across * (1.1 - ANCHOR);
+    const shown = new Map();
+    for (const [index, p] of places) {
+      const group = (index === base || (p.right > from && p.left < to)) && groupOf(tab, index);
+      if (group) shown.set(index, group);
+    }
+    const own = shown.get(base);
+    if (!own) return false;
+    const unit = view.width / sizes.get(base).width;
+    const staffTop = (index, group) => group.offsetTop + group.clientTop + sizes.get(index).staff * unit;
+    const lines = [...shown.keys()].join();
+    if (lines !== view.lines || base !== view.line || now - view.measuredAt > IDLE_MS || view.model !== model) {
+      for (const el of tab.querySelectorAll('[data-sc-im-line]')) {
+        if (![...shown.values()].includes(el)) unmarkLine(el);
+      }
+      view.staffTop = staffTop(base, own);
+      view.shift.clear();
+      for (const [index, group] of shown) {
+        const dx = index === base ? 0 : (places.get(index).start - places.get(base).start) * unit;
+        const dy = index === base ? 0 : view.staffTop - staffTop(index, group);
+        view.shift.set(group, { dx, dy });
+      }
+      for (const [group, { dx, dy }] of view.shift) {
+        group.setAttribute('data-sc-im-line', '');
+        for (const [name, value] of [['--sc-im-dx', `${dx}px`], ['--sc-im-dy', `${dy}px`]]) {
+          if (group.style.getPropertyValue(name) !== value) group.style.setProperty(name, value);
+        }
+      }
+      Object.assign(view, { lines, line: base, measuredAt: now });
+    }
+    const scale = zoom / unit;
+    view.scale = scale;
+    setVar('--sc-im-s', String(scale));
+    const height = (strip.above + strip.below) * zoom;
+    const left = room.left + room.width * ANCHOR - (x - places.get(base).start) * zoom;
+    const top = room.top + (room.height - height) / 2 + strip.above * zoom - view.staffTop * scale;
+    const move = `${left.toFixed(2)}px ${top.toFixed(2)}px`;
+    if (view.move !== move) {
+      tab.style.translate = move;
+      view.move = move;
+    }
+    return true;
+  }
+
+  function unmarkLine(el) {
+    el.removeAttribute('data-sc-im-line');
+    el.style.removeProperty('--sc-im-dx');
+    el.style.removeProperty('--sc-im-dy');
+  }
+
+  // Songsterr works out which line and beat was hit from the pointer's place
+  // on the whole tab. Over a line drawn beside the current one, report the
+  // place that line really has.
+  function undisplace(event) {
+    if (!view || !view.shift.size || !(event.target instanceof Element)) return;
+    const group = event.target.closest('div[data-line-unit-index]');
+    const shift = group && view.shift.get(group);
+    if (!shift || (!shift.dx && !shift.dy)) return;
+    const dx = shift.dx * view.scale;
+    const dy = shift.dy * view.scale;
+    for (const point of event.changedTouches ? [...event.changedTouches, ...event.touches] : [event]) {
+      if (moved.has(point)) continue;
+      moved.add(point);
+      for (const [name, by] of [['clientX', dx], ['pageX', dx], ['x', dx], ['clientY', dy], ['pageY', dy], ['y', dy]]) {
+        const value = point[name];
+        if (typeof value === 'number') Object.defineProperty(point, name, { value: value - by, configurable: true });
+      }
+    }
+  }
+  const moved = new WeakSet();
+  for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup',
+    'click', 'dblclick', 'contextmenu', 'touchstart', 'touchmove', 'touchend']) {
+    window.addEventListener(type, (event) => {
+      try { undisplace(event); } catch (_) { /* leave the event alone */ }
+    }, { capture: true, passive: true });
+  }
+
   // One pass. Returns false when Immerse mode can't be shown right now.
   function update() {
     const tab = document.getElementById('tablature');
@@ -294,23 +515,26 @@
     const state = readState();
     if (!state || (state.queryContent && state.queryContent.open === 'editor')) return false;
     if (state.multiPart && state.multiPart.view && state.multiPart.view.renderInfo && state.multiPart.view.renderInfo.print) return false;
-    if (view && view.tab !== tab) leave();
+    const style = root.classList.contains('sc-immerse-pages') ? 'pages' : 'scroll';
+    if (view && (view.tab !== tab || (view.style && view.style !== style))) leave();
     if (!view && !enter(tab)) return false;
-    const room = roomLeft();
+    const now = performance.now();
+    if (!view.room || now - view.roomAt > IDLE_MS) Object.assign(view, { room: roomLeft(), roomAt: now });
+    const room = view.room;
     if (!(room.width > 100) || !(room.height > 60)) return false;
     const model = modelFor(state, room);
     if (!model) return false;
     const cursor = cursorOf(state);
     if (browse && (playing(state) || browse.cursor !== cursor || browse.model !== model)) browse = null;
-    const index = browse ? browse.page : pageAt(model, cursor);
-    if (index < 0) return false;
+    const index = style === 'scroll' ? -1 : browse ? browse.page : pageAt(model, cursor);
+    if (style === 'pages' && index < 0) return false;
     // Pinning changes what offsetTop is measured from, so it comes first.
     setVar('--sc-im-w', `${view.width}px`);
     setVar('--sc-im-h', `${view.height}px`);
     if (!view.hold.hasAttribute('data-sc-im-hold')) view.hold.setAttribute('data-sc-im-hold', '');
-    if (!root.hasAttribute('data-sc-immersed')) root.setAttribute('data-sc-immersed', '');
-    if (!show(tab, model, index, room)) return false;
-    Object.assign(view, { model, page: index, cursor, playing: playing(state) });
+    if (root.getAttribute('data-sc-immersed') !== style) root.setAttribute('data-sc-immersed', style);
+    if (!(style === 'scroll' ? showScroll(tab, model, cursor, room, now) : showPage(tab, model, index, room))) return false;
+    Object.assign(view, { style, model, page: index, cursor, playing: playing(state) });
     return true;
   }
 
@@ -335,8 +559,8 @@
     else setTimeout(tick, IDLE_MS);
   }
 
-  // The pinned tab has nothing to scroll: while paused, the wheel turns pages
-  // instead (until the cursor moves or playback starts).
+  // The pinned tab has nothing to scroll: while paused, the wheel moves along
+  // the strip or turns pages instead (until the cursor moves or playback starts).
   let wheelSum = 0;
   let wheelAt = 0;
   window.addEventListener('wheel', (event) => {
@@ -344,8 +568,15 @@
     if (event.target instanceof Element && event.target.closest(NOT_THE_TAB)) return;
     event.preventDefault();
     const now = performance.now();
-    if (view.playing || now - wheelAt < WHEEL_REST_MS) return;
-    const delta = event.deltaY || event.deltaX;
+    if (view.playing) return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (view.style === 'scroll') {
+      const px = event.deltaMode ? delta * 30 : delta;
+      const x = Math.max(0, Math.min(view.model.strip.width, view.x + px / scrollZoom(view.model.strip, view.room)));
+      browse = { x, cursor: view.cursor, model: view.model };
+      return;
+    }
+    if (now - wheelAt < WHEEL_REST_MS) return;
     wheelSum = Math.sign(wheelSum) === Math.sign(delta) ? wheelSum + delta : delta;
     // (deltaMode 1: Firefox counts in lines, three to a notch)
     if (Math.abs(wheelSum) < (event.deltaMode ? 1 : WHEEL_STEP)) return;

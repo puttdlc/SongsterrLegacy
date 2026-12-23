@@ -150,13 +150,48 @@ body {
 }
 .row + .row { border-top: 1px solid var(--sc-divider); }
 .row[hidden] { display: none; }
-/* Small line under a row's control (second column), e.g. "Beta". */
-.row-note {
-  grid-column: 2;
-  margin: 3px 0 0;
+
+/* ---------- Sub menu: a beta feature's settings, folded away ---------- */
+.sub,
+.sub + .row { border-top: 1px solid var(--sc-divider); }
+.sub summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;              /* as tall as a row */
+  color: var(--sc-text-muted);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.sub summary::-webkit-details-marker { display: none; }
+.sub summary:hover,
+.sub[open] summary { color: var(--sc-text); }
+.sub summary:focus-visible {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: -2px;
+}
+.sub summary svg { flex: none; transition: transform 120ms ease; }
+.sub[open] summary svg { transform: rotate(90deg); }
+.sub .beta {
   font-size: 11px;
   font-style: italic;
+  color: var(--sc-text-muted);
 }
+.sub-state { margin-left: auto; }
+.sub-state.on { color: var(--sc-selected-fg); font-weight: 600; }
+.sub[open] { padding-bottom: 6px; }
+.sub .row {
+  grid-template-columns: 92px minmax(0, 1fr);   /* the control stays level with the other rows' */
+  padding-left: 8px;
+  border-left: 2px solid var(--sc-divider);
+}
+.sub .row + .row { border-top: 0; }
+.sub .seg-tight span { padding: 0 2px; }   /* four swatches fit beside the scrollbar */
+@media (prefers-reduced-motion: reduce) {
+  .sub summary svg { transition: none; }
+}
+
 .row legend {
   float: left;               /* lets legend sit in the grid's first column */
   padding: 0;

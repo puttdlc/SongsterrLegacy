@@ -26,6 +26,7 @@
     gradients: true,
     noteFlash: false,
     immerse: false,
+    immerseStyle: 'scroll',
     flashColor: 'orange',
     flashCustom: '#f76707'
   };
@@ -94,6 +95,12 @@
     // The floating video panel only exists in Classic and Legacy.
     for (const input of form.querySelectorAll('input[name="videoCollapsed"]')) {
       input.disabled = off || settings.layout === 'fusion';
+    }
+    // Sub menus show their feature's state while folded.
+    for (const state of form.querySelectorAll('.sub-state')) {
+      const on = !off && settings[state.dataset.state] === true;
+      state.textContent = on ? 'On' : 'Off';
+      state.classList.toggle('on', on);
     }
     applyPopupTheme(settings.theme);
   }
@@ -183,7 +190,8 @@
     theme: 'Dark or light controls, menus and panels. Auto follows Songsterr’s own theme setting, so the controls and the tab stay in the same scheme.',
     density: 'Size of the player buttons: Compact is 32px tall, Comfortable 38px.',
     animations: 'On: windows, menus and buttons slide and fade. Off: they open and change instantly. The tab and the playback cursor are not affected.',
-    immerse: 'Zooms in on a few bars at a time (about 2 to 4, depending on how dense they are) and turns the page as the tab plays, like a tab tutorial video. While paused, scroll to turn pages. Steps aside while the tab editor is open.',
+    immerse: 'Beta. Zooms in on the bars being played and hides the rest of the tab, like a tab tutorial video. Steps aside while the tab editor is open.',
+    immerseStyle: 'Side scroll: the tab glides past as one long line, so you can read ahead. Pages: a few bars fill the window (about 2 to 4, depending on how dense they are) and the page turns after them. While paused, the mouse wheel moves through the tab in both.',
     noteFlash: 'Beta. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. May stop working with future Songsterr updates.',
     flashColor: 'Colour of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
     flashCustom: 'Pick any colour for the note flash.',

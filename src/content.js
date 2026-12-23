@@ -39,7 +39,8 @@
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
     gradients: true,        // false = buttons and title strips filled flat, bevels kept (tokens.css)
     noteFlash: false,       // beta: tab numbers flash during playback (page-flash.js)
-    immerse: false,         // a few bars at a time, zoomed to fill the window (page-immerse.js)
+    immerse: false,         // beta: zoomed in on the bars being played (page-immerse.js)
+    immerseStyle: 'scroll', // scroll (one long line gliding past) | pages (a few bars at a time)
     flashColor: 'orange',   // orange | pink | theme (the accent) | custom
     flashCustom: '#f76707'  // #rrggbb, used when flashColor = custom
   });
@@ -51,6 +52,7 @@
     theme: ['dark', 'light', 'auto'],
     density: ['compact', 'comfortable'],
     tabLines: ['thin', 'default', 'thick', 'heavy'],
+    immerseStyle: ['scroll', 'pages'],
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
   const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse'];
@@ -75,6 +77,7 @@
     if (!VALID.theme.includes(s.theme)) s.theme = DEFAULTS.theme;
     if (!VALID.density.includes(s.density)) s.density = DEFAULTS.density;
     if (!VALID.tabLines.includes(s.tabLines)) s.tabLines = DEFAULTS.tabLines;
+    if (!VALID.immerseStyle.includes(s.immerseStyle)) s.immerseStyle = DEFAULTS.immerseStyle;
     if (!VALID.flashColor.includes(s.flashColor)) s.flashColor = DEFAULTS.flashColor;
     if (!/^#[0-9a-f]{6}$/i.test(String(s.flashCustom))) s.flashCustom = DEFAULTS.flashCustom;
     return s;
@@ -132,7 +135,7 @@
     if (!s.animations) list.push('sc-no-motion');
     if (!s.gradients) list.push('sc-flat');
     if (s.noteFlash) list.push('sc-note-flash');
-    if (s.immerse) list.push('sc-immerse');
+    if (s.immerse) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);
     if (s.tabLines !== 'default') list.push(`sc-tab-lines-${s.tabLines}`);
     // Collapsing only exists for the Fusion quick menu (bottom-left dock).
     if (s.navCollapsed && s.navLayout === 'fusion') list.push('sc-nav-collapsed');

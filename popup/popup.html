@@ -109,40 +109,61 @@
       </div>
     </fieldset>
 
-    <fieldset class="row">
-      <legend>Immerse mode</legend>
-      <div class="seg" role="radiogroup" aria-label="Immerse mode">
-        <label title="Zooms in on a few bars at a time and turns the page as the tab plays, like a tab tutorial video. While paused, scroll to turn pages"><input type="radio" name="immerse" value="true"><span>On</span></label>
-        <label><input type="radio" name="immerse" value="false"><span>Off</span></label>
-      </div>
-    </fieldset>
+    <details class="sub">
+      <summary>
+        <svg viewBox="0 0 6 10" width="6" height="10" aria-hidden="true"><path d="M1 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="sub-name">Immerse mode</span><span class="beta">BETA</span>
+        <span class="sub-state muted" data-state="immerse"></span>
+      </summary>
+      <fieldset class="row">
+        <legend>Immerse</legend>
+        <div class="seg" role="radiogroup" aria-label="Immerse mode (beta)">
+          <label title="Zooms in on the bars being played and follows them, like a tab tutorial video"><input type="radio" name="immerse" value="true"><span>On</span></label>
+          <label><input type="radio" name="immerse" value="false"><span>Off</span></label>
+        </div>
+      </fieldset>
 
-    <fieldset class="row">
-      <legend>Note flash</legend>
-      <div class="seg" role="radiogroup" aria-label="Note flash (beta)">
-        <label title="Beta: while the tab plays, each tab number lights up in the colour theme and fades over the note's length"><input type="radio" name="noteFlash" value="true"><span>On</span></label>
-        <label><input type="radio" name="noteFlash" value="false"><span>Off</span></label>
-      </div>
-      <p class="row-note muted">BETA</p>
-    </fieldset>
+      <fieldset class="row">
+        <legend>Style</legend>
+        <div class="seg" role="radiogroup" aria-label="Immerse mode style">
+          <label title="The tab glides sideways as one long line, so you can read ahead"><input type="radio" name="immerseStyle" value="scroll"><span>Side scroll</span></label>
+          <label title="A few bars fill the window, and the page turns at the end of them"><input type="radio" name="immerseStyle" value="pages"><span>Pages</span></label>
+        </div>
+      </fieldset>
+    </details>
 
-    <fieldset class="row" id="flash-color-row" hidden>
-      <legend>Flash color</legend>
-      <div class="seg seg-tight" role="radiogroup" aria-label="Note flash colour">
-        <label title="Orange: stands out from the blue playback cursor"><input type="radio" name="flashColor" value="orange"><span><i class="swatch" style="--swatch: #f76707"></i>Orange</span></label>
-        <label title="Pink"><input type="radio" name="flashColor" value="pink"><span><i class="swatch" style="--swatch: #e64980"></i>Pink</span></label>
-        <label title="Same as the Color theme"><input type="radio" name="flashColor" value="theme"><span><i class="swatch" id="flash-theme-swatch"></i>Theme</span></label>
-        <label title="Pick your own colour"><input type="radio" name="flashColor" value="custom"><span><i class="swatch" id="flash-custom-swatch"></i>Custom</span></label>
-      </div>
-    </fieldset>
+    <details class="sub">
+      <summary>
+        <svg viewBox="0 0 6 10" width="6" height="10" aria-hidden="true"><path d="M1 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="sub-name">Note flash</span><span class="beta">BETA</span>
+        <span class="sub-state muted" data-state="noteFlash"></span>
+      </summary>
+      <fieldset class="row">
+        <legend>Flash</legend>
+        <div class="seg" role="radiogroup" aria-label="Note flash (beta)">
+          <label title="Beta: while the tab plays, each tab number lights up in the colour theme and fades over the note's length"><input type="radio" name="noteFlash" value="true"><span>On</span></label>
+          <label><input type="radio" name="noteFlash" value="false"><span>Off</span></label>
+        </div>
+      </fieldset>
 
-    <fieldset class="row" id="flash-custom-row" hidden>
-      <legend>Custom</legend>
-      <div class="color-pick">
-        <input type="color" name="flashCustom" aria-label="Custom note flash colour">
-        <input type="text" id="flash-custom-hex" class="hex-input" data-for="flashCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom note flash colour hex code">
-      </div>
-    </fieldset>
+      <fieldset class="row" id="flash-color-row" hidden>
+        <legend>Flash color</legend>
+        <div class="seg seg-tight" role="radiogroup" aria-label="Note flash colour">
+          <label title="Orange: stands out from the blue playback cursor"><input type="radio" name="flashColor" value="orange"><span><i class="swatch" style="--swatch: #f76707"></i>Orange</span></label>
+          <label title="Pink"><input type="radio" name="flashColor" value="pink"><span><i class="swatch" style="--swatch: #e64980"></i>Pink</span></label>
+          <label title="Same as the Color theme"><input type="radio" name="flashColor" value="theme"><span><i class="swatch" id="flash-theme-swatch"></i>Theme</span></label>
+          <label title="Pick your own colour"><input type="radio" name="flashColor" value="custom"><span><i class="swatch" id="flash-custom-swatch"></i>Custom</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="row" id="flash-custom-row" hidden>
+        <legend>Custom</legend>
+        <div class="color-pick">
+          <input type="color" name="flashCustom" aria-label="Custom note flash colour">
+          <input type="text" id="flash-custom-hex" class="hex-input" data-for="flashCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom note flash colour hex code">
+        </div>
+      </fieldset>
+    </details>
 
     <fieldset class="row">
       <legend>Author</legend>
