@@ -25,7 +25,7 @@ The only data the extension saves is its own settings:
 | Density and tab line thickness | choices you make in the popup |
 | Author line, animations, gradients, Stay open | on / off |
 | Note flash and its color | on / off, color |
-| Immerse mode and its style | on / off, side scroll / pages |
+| Immerse mode and its style | on / off, pages / side scroll |
 | Nav bar, player and video panel | shown / collapsed |
 | Welcome card | whether you have dismissed it |
 
@@ -52,7 +52,7 @@ there, and never stored or sent anywhere:
   embedded in the page on first load, and from the page's in-memory data while
   you move between songs.
 - **The loaded tab and playback position**, for the optional note flash
-  and Immerse mode (beta, both off by default): which notes are playing and where they
+  and Immerse mode (experimental, both off by default): which notes are playing and where they
   are drawn.
 - **The track and instrument names**, for the track selector in the Classic
   layout.

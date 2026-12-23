@@ -151,7 +151,7 @@ body {
 .row + .row { border-top: 1px solid var(--sc-divider); }
 .row[hidden] { display: none; }
 
-/* ---------- Sub menu: a beta feature's settings, folded away ---------- */
+/* ---------- Sub menu: an experimental feature's settings, folded away ---------- */
 .sub,
 .sub + .row { border-top: 1px solid var(--sc-divider); }
 .sub summary {
@@ -173,7 +173,7 @@ body {
 }
 .sub summary svg { flex: none; transition: transform 120ms ease; }
 .sub[open] summary svg { transform: rotate(90deg); }
-.sub .beta {
+.sub .tag {
   font-size: 11px;
   font-style: italic;
   color: var(--sc-text-muted);

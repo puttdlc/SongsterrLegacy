@@ -328,7 +328,7 @@ html.sc-enabled.sc-no-motion :not(#tablature, #tablature *)::after {
 }
 
 /* ---------------------------------------------------------------------------
- * notes.flash (beta, sc-note-flash; page-flash.js): during playback
+ * notes.flash (experimental, sc-note-flash; page-flash.js): during playback
  * (Synth or Orig.), a copy of the measure's tab-number path, clipped to the notes being
  * played, is laid over the original in the flash colour (content.js
  * syncFlashColor; the accent when it is "Theme") and fades out over
@@ -395,9 +395,6 @@ html.sc-layout-minimal #sc-immerse-stage {
   }
   html.sc-enabled[data-sc-immersed="scroll"] #tablature [data-sc-im-line] > * {
     translate: var(--sc-im-dx, 0px) var(--sc-im-dy, 0px);
-  }
-  html.sc-enabled[data-sc-immersed][data-sc-im-slide]:not(.sc-no-motion) #tablature {
-    transition: transform 260ms ease, clip-path 260ms ease;
   }
   html.sc-enabled[data-sc-immersed] #tablature div[data-line-unit-index]:not([data-sc-im-line]) {
     opacity: 0;

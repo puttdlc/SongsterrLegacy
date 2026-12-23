@@ -38,9 +38,9 @@
     keepOpen: true,         // Fusion: undo Songsterr folding the player on its own
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
     gradients: true,        // false = buttons and title strips filled flat, bevels kept (tokens.css)
-    noteFlash: false,       // beta: tab numbers flash during playback (page-flash.js)
-    immerse: false,         // beta: zoomed in on the bars being played (page-immerse.js)
-    immerseStyle: 'scroll', // scroll (one long line gliding past) | pages (a few bars at a time)
+    noteFlash: false,       // experimental: tab numbers flash during playback (page-flash.js)
+    immerse: false,         // experimental: zoomed in on the bars being played (page-immerse.js)
+    immerseStyle: 'pages',  // pages (a few bars at a time) | scroll (one long line gliding past)
     flashColor: 'orange',   // orange | pink | theme (the accent) | custom
     flashCustom: '#f76707'  // #rrggbb, used when flashColor = custom
   });
@@ -52,7 +52,7 @@
     theme: ['dark', 'light', 'auto'],
     density: ['compact', 'comfortable'],
     tabLines: ['thin', 'default', 'thick', 'heavy'],
-    immerseStyle: ['scroll', 'pages'],
+    immerseStyle: ['pages', 'scroll'],
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
   const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse'];
@@ -969,10 +969,10 @@
       ['auto', 'Auto', "Follows Songsterr's theme"]] },
     { key: 'accent', title: 'Color theme', kind: 'swatch', pair: true, options: [
       ['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['off', 'Off']] },
-    { key: 'noteFlash', title: 'Note flash (beta)', kind: 'plain', pair: true, options: [
+    { key: 'noteFlash', title: 'Note flash (experimental)', kind: 'plain', pair: true, options: [
       ['false', 'Off', 'Plain tab'],
       ['true', 'On', 'Notes light up as they play']],
-      note: 'Beta: may stop working with future Songsterr updates. You can turn it off any time.' }
+      note: 'Experimental: may stop working with future Songsterr updates. You can turn it off any time.' }
   ];
   const WELCOME_FADE_MS = 300;
   let welcomePending = false;

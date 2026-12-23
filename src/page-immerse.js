@@ -8,7 +8,7 @@
  *                                     cursor staying near ANCHOR of the way in,
  *                                     so what comes next is always in sight
  *   pages (sc-immerse-pages)          a few whole bars fill the window, and the
- *                                     page turns after them
+ *                                     page turns after them, at once (no motion)
  *
  * It is Songsterr's own #tablature, pinned to the window and scaled by CSS
  * (base.css immerse), not a copy: the cursor, clicks, loops and note flash
@@ -268,9 +268,6 @@
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
     if (key === view.shown) return true;
-    // Slide between pages of one line; a new line appears in place.
-    const slide = view.line === page.line && view.model === model;
-    if (root.hasAttribute('data-sc-im-slide') !== slide) root.toggleAttribute('data-sc-im-slide', slide);
     setVar('--sc-im-s', String(zoom));
     setVar('--sc-im-x', `${room.left + (room.width - width * zoom) / 2 - left * zoom}px`);
     setVar('--sc-im-y', `${room.top + (room.height - height * zoom) / 2 - top * zoom}px`);
@@ -299,7 +296,6 @@
     view = null;
     browse = null;
     root.removeAttribute('data-sc-immersed');
-    root.removeAttribute('data-sc-im-slide');
     for (const name of VARS) root.style.removeProperty(name);
     for (const el of document.querySelectorAll('[data-sc-im-line]')) unmarkLine(el);
     tab.style.removeProperty('translate');
@@ -515,7 +511,7 @@
     const state = readState();
     if (!state || (state.queryContent && state.queryContent.open === 'editor')) return false;
     if (state.multiPart && state.multiPart.view && state.multiPart.view.renderInfo && state.multiPart.view.renderInfo.print) return false;
-    const style = root.classList.contains('sc-immerse-pages') ? 'pages' : 'scroll';
+    const style = root.classList.contains('sc-immerse-scroll') ? 'scroll' : 'pages';
     if (view && (view.tab !== tab || (view.style && view.style !== style))) leave();
     if (!view && !enter(tab)) return false;
     const now = performance.now();
