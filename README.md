@@ -10,7 +10,8 @@ A Manifest V3 Chrome extension that reskins songsterr.com with flat, rectangular
 tightly aligned controls and subtle edge lighting (bevels, hairline highlights,
 inset shadows). It also shows who last edited a tab, can keep the player
 panel open, and has an optional note flash (experimental) during playback and an Immerse
-mode (experimental) that zooms in on the bars being played.
+mode (experimental) that zooms in on the bars being played, with a button on the page to
+switch it on and off.
 
 - No network requests, analytics, remote code, fonts or CDNs.
 - Permissions: `storage` only, and the content script runs only on `*://*.songsterr.com/*`.

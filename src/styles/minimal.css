@@ -411,6 +411,11 @@ html.sc-enabled.sc-layout-minimal [data-controls-top-panel] {
   width: auto;
   height: auto;
 }
+/* Room for Immerse mode's button (base.css immerse.toggle). Kept in the editor
+   too, where the button goes away, so the editor toggle never moves. */
+html.sc-enabled.sc-layout-minimal.sc-immerse-button [data-controls-top-panel] {
+  left: calc(var(--sc-left-inset, 0px) + 54px);
+}
 /* Multitrack groups scroll to below the strip (base.css multitrack.clear):
    its 10px offset, the 36px buttons and a 6px gap. */
 html.sc-enabled.sc-layout-minimal {

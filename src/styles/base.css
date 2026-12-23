@@ -363,7 +363,7 @@ html.sc-enabled.sc-note-flash.sc-no-motion #tablature path.sc-flash {
  * ------------------------------------------------------------------------- */
 #sc-immerse-stage {
   position: fixed;
-  top: calc(var(--sc-top-inset, 0px) + 24px);
+  top: calc(var(--sc-top-inset, 0px) + 56px);   /* below the button (immerse.toggle) */
   right: calc(var(--sc-right-inset, 0px) + 24px);
   bottom: calc(var(--sc-bottom-inset, 0px) + 24px);
   left: calc(var(--sc-left-inset, 0px) + 24px);
@@ -442,6 +442,63 @@ html.sc-layout-minimal #sc-immerse-stage {
 
 @media print {
   html.sc-enabled #tablature { translate: none !important; }   /* the script's inline value */
+}
+
+/* ---------------------------------------------------------------------------
+ * immerse.toggle: Immerse mode's button, top left of the tab page (content.js).
+ * Theme-coloured (dark / light) when out, the accent while zoomed in. Legacy
+ * has its favourite / display mode / editor strip there: the button takes the
+ * first place, round like the others, and the strip moves over (minimal.css).
+ * ------------------------------------------------------------------------- */
+#sc-immerse-toggle {
+  display: none;
+}
+@media screen {
+  html.sc-enabled.sc-immerse-button #sc-immerse-toggle {
+    position: fixed;
+    top: calc(var(--sc-top-inset, 0px) + 10px);
+    left: calc(var(--sc-left-inset, 0px) + 12px);
+    z-index: var(--zIndexControls, 73);   /* under the popups layer (75) */
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-icon);
+    cursor: pointer;
+  }
+  html.sc-enabled.sc-immerse-button.sc-layout-minimal #sc-immerse-toggle {
+    border-radius: 50%;
+  }
+}
+html.sc-enabled.sc-immerse-button #sc-immerse-toggle:not([aria-pressed="true"]):hover {
+  background: var(--sc-btn-bg-hover);
+  color: var(--sc-text);
+}
+html.sc-enabled.sc-immerse-button #sc-immerse-toggle[aria-pressed="true"] {
+  border-color: var(--sc-accent-border);
+  background: var(--sc-accent-bg);
+  box-shadow: var(--sc-accent-pressed-shade);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled.sc-immerse-button #sc-immerse-toggle[aria-pressed="true"]:hover {
+  background: var(--sc-accent-bg-hover);
+}
+html.sc-enabled #sc-immerse-toggle:focus-visible {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: 2px;
+}
+html.sc-enabled #sc-immerse-toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 
 /* ---------------------------------------------------------------------------

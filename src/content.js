@@ -9,7 +9,7 @@
  *   4. adds a collapse toggle for the bottom nav bar and one for the floating
  *      video panel (our own elements, placed outside Songsterr's app root) and
  *      a minimise toggle for the player pane (appended to the favourite /
- *      display-mode / editor strip),
+ *      display-mode / editor strip), and Immerse mode's on/off button,
  *   5. shows the tab author as "Last edited by <name>" under the song title,
  *   6. in the Classic layout, feeds the track name to the track selector and
  *      measures the right-hand strip so the bar can make room for it,
@@ -39,7 +39,8 @@
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
     gradients: true,        // false = buttons and title strips filled flat, bevels kept (tokens.css)
     noteFlash: false,       // experimental: tab numbers flash during playback (page-flash.js)
-    immerse: false,         // experimental: zoomed in on the bars being played (page-immerse.js)
+    immerse: false,         // experimental: zoomed in on the bars being played (page-immerse.js); puts its button on the page
+    immerseView: true,      // that button: pressed = zoomed in, otherwise the normal page
     immerseStyle: 'pages',  // pages (a few bars at a time) | scroll (one long line gliding past)
     flashColor: 'orange',   // orange | pink | theme (the accent) | custom
     flashCustom: '#f76707'  // #rrggbb, used when flashColor = custom
@@ -55,7 +56,7 @@
     immerseStyle: ['pages', 'scroll'],
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
-  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse'];
+  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse', 'immerseView'];
   // Mirror of the last-known settings in the page's localStorage. It is read
   // synchronously at document_start so the right theme paints on the first
   // frame; chrome.storage stays the source of truth.
@@ -135,7 +136,8 @@
     if (!s.animations) list.push('sc-no-motion');
     if (!s.gradients) list.push('sc-flat');
     if (s.noteFlash) list.push('sc-note-flash');
-    if (s.immerse) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);
+    if (s.immerse) list.push('sc-immerse-button');
+    if (s.immerse && s.immerseView) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);
     if (s.tabLines !== 'default') list.push(`sc-tab-lines-${s.tabLines}`);
     // Collapsing only exists for the Fusion quick menu (bottom-left dock).
     if (s.navCollapsed && s.navLayout === 'fusion') list.push('sc-nav-collapsed');
@@ -176,6 +178,7 @@
     updateNavToggle();
     updatePaneToggle();
     updateVideoToggle();
+    updateImmerseToggle();
     syncKeepOpen();
     syncWelcome();
     marksDirty = true;   // the skin may have just come on: mark what is already there
@@ -381,6 +384,53 @@
       if (height) root.style.setProperty('--sc-video-h', height);
       else root.style.removeProperty('--sc-video-h');
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Immerse mode button (selectors.js: immerse.toggle)
+  // Top left of the tab page while the popup's Immerse mode is on (base.css
+  // immerse.toggle). Pressed: zoomed in. Beside #controls, like the video tab,
+  // so popups open over it. Not in the editor, where Immerse mode steps aside.
+  // ---------------------------------------------------------------------------
+  let immerseToggle = null;
+
+  function buildImmerseToggle() {
+    const btn = document.createElement('button');
+    btn.id = 'sc-immerse-toggle';
+    btn.type = 'button';
+    // A viewfinder closing in on a note on its strings.
+    btn.append(chevron('M1 6V1H6M14 1H19V6M19 14V19H14M6 19H1V14M4 10H6.5M13.5 10H16M10 6.5A3.5 3.5 0 1 0 10 13.5A3.5 3.5 0 1 0 10 6.5', 20, 20));
+    btn.addEventListener('click', (event) => {
+      save({ immerseView: !settings.immerseView });
+      // (don't wait for page-immerse.js's next idle check)
+      document.dispatchEvent(new Event('sc-classic:immerse'));
+      // After a mouse click, leave the space bar to Songsterr's play / pause.
+      if (event.detail) btn.blur();
+    });
+    return btn;
+  }
+
+  function updateImmerseToggle() {
+    if (!immerseToggle) return;
+    const label = settings.immerseView ? 'Leave Immerse mode' : 'Immerse mode';
+    setAttr(immerseToggle, 'aria-pressed', String(settings.immerseView));
+    setAttr(immerseToggle, 'aria-label', 'Immerse mode');
+    setAttr(immerseToggle, 'title', label);
+  }
+
+  function syncImmerseToggle() {
+    const tab = settings.enabled && settings.immerse ? document.querySelector('#apptab #tablature') : null;
+    const controls = document.getElementById('controls');
+    const host = tab && tab.getAttribute('data-editor') !== 'on' && controls ? controls.parentElement : null;
+    if (!host) {
+      if (immerseToggle && immerseToggle.isConnected) immerseToggle.remove();
+      return;
+    }
+    if (!immerseToggle) {
+      immerseToggle = buildImmerseToggle();
+      updateImmerseToggle();
+    }
+    if (immerseToggle.parentNode !== host) host.append(immerseToggle);
   }
 
   // ---------------------------------------------------------------------------
@@ -1142,6 +1192,7 @@
       syncBottomBar();
       syncPaneToggle();
       syncVideoToggle();
+      syncImmerseToggle();
       syncAuthor();
       syncClassic();
       syncKeepOpen();

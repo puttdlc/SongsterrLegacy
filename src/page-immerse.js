@@ -3,7 +3,8 @@
  * ==========================================================
  * Zooms in on the bars being played and hides the rest of the tab, like a tab
  * tutorial video. On only while <html> has sc-enabled and sc-immerse (the
- * popup's "Immerse mode"), in one of two styles:
+ * popup's "Immerse mode", and its button on the page pressed), in one of two
+ * styles:
  *   side scroll (sc-immerse-scroll)   the tab glides past as one long line, the
  *                                     cursor staying near ANCHOR of the way in,
  *                                     so what comes next is always in sight
@@ -710,7 +711,9 @@
     return true;
   }
 
+  let idle = 0;
   function tick() {
+    idle = 0;
     let ok = false;
     if (enabled()) {
       try { ok = update(); } catch (_) { /* treated as not available */ }
@@ -729,8 +732,15 @@
       if (!view.style || !enabled() || tab !== view.tab || editor || print || now - view.lostAt > GRACE_MS) leave();
     }
     if (view) requestAnimationFrame(tick);
-    else setTimeout(tick, IDLE_MS);
+    else idle = setTimeout(tick, IDLE_MS);
   }
+
+  // The button on the page was pressed (content.js): look now.
+  document.addEventListener('sc-classic:immerse', () => {
+    if (!idle) return;
+    clearTimeout(idle);
+    tick();
+  });
 
   // The pinned tab has nothing to scroll: while paused, the wheel moves along
   // the strip or turns pages instead (until the cursor moves or playback starts).
