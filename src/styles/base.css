@@ -375,6 +375,10 @@ html.sc-layout-fusion #sc-immerse-stage,
 html.sc-menu-fusion:not(.sc-layout-classic) #sc-immerse-stage {
   bottom: 96px;
 }
+/* The Fusion menu sits on top of the Classic player bar. */
+html.sc-layout-classic.sc-menu-fusion #sc-immerse-stage {
+  bottom: calc(var(--bottombar-height, 0px) + 24px);
+}
 /* Legacy's favourite / display mode / editor strip hangs from the top. */
 html.sc-layout-minimal #sc-immerse-stage {
   top: calc(var(--sc-tab-top-clear, 0px) + 12px);
@@ -399,6 +403,7 @@ html.sc-layout-minimal #sc-immerse-stage {
   /* The next bar's ghost (our copy), beside the page. Fades out where the bar is cut short. */
   #sc-im-ghost {
     position: absolute;
+    z-index: -1;   /* behind the line: the cursor passes over it */
     opacity: 0.35;
     cursor: default;
   }

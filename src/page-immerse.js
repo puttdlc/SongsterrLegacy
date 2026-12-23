@@ -22,8 +22,8 @@
  *   --sc-im-x / -y             pages: where it goes (side scroll writes the
  *                              tab's own inline `translate` instead: a variable
  *                              on <html> would restyle the page every frame)
- *   --sc-im-cut-l / -cut-r     pages: what is cut off the line left and right
- * and data-sc-im-line on the tab lines shown (the others are hidden).
+ * and data-sc-im-line on the tab lines shown (the others are hidden), with, in
+ * pages, --sc-im-cut-l / -cut-r: what is cut off the line left and right.
  *
  * Side scroll: Songsterr has broken the song into lines, one under the other.
  * The line in view stays as it is; the ones before and after it are drawn
@@ -72,12 +72,13 @@
   const BARS_WEIGHT = 0.7;      // against ZOOM_WEIGHT, see pageCost
   const ZOOM_WEIGHT = 1.5;
   const EDGE = 1.5;             // tab units kept either side of a page (its bar lines)
+  const CURSOR_HALF = 9;        // tab units: half Songsterr's cursor (6), and its next step
   const GHOST_SHARE = 0.2;      // pages: most of the window the next bar's ghost may take
   const IDLE_MS = 250;
   const GRACE_MS = 1000;        // how long a track switch may leave us without data
   const WHEEL_STEP = 60;
   const WHEEL_REST_MS = 250;
-  const VARS = ['--sc-im-w', '--sc-im-h', '--sc-im-x', '--sc-im-y', '--sc-im-s', '--sc-im-cut-l', '--sc-im-cut-r'];
+  const VARS = ['--sc-im-w', '--sc-im-h', '--sc-im-x', '--sc-im-y', '--sc-im-s'];
   const NOT_THE_TAB = '#controls, #tablist, #sc-welcome, main[id^="panel-"], [role="dialog"], [class*="_popupsLayer"], input, textarea, select';
 
   let store = null;
@@ -370,12 +371,21 @@
     return { left: r.left, top: r.top, width: r.width, height: r.height };
   }
 
-  function setVar(name, value) {
-    if (root.style.getPropertyValue(name) !== value) root.style.setProperty(name, value);
+  function setVar(name, value, el = root) {
+    if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
   }
 
   function groupOf(tab, line) {
     return tab.querySelector(`div[data-line-unit-index="${line}"]`);
+  }
+
+  // Where Songsterr's cursor stands on this line, in tab units (it moves it
+  // with a transform attribute, 6 units left of the spot); NaN when hidden.
+  function cursorAt(group) {
+    const use = group.querySelector('use[href^="#cursor-playhead"]');
+    if (!use || use.style.visibility === 'hidden') return NaN;
+    const match = /translate\(\s*(-?[\d.]+)/.exec(use.getAttribute('transform') || '');
+    return match ? Number(match[1]) + 6 : NaN;
   }
 
   function showPage(tab, model, index, room, state, cursor, now) {
@@ -397,15 +407,21 @@
       keepCopies(tab, model);
     }
     showGhost(tab, model, next, next ? ghostWidth(page, next) : 0, page.right * unit, top + size.staff * unit, unit);
-    const key = [index, top, height, zoom, room.left, room.top].map((n) => Math.round(n * 1000)).join();
+    // The cursor is part of the line, and half of it hangs over the page's edge
+    // on the last note: let the cut follow it out.
+    const head = cursorAt(group);
+    const inside = head >= page.left && head <= page.right + EDGE;
+    const cutLeft = inside ? Math.min(left, (head - CURSOR_HALF) * unit) : left;
+    const cutRight = inside ? Math.max(left + width, (head + CURSOR_HALF) * unit) : left + width;
+    setVar('--sc-im-cut-l', `${cutLeft}px`, group);
+    setVar('--sc-im-cut-r', `${view.width - cutRight}px`, group);
+    const key = [index, top, left, width + beside, height, zoom, room.left, room.top, room.width, room.height].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
     if (key === view.shown) return true;
     setVar('--sc-im-s', String(zoom));
     setVar('--sc-im-x', `${room.left + (room.width - (width + beside) * zoom) / 2 - left * zoom}px`);
     setVar('--sc-im-y', `${room.top + (room.height - height * zoom) / 2 - top * zoom}px`);
-    setVar('--sc-im-cut-l', `${left}px`);
-    setVar('--sc-im-cut-r', `${view.width - left - width}px`);
     Object.assign(view, { shown: key, line: page.line });
     return true;
   }
@@ -419,11 +435,13 @@
       page: -1, shown: '',                                          // pages
       shift: new Map(), lines: '', measuredAt: 0, move: '', glide: 0   // side scroll
     };
+    window.addEventListener('wheel', onWheel, { passive: false });
     return true;
   }
 
   function leave() {
     if (!view) return;
+    window.removeEventListener('wheel', onWheel);
     const { tab, line, hold, minHeight } = view;
     const wasUp = root.hasAttribute('data-sc-immersed');
     view = null;
@@ -439,8 +457,12 @@
     if (tab.style.minHeight !== minHeight) tab.style.minHeight = '';
     if (stage) stage.remove();
     // The page couldn't scroll meanwhile: go to the line that was showing.
-    const group = wasUp && tab.isConnected && line > 0 ? groupOf(tab, line) : null;
-    if (group) window.scrollTo(0, Math.max(0, window.scrollY + group.getBoundingClientRect().top - 60));
+    const group = wasUp && tab.isConnected && line >= 0 ? groupOf(tab, line) : null;
+    if (group) {
+      const top = Math.max(0, window.scrollY + group.getBoundingClientRect().top - 60);
+      // (the first line: only ever back up to it, so the title above stays in sight)
+      window.scrollTo(0, line > 0 ? top : Math.min(window.scrollY, top));
+    }
   }
 
   // --- Side scroll -----------------------------------------------------------
@@ -609,6 +631,8 @@
     el.removeAttribute('data-sc-im-line');
     el.style.removeProperty('--sc-im-dx');
     el.style.removeProperty('--sc-im-dy');
+    el.style.removeProperty('--sc-im-cut-l');
+    el.style.removeProperty('--sc-im-cut-r');
   }
 
   // Songsterr works out which line and beat was hit from the pointer's place
@@ -650,6 +674,8 @@
     if (!tab || !tab.isConnected) return false;
     const state = readState();
     if (!state || (state.queryContent && state.queryContent.open === 'editor')) return false;
+    // Revision comparisons and previews have a #tablature of their own.
+    if (state.routeContent && state.routeContent.page && state.routeContent.page !== 'tab') return false;
     if (state.multiPart && state.multiPart.view && state.multiPart.view.renderInfo && state.multiPart.view.renderInfo.print) return false;
     const style = root.classList.contains('sc-immerse-scroll') ? 'scroll' : 'pages';
     if (view && (view.tab !== tab || (view.style && view.style !== style))) leave();
@@ -689,7 +715,8 @@
       const editor = tab && tab.getAttribute('data-editor') === 'on';
       const print = tab && tab.getAttribute('data-print') === 'on';
       if (!view.lostAt) view.lostAt = now;
-      if (!enabled() || tab !== view.tab || editor || print || now - view.lostAt > GRACE_MS) leave();
+      // (a view that never came up has no page to hold: back to normal at once)
+      if (!view.style || !enabled() || tab !== view.tab || editor || print || now - view.lostAt > GRACE_MS) leave();
     }
     if (view) requestAnimationFrame(tick);
     else setTimeout(tick, IDLE_MS);
@@ -697,18 +724,30 @@
 
   // The pinned tab has nothing to scroll: while paused, the wheel moves along
   // the strip or turns pages instead (until the cursor moves or playback starts).
+  // Listened to only while the view is up (enter, leave): a wheel listener that
+  // may cancel makes the browser wait for the page on every scroll.
   let wheelSum = 0;
   let wheelAt = 0;
-  window.addEventListener('wheel', (event) => {
+
+  // Is the pointer over some other box with its own scrolling (a list, a card)?
+  function scrollsItself(target) {
+    for (let el = target; el instanceof Element && !el.contains(view.tab); el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) return true;
+    }
+    return false;
+  }
+
+  function onWheel(event) {
     if (!view || !view.model || !root.hasAttribute('data-sc-immersed') || event.ctrlKey) return;
     if (event.target instanceof Element && event.target.closest(NOT_THE_TAB)) return;
+    if (scrollsItself(event.target)) return;
     event.preventDefault();
     const now = performance.now();
     if (view.playing) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
     if (view.style === 'scroll') {
       const px = event.deltaMode ? delta * 30 : delta;
-      const x = Math.max(0, Math.min(view.model.strip.width, view.x + px / scrollZoom(view.model.strip, view.room)));
+      const x = Math.max(0, Math.min(view.model.strip.width, (browse ? browse.x : view.x) + px / scrollZoom(view.model.strip, view.room)));
       browse = { x, cursor: view.cursor, model: view.model };
       return;
     }
@@ -720,7 +759,7 @@
     wheelSum = 0;
     wheelAt = now;
     browse = { page, cursor: view.cursor, model: view.model };
-  }, { passive: false });
+  }
 
   tick();
 })();
