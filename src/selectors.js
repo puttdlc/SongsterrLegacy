@@ -169,7 +169,8 @@
     immerse: {
       status: 'styled (opt-in)',
       tab:   { sel: '#tablature', tier: 'id', note: 'Pinned to the window and scaled (base.css immerse); page-immerse.js picks the bars.' },
-      lines: { sel: '#tablature div[data-line-unit-index]', tier: 'data', note: 'One per tab line. All but the one marked data-sc-im-line are hidden.' }
+      lines: { sel: '#tablature div[data-line-unit-index]', tier: 'data', note: 'One per tab line. All but the ones marked data-sc-im-line are hidden. Its svg is copied for the ghost of the next bar.' },
+      ghost: { sel: '#tablature > #sc-im-ghost', tier: 'id', note: 'Ours: faded copy of the bar that plays after the page (Pages style).' }
     },
 
     tabLines: {

@@ -22,7 +22,7 @@
  *   --sc-im-x / -y             pages: where it goes (side scroll writes the
  *                              tab's own inline `translate` instead: a variable
  *                              on <html> would restyle the page every frame)
- *   --sc-im-cut-l / -cut-r     pages: what is cut off left and right of the bars
+ *   --sc-im-cut-l / -cut-r     pages: what is cut off the line left and right
  * and data-sc-im-line on the tab lines shown (the others are hidden).
  *
  * Side scroll: Songsterr has broken the song into lines, one under the other.
@@ -38,6 +38,12 @@
  * line is split into whole-bar pages, picking the split with the best trade
  * between two wishes: about IDEAL_BARS bars, and fret numbers about
  * IDEAL_ZOOM times their usual size.
+ * Right of the page stands a ghost: a faded copy of the bar that plays after
+ * it (ghostFor), or as much of its start as fits in GHOST_SHARE of the
+ * window. It follows the playing order, so at a repeat it is the bar the
+ * music goes back to, even when that bar is also on the page. Lines that are
+ * jumped to are copied while Songsterr has them loaded; with no copy to be
+ * had there is no ghost, never a wrong one.
  *
  * Reads, from Songsterr's store (as page-flash.js does):
  *   <player>.getCursor() / cursor.position.cursor   playing / paused position
@@ -63,9 +69,10 @@
   const ANCHOR = 0.25;          // side scroll: how far in from the left the cursor stays
   const GLIDE_MS = 90;
   const JOIN_GAP = 80;          // tab units
-  const BARS_WEIGHT = 0.35;     // against ZOOM_WEIGHT, see pageCost
+  const BARS_WEIGHT = 0.7;      // against ZOOM_WEIGHT, see pageCost
   const ZOOM_WEIGHT = 1.5;
   const EDGE = 1.5;             // tab units kept either side of a page (its bar lines)
+  const GHOST_SHARE = 0.2;      // pages: most of the window the next bar's ghost may take
   const IDLE_MS = 250;
   const GRACE_MS = 1000;        // how long a track switch may leave us without data
   const WHEEL_STEP = 60;
@@ -76,6 +83,7 @@
   let store = null;
   let stage = null;             // our invisible box: the room left between the docked bars
   let view = null;              // while up: see enter()
+  let ghost = null;             // our copy of the next bar
   let browse = null;            // wheel, while paused: { page or x, cursor, model }
 
   function enabled() {
@@ -153,7 +161,7 @@
       for (let from = 0; from < to; from++) {
         const n = to - from;
         const width = bars[to - 1].right - bars[from].left + 2 * EDGE;
-        const cost = best[from].cost + n * pageCost(n, fitZoom(width, height, room));
+        const cost = best[from].cost + n * pageCost(n, fitZoom(width / (1 - GHOST_SHARE), height, room));
         if (!best[to] || cost < best[to].cost) best[to] = { cost, from };
       }
     }
@@ -212,7 +220,13 @@
     const lines = linesOf(part, groups);
     const pages = lines.flatMap((line) => choosePages(line, room));
     if (!pages.length) return null;
-    return { part, groups: multi?.lineGroups, room, pages, strip: stripOf(part, lines), sizes: new Map(lines.map((l) => [l.index, l])) };
+    const strip = stripOf(part, lines);
+    const model = {
+      part, groups: multi?.lineGroups, room, pages, strip, sizes: new Map(lines.map((l) => [l.index, l])),
+      visits: strip.runs.flat(), copies: new Map(), jumpLines: new Set()
+    };
+    planGhosts(model);
+    return model;
   }
 
   function pageAt(model, cursor) {
@@ -228,8 +242,120 @@
     const beat = entry && entry.beats && entry.beats[0];
     const layout = (entry && entry.measureLayout) || (beat && beat.layout && beat.layout.measureLayout);
     if (!layout || !layout.line) return -1;
+    return pageOf(model.pages, layout);
+  }
+
+  function pageOf(pages, layout) {
     const x = layout.x + layout.width / 2;
-    return model.pages.findIndex((p) => p.line === layout.line.index && x >= p.left && x <= p.right);
+    return pages.findIndex((p) => p.line === layout.line.index && x >= p.left && x <= p.right);
+  }
+
+  // --- The next bar's ghost (pages) ------------------------------------------
+  // visits: every bar as played, repeats unrolled. Does visit b play straight
+  // on from visit a, on the same page?
+  function playsOn(a, b) {
+    const gap = b.layout.x - a.layout.x - a.layout.width;
+    return a.page === b.page && a.layout !== b.layout && gap > -2 && gap < JOIN_GAP;
+  }
+
+  // How much of a bar the ghost may show beside a page, in tab units.
+  function ghostWidth(page, layout) {
+    const width = page.right - page.left;
+    return Math.min(layout.width, (width * GHOST_SHARE) / (1 - GHOST_SHARE));
+  }
+
+  // The room each page keeps for its ghosts: the widest it will have, so the
+  // zoom stays the same from one repeat to the next.
+  function planGhosts(model) {
+    const { visits, pages } = model;
+    for (const v of visits) v.page = pageOf(pages, v.layout);
+    for (let i = 0; i + 1 < visits.length; i++) {
+      const page = pages[visits[i].page];
+      const next = visits[i + 1];
+      if (!page || playsOn(visits[i], next)) continue;
+      page.ghost = Math.max(page.ghost || 0, ghostWidth(page, next.layout));
+      if (next.layout.line.index !== page.line + 1) model.jumpLines.add(next.layout.line.index);
+    }
+  }
+
+  function visitAt(visits, t) {
+    let i = visits.length - 1;
+    while (i > 0 && visits[i].t0 > t) i--;
+    return i;
+  }
+
+  // The bar that plays once this page is left (or jumped back in), from the
+  // cursor on: follow the bars that play straight on to the first that doesn't.
+  function ghostFor(model, index, state, cursor) {
+    const { visits } = model;
+    let i = browse ? visits.findIndex((v) => v.page === index) : visitAt(visits, cursor);
+    if (i < 0) return null;
+    // A loop set by the user goes back to its start.
+    const loop = (state.cursor && state.cursor.position) || {};
+    const looping = !browse && loop.loopEnd > 0 && cursor < loop.loopEnd;
+    for (; ; i++) {
+      const next = visits[i + 1];
+      if (looping && (!next || next.t0 >= loop.loopEnd - 1)) return visits[visitAt(visits, loop.loopStart)].layout;
+      if (!next) return null;
+      if (!playsOn(visits[i], next)) return next.layout;
+    }
+  }
+
+  // A plain copy of a tab line's drawing: no ids, data marks, cursor or
+  // flashes, so nobody (Songsterr, page-flash.js) takes it for the real one.
+  function copyOf(svg) {
+    const copy = svg.cloneNode(true);
+    for (const el of copy.querySelectorAll('defs, symbol, .sc-flash, use[href^="#cursor-playhead"]')) el.remove();
+    for (const el of [copy, ...copy.querySelectorAll('*')]) {
+      for (const { name } of [...el.attributes]) {
+        if (name === 'id' || name === 'role' || name === 'tabindex' || name.startsWith('data-') || name.startsWith('aria-')) el.removeAttribute(name);
+      }
+    }
+    return copy;
+  }
+
+  function lineSvg(tab, line) {
+    const group = groupOf(tab, line);
+    return group && group.querySelector(':scope > svg');
+  }
+
+  // Keep a copy of every line that gets jumped to, for when it is unloaded.
+  function keepCopies(tab, model) {
+    for (const line of model.jumpLines) {
+      const svg = !model.copies.has(line) && lineSvg(tab, line);
+      if (svg) model.copies.set(line, copyOf(svg));
+    }
+  }
+
+  // Stands the ghost at `left`, its first string level with the page's.
+  function showGhost(tab, model, layout, width, left, staffTop, unit) {
+    const line = layout && layout.line.index;
+    const size = layout && model.sizes.get(line);
+    const source = size && (lineSvg(tab, line) || model.copies.get(line));
+    if (!source) {
+      dropGhost();
+      return;
+    }
+    const top = staffTop - size.staff * unit;
+    const key = [line, layout.x, width, left, top, unit].join();
+    if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source) return;
+    const copy = copyOf(source);
+    copy.setAttribute('viewBox', `${layout.x} 0 ${width} ${size.height}`);
+    copy.setAttribute('preserveAspectRatio', 'none');
+    if (!ghost) {
+      ghost = document.createElement('div');
+      ghost.id = 'sc-im-ghost';
+      ghost.setAttribute('aria-hidden', 'true');
+    }
+    Object.assign(ghost.style, { left: `${left}px`, top: `${top}px`, width: `${width * unit}px`, height: `${size.height * unit}px` });
+    ghost.toggleAttribute('data-sc-cut', width < layout.width - 1);
+    ghost.replaceChildren(copy);
+    if (ghost.parentNode !== tab) tab.append(ghost);
+    Object.assign(view, { ghostKey: key, ghostSource: source });
+  }
+
+  function dropGhost() {
+    if (ghost) ghost.remove();
   }
 
   // --- The view --------------------------------------------------------------
@@ -252,7 +378,7 @@
     return tab.querySelector(`div[data-line-unit-index="${line}"]`);
   }
 
-  function showPage(tab, model, index, room) {
+  function showPage(tab, model, index, room, state, cursor, now) {
     const page = model.pages[index];
     const group = groupOf(tab, page.line);
     const size = model.sizes.get(page.line);
@@ -263,13 +389,20 @@
     const height = group.clientHeight || size.height * unit;
     const left = (page.left - EDGE) * unit;
     const width = (page.right - page.left + 2 * EDGE) * unit;
-    const zoom = Math.min(MAX_ZOOM / unit, room.width / width, room.height / height);
+    const next = ghostFor(model, index, state, cursor);
+    const beside = Math.max(page.ghost || 0, next ? ghostWidth(page, next) : 0) * unit;
+    const zoom = Math.min(MAX_ZOOM / unit, room.width / (width + beside), room.height / height);
+    if (now - view.measuredAt > IDLE_MS) {
+      view.measuredAt = now;
+      keepCopies(tab, model);
+    }
+    showGhost(tab, model, next, next ? ghostWidth(page, next) : 0, page.right * unit, top + size.staff * unit, unit);
     const key = [index, top, height, zoom, room.left, room.top].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
     if (key === view.shown) return true;
     setVar('--sc-im-s', String(zoom));
-    setVar('--sc-im-x', `${room.left + (room.width - width * zoom) / 2 - left * zoom}px`);
+    setVar('--sc-im-x', `${room.left + (room.width - (width + beside) * zoom) / 2 - left * zoom}px`);
     setVar('--sc-im-y', `${room.top + (room.height - height * zoom) / 2 - top * zoom}px`);
     setVar('--sc-im-cut-l', `${left}px`);
     setVar('--sc-im-cut-r', `${view.width - left - width}px`);
@@ -299,6 +432,7 @@
     for (const name of VARS) root.style.removeProperty(name);
     for (const el of document.querySelectorAll('[data-sc-im-line]')) unmarkLine(el);
     tab.style.removeProperty('translate');
+    dropGhost();
     hold.removeAttribute('data-sc-im-hold');
     // Songsterr stretches the tab to its section's height when tracks are added
     // or removed: don't leave it stretched to the height we held.
@@ -497,6 +631,12 @@
     }
   }
   const moved = new WeakSet();
+  // The ghost isn't part of the tab: a click on it does nothing.
+  for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick']) {
+    window.addEventListener(type, (event) => {
+      if (ghost && event.target instanceof Node && ghost.contains(event.target)) event.stopImmediatePropagation();
+    }, { capture: true, passive: true });
+  }
   for (const type of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup',
     'click', 'dblclick', 'contextmenu', 'touchstart', 'touchmove', 'touchend']) {
     window.addEventListener(type, (event) => {
@@ -529,7 +669,7 @@
     setVar('--sc-im-h', `${view.height}px`);
     if (!view.hold.hasAttribute('data-sc-im-hold')) view.hold.setAttribute('data-sc-im-hold', '');
     if (root.getAttribute('data-sc-immersed') !== style) root.setAttribute('data-sc-immersed', style);
-    if (!(style === 'scroll' ? showScroll(tab, model, cursor, room, now) : showPage(tab, model, index, room))) return false;
+    if (!(style === 'scroll' ? showScroll(tab, model, cursor, room, now) : showPage(tab, model, index, room, state, cursor, now))) return false;
     Object.assign(view, { style, model, page: index, cursor, playing: playing(state) });
     return true;
   }

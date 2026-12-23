@@ -354,7 +354,8 @@ html.sc-enabled.sc-note-flash.sc-no-motion #tablature path.sc-flash {
  * played. Songsterr's own #tablature is pinned and scaled; the script says
  * where and marks the lines shown. The other lines keep their place but are
  * hidden. Pages: one line, and clip-path cuts it down to the page's bars
- * (only sideways: popovers above and below stay whole). Side scroll: the
+ * (only sideways: popovers above and below stay whole), with a faded copy
+ * of the next bar beside them. Side scroll: the
  * lines in sight are drawn side by side (what is inside each line moves, not
  * its box), and the script moves the tab with its inline translate.
  * The stage is our invisible box marking the room between the docked bars.
@@ -391,7 +392,25 @@ html.sc-layout-minimal #sc-immerse-stage {
   }
   html.sc-enabled[data-sc-immersed="pages"] #tablature {
     transform: translate(var(--sc-im-x, 0px), var(--sc-im-y, 0px)) scale(var(--sc-im-s, 1));
+  }
+  html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-line] {
     clip-path: inset(-100vh var(--sc-im-cut-r, 0px) -100vh var(--sc-im-cut-l, 0px));
+  }
+  /* The next bar's ghost (our copy), beside the page. Fades out where the bar is cut short. */
+  #sc-im-ghost {
+    position: absolute;
+    opacity: 0.35;
+    cursor: default;
+  }
+  #sc-im-ghost[data-sc-cut] {
+    mask-image: linear-gradient(to right, #000 75%, transparent);
+  }
+  #sc-im-ghost > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
   }
   html.sc-enabled[data-sc-immersed="scroll"] #tablature [data-sc-im-line] > * {
     translate: var(--sc-im-dx, 0px) var(--sc-im-dy, 0px);
