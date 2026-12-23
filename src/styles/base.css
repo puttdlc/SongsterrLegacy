@@ -350,6 +350,64 @@ html.sc-enabled.sc-note-flash.sc-no-motion #tablature path.sc-flash {
 }
 
 /* ---------------------------------------------------------------------------
+ * immerse (page-immerse.js, popup "Immerse mode"): a few bars, zoomed to fill
+ * the window. Songsterr's own #tablature is pinned and scaled; the script
+ * publishes where (--sc-im-*) and marks the line shown. The other lines keep
+ * their place but are hidden, and clip-path cuts the shown line down to the
+ * page's bars (only sideways: popovers above and below stay whole).
+ * The stage is our invisible box marking the room between the docked bars.
+ * Screen only, so printing is untouched.
+ * ------------------------------------------------------------------------- */
+#sc-immerse-stage {
+  position: fixed;
+  top: calc(var(--sc-top-inset, 0px) + 24px);
+  right: calc(var(--sc-right-inset, 0px) + 24px);
+  bottom: calc(var(--sc-bottom-inset, 0px) + 24px);
+  left: calc(var(--sc-left-inset, 0px) + 24px);
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Fusion docks its player and menu in the bottom corners, with no inset. */
+html.sc-layout-fusion #sc-immerse-stage,
+html.sc-menu-fusion:not(.sc-layout-classic) #sc-immerse-stage {
+  bottom: 96px;
+}
+/* Legacy's favourite / display mode / editor strip hangs from the top. */
+html.sc-layout-minimal #sc-immerse-stage {
+  top: calc(var(--sc-tab-top-clear, 0px) + 12px);
+}
+@media screen {
+  html.sc-enabled[data-sc-immersed] #tablature {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sc-im-w);
+    height: auto;   /* Songsterr's 100% of the window would squash its lines */
+    margin: 0;
+    transform-origin: 0 0;
+    transform: translate(var(--sc-im-x, 0px), var(--sc-im-y, 0px)) scale(var(--sc-im-s, 1));
+    clip-path: inset(-100vh var(--sc-im-cut-r, 0px) -100vh var(--sc-im-cut-l, 0px));
+  }
+  html.sc-enabled[data-sc-immersed][data-sc-im-slide]:not(.sc-no-motion) #tablature {
+    transition: transform 260ms ease, clip-path 260ms ease;
+  }
+  html.sc-enabled[data-sc-immersed] #tablature div[data-line-unit-index]:not([data-sc-im-line]) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* The tab left the page flow: hold its place (and a window more, so what
+     follows it stays out of sight). */
+  html.sc-enabled[data-sc-immersed] [data-sc-im-hold] {
+    min-height: calc(var(--sc-im-h, 0px) + 100vh);
+  }
+  html.sc-enabled[data-sc-immersed] #header {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * notes.lines (tabLines setting, sc-tab-lines-*): weight of the tab's string
  * and bar lines (one path per tab line). Default adds no class: Songsterr's 1px.
  * Only stroke-width changes, so the tab's layout never moves.

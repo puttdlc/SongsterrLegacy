@@ -39,6 +39,7 @@
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
     gradients: true,        // false = buttons and title strips filled flat, bevels kept (tokens.css)
     noteFlash: false,       // beta: tab numbers flash during playback (page-flash.js)
+    immerse: false,         // a few bars at a time, zoomed to fill the window (page-immerse.js)
     flashColor: 'orange',   // orange | pink | theme (the accent) | custom
     flashCustom: '#f76707'  // #rrggbb, used when flashColor = custom
   });
@@ -52,7 +53,7 @@
     tabLines: ['thin', 'default', 'thick', 'heavy'],
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
-  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash'];
+  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse'];
   // Mirror of the last-known settings in the page's localStorage. It is read
   // synchronously at document_start so the right theme paints on the first
   // frame; chrome.storage stays the source of truth.
@@ -131,6 +132,7 @@
     if (!s.animations) list.push('sc-no-motion');
     if (!s.gradients) list.push('sc-flat');
     if (s.noteFlash) list.push('sc-note-flash');
+    if (s.immerse) list.push('sc-immerse');
     if (s.tabLines !== 'default') list.push(`sc-tab-lines-${s.tabLines}`);
     // Collapsing only exists for the Fusion quick menu (bottom-left dock).
     if (s.navCollapsed && s.navLayout === 'fusion') list.push('sc-nav-collapsed');

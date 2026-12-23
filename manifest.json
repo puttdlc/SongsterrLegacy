@@ -51,7 +51,8 @@
       "js": [
         "src/page-meta.js",
         "src/page-scroll.js",
-        "src/page-flash.js"
+        "src/page-flash.js",
+        "src/page-immerse.js"
       ]
     }
   ],

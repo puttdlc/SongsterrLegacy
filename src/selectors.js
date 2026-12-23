@@ -166,6 +166,12 @@
       copies:     { sel: '#tablature path.sc-flash', tier: 'id', note: 'Ours: clipped, fading copies laid over the original path (base.css notes.flash).' }
     },
 
+    immerse: {
+      status: 'styled (opt-in)',
+      tab:   { sel: '#tablature', tier: 'id', note: 'Pinned to the window and scaled (base.css immerse); page-immerse.js picks the bars.' },
+      lines: { sel: '#tablature div[data-line-unit-index]', tier: 'data', note: 'One per tab line. All but the one marked data-sc-im-line are hidden.' }
+    },
+
     tabLines: {
       status: 'styled (opt-in)',
       strings: { sel: '#tablature path[class*="_strings"]', tier: 'stem', note: 'One path per tab line: the string lines (cut around fret numbers) and the bar lines. Only its stroke-width is changed (base.css notes.lines).' }

@@ -25,10 +25,11 @@
     animations: true,
     gradients: true,
     noteFlash: false,
+    immerse: false,
     flashColor: 'orange',
     flashCustom: '#f76707'
   };
-  const BOOLEAN_KEYS = new Set(['enabled', 'showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash']);
+  const BOOLEAN_KEYS = new Set(['enabled', 'showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse']);
 
   const form = document.getElementById('settings');
   document.getElementById('version').textContent = `V${chrome.runtime.getManifest().version}`;
@@ -182,6 +183,7 @@
     theme: 'Dark or light controls, menus and panels. Auto follows Songsterr’s own theme setting, so the controls and the tab stay in the same scheme.',
     density: 'Size of the player buttons: Compact is 32px tall, Comfortable 38px.',
     animations: 'On: windows, menus and buttons slide and fade. Off: they open and change instantly. The tab and the playback cursor are not affected.',
+    immerse: 'Zooms in on a few bars at a time (about 2 to 4, depending on how dense they are) and turns the page as the tab plays, like a tab tutorial video. While paused, scroll to turn pages. Steps aside while the tab editor is open.',
     noteFlash: 'Beta. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. May stop working with future Songsterr updates.',
     flashColor: 'Colour of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
     flashCustom: 'Pick any colour for the note flash.',
