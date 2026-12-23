@@ -1031,6 +1031,9 @@ html.sc-enabled [data-id="notification"] > [class*="_close"]:hover {
  * cover (`_video`). Before, the buttons sat beside the cover in `_sidePanel`
  * with connector lines; those selectors are kept in the :is() lists in case
  * the old markup comes back for some users.
+ * The upload button lost its look on the live page (Dec 2026; probably wrapped
+ * in an element of its own), so buttons are matched at any depth in the row,
+ * except inside the select.
  * Songsterr's 10px rounded tiles become square bevelled controls; the
  * cover gets a hairline frame.
  * ------------------------------------------------------------------------- */
@@ -1038,34 +1041,37 @@ html.sc-enabled #controls [class*="_panel"] > [class*="_video"] {
   border-radius: var(--sc-radius);
   box-shadow: 0 0 0 1px var(--sc-border);
 }
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]) {
+html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] :is(button, label, a):not([class*="_select"] *), [class*="_sidePanel"] button[class*="_sideButton"]) {
   box-sizing: border-box;
   border: 1px solid var(--sc-border);
   border-radius: 2px;
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
 }
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]) :is([class*="_buttonIcon"], [class*="_sideButtonIcon"]) {
+html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] :is(button, label, a):not([class*="_select"] *), [class*="_sidePanel"] button[class*="_sideButton"]) :is([class*="_buttonIcon"], [class*="_sideButtonIcon"]) {
   fill: var(--sc-icon);
 }
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled, [aria-pressed="true"]):hover {
+html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] :is(button, label, a):not([class*="_select"] *), [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled, [aria-pressed="true"]):hover {
   background: var(--sc-btn-bg-hover);
 }
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled, [aria-pressed="true"]):hover :is([class*="_buttonIcon"], [class*="_sideButtonIcon"]) {
+html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] :is(button, label, a):not([class*="_select"] *), [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled, [aria-pressed="true"]):hover :is([class*="_buttonIcon"], [class*="_sideButtonIcon"]) {
   fill: var(--sc-text);
 }
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled):active {
+html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] :is(button, label, a):not([class*="_select"] *), [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled):active {
   background: var(--sc-btn-pressed);
   box-shadow: var(--sc-bevel-pressed);
 }
 /* Report stays disabled until the video is ready; Songsterr shows it as is. */
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):disabled {
+html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] :is(button, label, a):not([class*="_select"] *), [class*="_sidePanel"] button[class*="_sideButton"]):disabled {
   cursor: default;
 }
 /* As tall as the select (32px with its border) instead of 30px. */
 html.sc-enabled #controls [class*="_panel"] > [class*="_actions"] > button[class*="_button"] {
   align-self: stretch;
   height: auto;
+}
+html.sc-enabled #controls [class*="_panel"] > [class*="_actions"] > :not(button) :is(button, label, a):not([class*="_select"] *) {
+  height: 32px;
 }
 html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_buttonActive"], [class*="_sidePanel"] button[class*="_sideButtonActive"]) {
   border-color: var(--sc-accent-border);
