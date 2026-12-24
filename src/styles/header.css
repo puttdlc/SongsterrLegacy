@@ -100,7 +100,7 @@ html.sc-enabled.sc-menu-fusion #tablist [class*="_text"] {
   letter-spacing: 0;
 }
 
-/* Hover: slight lighten. Site rules paint a coloured pill behind the icon on
+/* Hover: slight lighten. Site rules paint a colored pill behind the icon on
    hover/active; flatten those too. */
 html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:hover {
   background: var(--sc-btn-bg-hover);
@@ -212,7 +212,7 @@ html.sc-enabled.sc-menu-fusion.sc-nav-collapsed #sc-nav-toggle svg {
 /* ---------------------------------------------------------------------------
  * header.author: "Last edited by <name>" line under the song title.
  * #sc-author is our own element (content.js), appended inside #header. The
- * name opens the History list (content.js openHistory). Colours use the site's text
+ * name opens the History list (content.js openHistory). Colors use the site's text
  * variables because the header sits on the notation background, which
  * follows Songsterr's own theme.
  * ------------------------------------------------------------------------- */
@@ -276,26 +276,26 @@ html.sc-enabled.sc-menu-fusion #tablist [class*="_icon"] > :is([class*="_planBad
 
 /* ---------------------------------------------------------------------------
  * header.logo: the gradient "pill" in the top-left keeps Songsterr's logo
- * and brand colour, but loses the big soft shadow (via --logo-shadow in
+ * and brand color, but loses the big soft shadow (via --logo-shadow in
  * base.css) and sits flush with the edge.
  * ------------------------------------------------------------------------- */
 html.sc-enabled #logo {
   border-radius: 0 var(--sc-radius) var(--sc-radius) 0;
 }
 html.sc-enabled #logo svg {
-  fill: var(--sc-on-accent);   /* white, or dark on a pale custom colour */
+  fill: var(--sc-on-accent);   /* white, or dark on a pale custom color */
   color: var(--sc-on-accent);
   filter: var(--sc-logo-shade, none);
 }
 html.sc-enabled:is(.sc-accent-blue, .sc-accent-off) #logo svg {
-  fill: #ffffff;               /* Off's on-accent is the text colour */
+  fill: #ffffff;               /* Off's on-accent is the text color */
   color: #ffffff;
 }
-/* The box follows the colour theme: Blue keeps Songsterr's own gradient
-   (light to brand blue), Green / Red / Custom sweep into the accent colour,
+/* The box follows the color theme: Blue keeps Songsterr's own gradient
+   (light to brand blue), Green / Red / Custom sweep into the accent color,
    Off is a neutral slate. The sweep starts dark in the dark theme and light
    in the light one (--sc-logo-from / --sc-logo-mix in tokens.css). Gradient
-   Off fills it with the theme colour itself. */
+   Off fills it with the theme color itself. */
 html.sc-enabled:is(.sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {
   --logo-bg: linear-gradient(92deg, color-mix(in srgb, var(--sc-accent-base) var(--sc-logo-mix), var(--sc-logo-from)) 0.26%, var(--sc-accent-base) 99.91%);
 }
@@ -303,7 +303,7 @@ html.sc-enabled.sc-accent-off #logo {
   --logo-bg: linear-gradient(92deg, color-mix(in srgb, #4b4f58 var(--sc-logo-mix), var(--sc-logo-from)) 0.26%, #4b4f58 99.91%);
 }
 html.sc-enabled.sc-flat:is(.sc-accent-blue, .sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {
-  --logo-bg: var(--sc-accent);   /* the theme colour itself */
+  --logo-bg: var(--sc-accent);   /* the theme color itself */
 }
 html.sc-enabled.sc-flat.sc-accent-off #logo {
   --logo-bg: #4b4f58;            /* the slate the gradient ends on */

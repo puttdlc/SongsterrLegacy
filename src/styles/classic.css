@@ -10,7 +10,7 @@
  *
  * Every rule here applies only while html has .sc-layout-classic. The Fusion
  * layout (toolbar.css) is scoped to .sc-layout-fusion, so the two layouts
- * share no toolbar rules. Everything else (theme tokens, base colour remap,
+ * share no toolbar rules. Everything else (theme tokens, base color remap,
  * nav bar, panels, dialogs) is shared.
  *
  * How the bar is built from Songsterr's own DOM (see toolbar.css for the tree):
@@ -37,7 +37,7 @@ html.sc-enabled.sc-layout-classic {
   --sc-classic-h: 58px;               /* bar height, including the 2px base line */
   --sc-classic-btn-w: 66px;
   --sc-classic-label: 600 10px / 1 var(--sc-font);
-  /* Play button, source toggle and base line follow the accent colour
+  /* Play button, source toggle and base line follow the accent color
      (popup "Color theme"; green is the old player's look). */
   --sc-classic-play: var(--sc-accent-bg);
   --sc-classic-play-border: var(--sc-accent-border);
@@ -208,14 +208,14 @@ html.sc-enabled.sc-layout-classic {
   & #control-editor        { --sc-label: "Editor"; }
 }
 
-/* Icons: recolour only, size untouched (28px sprites stay crisp). */
+/* Icons: recolor only, size untouched (28px sprites stay crisp). */
 html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source) svg,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor) svg {
   fill: var(--sc-icon);
   transition: fill var(--sc-ease);
 }
 
-/* Hover (not while toggled on: that keeps its accent colours) */
+/* Hover (not while toggled on: that keeps its accent colors) */
 html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer):not(:disabled, [aria-pressed="true"]):hover,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):not(:where(:disabled)):hover {
   background: var(--sc-row-hover);
@@ -261,7 +261,7 @@ html.sc-enabled.sc-layout-classic :is(#controls, [data-controls-top-panel]) :is(
   outline-offset: -2px;
 }
 
-/* Plus/lock badges: panel colours, same size and position, always visible. */
+/* Plus/lock badges: panel colors, same size and position, always visible. */
 html.sc-enabled.sc-layout-classic #controls,
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] {
   --lock-surface: var(--sc-toolbar-top);
@@ -513,7 +513,7 @@ html.sc-enabled.sc-layout-classic #controls #item-play-button [class*="_sourceWr
 html.sc-enabled.sc-layout-classic #controls #item-play-button [class*="_sourceWrapper"] > button::after {
   content: none;
 }
-/* Its icon is drawn in --controls-surface (our bar colour): invisible. */
+/* Its icon is drawn in --controls-surface (our bar color): invisible. */
 html.sc-enabled.sc-layout-classic #controls #item-play-button [class*="_sourceWrapper"] > button svg {
   fill: var(--sc-icon);
   transition: fill var(--sc-ease);

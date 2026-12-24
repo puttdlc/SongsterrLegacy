@@ -275,8 +275,8 @@ html.sc-enabled.sc-layout-fusion #controls :is(button, a)[id^="control-"]:where(
   opacity: 0.8;
 }
 
-/* Plus/lock badge colours come from site variables; point them at the panel
-   colours so they stop rendering as white discs. Recolour only: same size,
+/* Plus/lock badge colors come from site variables; point them at the panel
+   colors so they stop rendering as white discs. Recolor only: same size,
    same position, always visible. */
 html.sc-enabled.sc-layout-fusion #controls,
 html.sc-enabled.sc-layout-fusion [data-controls-top-panel],
@@ -412,7 +412,7 @@ html.sc-enabled.sc-layout-fusion #controls #control-source [class*="_background"
 
 /* With an uploaded audio file Songsterr shows a source-menu button instead
    of the toggle. Join it to play like the toggle; its icon was drawn in
-   --controls-surface (our panel colour) and was invisible. */
+   --controls-surface (our panel color) and was invisible. */
 html.sc-enabled.sc-layout-fusion #controls #item-play-button[data-sc-source] #control-play {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;

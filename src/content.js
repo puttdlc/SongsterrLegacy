@@ -38,8 +38,8 @@
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
     gradients: true,        // false = buttons and title strips filled flat, bevels kept (tokens.css)
     noteFlash: false,       // experimental: tab numbers flash during playback (page-flash.js)
-    immerse: false,         // experimental: zoomed in on the bars being played (page-immerse.js); puts its button on the page
-    immerseView: true,      // that button: pressed = zoomed in, otherwise the normal page
+    immerse: false,         // experimental: a button on the page that zooms in on the bars being played (page-immerse.js)
+    immerseView: true,      // that button: pressed = zoomed in, otherwise the normal page (turning Immerse mode on leaves it out)
     immerseHint: false,     // set when Immerse mode is turned on: its button explains itself once
     immerseStyle: 'pages',  // pages (a few bars at a time) | scroll (one long line gliding past)
     flashColor: 'orange',   // orange | pink | theme (the accent) | custom
@@ -97,7 +97,7 @@
     return s.layout === 'classic' ? 'green' : 'blue';
   }
 
-  // The custom colour is the one value CSS can't hold as a class, so it goes
+  // The custom color is the one value CSS can't hold as a class, so it goes
   // on <html> as an inline custom property (tokens.css derives the rest).
   function syncAccentColor() {
     const value = settings.enabled && accentFor(settings) === 'custom' ? settings.accentCustom : '';
@@ -106,7 +106,7 @@
     else root.style.removeProperty('--sc-accent-base');
   }
 
-  // Note flash colour, the same way (base.css notes.flash). "theme" sets
+  // Note flash color, the same way (base.css notes.flash). "theme" sets
   // nothing, so the flash falls back to the accent.
   const FLASH_COLORS = { orange: '#f76707', pink: '#e64980' };
   function syncFlashColor() {
@@ -428,18 +428,17 @@
     syncImmerseHint();
   }
 
-  // The words beside the button after Immerse mode is turned on (popup or
-  // welcome card), so nobody is stuck in it. Starts once the tab really is
-  // zoomed in and the welcome card is gone; ends at a press or after a while.
-  const HINT_MS = 12000;
+  // Turning Immerse mode on (popup or welcome card) only puts its button on
+  // the page, with these words beside it. They start once the welcome card is
+  // gone, and end at a press or after a while.
+  const HINT_MS = 8000;
   const HINT_FADE_MS = 300;
   let immerseHint = null;
   let hintTimer = 0;
 
   function syncImmerseHint() {
-    const show = settings.enabled && settings.immerse && settings.immerseView && settings.immerseHint &&
-      !!immerseToggle && immerseToggle.isConnected && root.hasAttribute('data-sc-immersed') &&
-      !document.hidden && !welcomePending;
+    const show = settings.enabled && settings.immerse && settings.immerseHint &&
+      !!immerseToggle && immerseToggle.isConnected && !document.hidden && !welcomePending;
     if (show === !!hintTimer) {
       if (show && !immerseHint.isConnected) immerseToggle.after(immerseHint);
       return;
@@ -449,7 +448,7 @@
         immerseHint = document.createElement('div');
         immerseHint.id = 'sc-immerse-hint';
         immerseHint.setAttribute('role', 'status');
-        immerseHint.textContent = 'Press to exit Immerse mode. Press again to return.';
+        immerseHint.textContent = 'Press to enter Immerse mode. Press again to exit.';
       }
       immerseHint.classList.remove('sc-hint-leaving');
       immerseToggle.after(immerseHint);
@@ -1071,7 +1070,9 @@
   // so the page changes behind the card.
   // ---------------------------------------------------------------------------
   const WELCOME_KEY = 'welcomed';
-  // kind: pic = sketch + name + hint, swatch = colour + name, plain = name + hint.
+  // kind: pic = sketch + name + hint, swatch = color + name, plain = name + hint.
+  // choice = swatch or name in one line, under the row it belongs to (`under`)
+  // and only while that one is on.
   // Rows with the same `section` sit side by side under that heading, with
   // the section's note below them (base.css welcome).
   const WELCOME_ROWS = [
@@ -1092,12 +1093,16 @@
     { key: 'noteFlash', title: 'Note flash', kind: 'plain', section: 'Experimental', options: [
       ['false', 'Off', 'Plain tab'],
       ['true', 'On', 'Notes light up']] },
+    { key: 'flashColor', title: 'Flash color', kind: 'choice', under: 'noteFlash', options: [
+      ['orange', 'Orange'], ['pink', 'Pink'], ['theme', 'Theme'], ['custom', 'Custom']] },
     { key: 'immerse', title: 'Immerse mode', kind: 'plain', section: 'Experimental', options: [
       ['false', 'Off', 'Full tab'],
-      ['true', 'On', 'Zooms in as it plays']] }
+      ['true', 'On', 'Adds a zoom button']] },
+    { key: 'immerseStyle', title: 'Immerse mode style', kind: 'choice', under: 'immerse', options: [
+      ['pages', 'Pages'], ['scroll', 'Side scroll']] }
   ];
   const WELCOME_NOTES = {
-    Experimental: 'Immerse mode adds a button at the top left of the tab to exit and return. Both features may stop working with future Songsterr updates, and you can turn them off any time.'
+    Experimental: 'Immerse mode zooms in on the bars being played, with a button at the top left of the tab. Both may stop working with future Songsterr updates; you can turn them off any time.'
   };
   const WELCOME_FADE_MS = 300;
   let welcomePending = false;
@@ -1110,7 +1115,7 @@
     return BOOLEANS.includes(key) ? value === 'true' : value;
   }
 
-  /** What the card shows as chosen ("auto" accent = the colour it means). */
+  /** What the card shows as chosen ("auto" accent = the color it means). */
   function welcomeCurrent(key) {
     return String(key === 'accent' ? accentFor(settings) : settings[key]);
   }
@@ -1133,7 +1138,7 @@
       btn.setAttribute('role', 'radio');
       btn.dataset.key = row.key;
       btn.dataset.value = value;
-      if (row.kind !== 'plain') {
+      if (row.kind !== 'plain' && row.key !== 'immerseStyle') {
         const pic = document.createElement('span');
         pic.className = `sc-wl-pic sc-wl-pic-${row.key}-${value}`;
         pic.append(document.createElement('i'));
@@ -1149,13 +1154,24 @@
       }
       btn.addEventListener('click', () => {
         const patch = { [row.key]: welcomeValue(row.key, value) };
-        // As in the popup: turning it on zooms in and explains the button.
-        if (patch.immerse && !settings.immerse) Object.assign(patch, { immerseView: true, immerseHint: true });
+        // As in the popup: turning it on only adds the button, and explains it.
+        if (patch.immerse && !settings.immerse) Object.assign(patch, { immerseView: false, immerseHint: true });
         save(patch);
+        if (row.key === 'flashColor' && value === 'custom') group.querySelector('input').click();
       });
       options.append(btn);
     }
-    group.append(label, options);
+    if (row.kind !== 'choice') group.append(label);
+    group.append(options);
+    if (row.key === 'flashColor') {
+      // Behind "Custom": the browser's own color picker.
+      const input = document.createElement('input');
+      input.type = 'color';
+      input.tabIndex = -1;
+      input.setAttribute('aria-label', 'Custom flash color');
+      input.addEventListener('change', () => save({ flashColor: 'custom', flashCustom: input.value }));
+      group.append(input);
+    }
     return group;
   }
 
@@ -1177,6 +1193,12 @@
     card.append(title, intro);
     const pairs = {};
     for (const row of WELCOME_ROWS) {
+      if (row.under) {
+        const group = buildWelcomeRow(row);
+        group.dataset.under = row.under;
+        card.querySelector(`.sc-wl-option[data-key="${row.under}"]`).closest('.sc-wl-col').append(group);
+        continue;
+      }
       if (!row.section) {
         card.append(buildWelcomeRow(row));
         continue;
@@ -1196,11 +1218,14 @@
         card.append(section);
         pairs[row.section] = pair;
       }
-      pairs[row.section].append(buildWelcomeRow(row));
+      const col = document.createElement('div');
+      col.className = 'sc-wl-col';
+      col.append(buildWelcomeRow(row));
+      pairs[row.section].append(col);
     }
     const more = document.createElement('p');
     more.className = 'sc-wl-more';
-    more.textContent = 'More settings (custom colours, gradients, density, animation …) are in the extension menu: the Classic Skin icon in your browser toolbar, or under the puzzle-piece icon.';
+    more.textContent = 'More settings (custom colors, gradients, density, animation …) are in the extension menu: the Classic Skin icon in your browser toolbar, or under the puzzle-piece icon.';
     const done = document.createElement('button');
     done.type = 'button';
     done.className = 'sc-wl-done';
@@ -1283,6 +1308,10 @@
       setAttr(btn, 'aria-checked', String(on));
       btn.tabIndex = on ? 0 : -1;
     }
+    for (const group of welcomeEl.querySelectorAll('[data-under]')) group.hidden = !settings[group.dataset.under];
+    const picker = welcomeEl.querySelector('input[type="color"]');
+    if (picker && picker.value !== settings.flashCustom) picker.value = settings.flashCustom;
+    welcomeEl.style.setProperty('--sc-wl-custom', settings.flashCustom);
     for (const row of welcomeEl.querySelectorAll('.sc-wl-options')) {
       // (nothing chosen, e.g. a custom color: the row must stay reachable)
       if (!row.querySelector('[aria-checked="true"]')) row.firstElementChild.tabIndex = 0;

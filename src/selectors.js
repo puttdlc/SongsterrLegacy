@@ -123,7 +123,7 @@
     },
 
     chrome: {
-      status: 'styled (colour remap, base.css)',
+      status: 'styled (color remap, base.css)',
       panels:  { sel: 'main[id^="panel-"]', tier: 'id', note: 'Side panels: panel-search, panel-favorites, panel-help, panel-account ...' },
       dialogs: { sel: '[role="dialog"]', tier: 'aria', note: 'Mixer, settings, speed/feature popups, help popup, inbox.' },
       menus:   { sel: '[role="menu"]', tier: 'aria', note: 'Profile menu.' },

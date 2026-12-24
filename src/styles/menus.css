@@ -2,7 +2,7 @@
  * Classic Skin: panels, dialogs, menus
  * ==========================================
  * Region keys: selectors.js -> panels.*, menus.*
- * Colours and most radii come from base.css (variable remap); this file does
+ * Colors and most radii come from base.css (variable remap); this file does
  * layout (docking, density) and the shapes that are hard-coded in the site.
  *
  * DOM (2026-10 build):
@@ -111,7 +111,7 @@ html.sc-enabled main[id^="panel-"] #song-list-header {
    groups, the filters) sit edge to edge, and the topmost edge to edge with
    the scroll area. On fractional display scales or scroll positions the
    edges round apart and the list shows through a 1px slit. Each bar's
-   colour now reaches 3px up, over the empty foot of the bar above. Wide
+   color now reaches 3px up, over the empty foot of the bar above. Wide
    layout only: on phones Songsterr uses its own, larger overlap. */
 @media (width >= 650px) and ((height >= 480px) or (width >= 990px)) {
   html.sc-enabled main[id^="panel-"] :is([class*="_searchContainer"], [class*="_filterContainer"], [class*="_artistMark"]:not([class*="_artistMarkTitle"]), [class*="TextAdShowroom"]),
@@ -212,9 +212,9 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItem"] {
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItem"]:not([class*="_groupItemActive"]):hover {
   background: var(--sc-row-hover);
 }
-/* Songsterr colours an unchosen item's text with the chosen fill colour on
+/* Songsterr colors an unchosen item's text with the chosen fill color on
    hover, press and focus (it stays focused after a click), which read as a
-   dark accent. Keep the normal text colour; the row tint marks hover. */
+   dark accent. Keep the normal text color; the row tint marks hover. */
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItem"]:not([class*="_groupItemActive"]):is(:hover, :active, :focus) {
   color: var(--sc-text);
   fill: var(--sc-text);
@@ -262,7 +262,7 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_tooltipButton
   border-radius: 2px;
 }
 
-/* Coloured icon tiles in Settings / Account rows. */
+/* Colored icon tiles in Settings / Account rows. */
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_badge"] {
   border-radius: 3px;
 }
@@ -945,8 +945,8 @@ html.sc-enabled #inbox-popup [class*="_empty"]:not([class*="_empty"] *) {
 /* ---------------------------------------------------------------------------
  * menus.notifications: the alerts stacked top-right ("Switch to the editor
  * to use this shortcut", "Saved", errors). Songsterr's 20px-radius pills in
- * a solid kind colour become square panels on the window surface; the kind
- * colour (info / success / warn / error) moves to a strip on the left and
+ * a solid kind color become square panels on the window surface; the kind
+ * color (info / success / warn / error) moves to a strip on the left and
  * the icon. The round close disc becomes the square x of the dialogs.
  * ------------------------------------------------------------------------- */
 html.sc-enabled [data-id="notification"] {
@@ -1572,7 +1572,7 @@ html.sc-enabled [class*="_editedBadge"] {
   font-family: var(--sc-font);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-/* Publish: 16px outlined pill -> square outlined button (same colours). */
+/* Publish: 16px outlined pill -> square outlined button (same colors). */
 html.sc-enabled button[class*="_publishButton"] {
   border-width: 1px;
   border-radius: 2px;
@@ -1690,7 +1690,7 @@ html.sc-enabled [class*="_card"] > button[class*="_close"] {
 
 /* ---------------------------------------------------------------------------
  * menus.plus: Plus / pricing / payment pages and popups. Songsterr's own
- * sales pages, so their brand colours stay; only the rounded boxes are
+ * sales pages, so their brand colors stay; only the rounded boxes are
  * squared, and the highlighted price box takes the accent instead of blue.
  * ------------------------------------------------------------------------- */
 html.sc-enabled [class*="_priceBox"] {
@@ -1761,7 +1761,7 @@ html.sc-enabled [class*="_radioButtonDefault"] [class*="_radio"] {
 /* ---------------------------------------------------------------------------
  * menus.fretboard: the Fretboard window (editor). Only its chrome is
  * themed: square window with a hairline, square board outline, theme font
- * on the labels, icon-coloured gear (Songsterr's was always green; accent
+ * on the labels, icon-colored gear (Songsterr's was always green; accent
  * on hover / open), the square x of the other windows, and the accent for
  * the sounding note. Note dots, strings and frets keep Songsterr's look:
  * like the notation, that is the instrument diagram players read.
@@ -1821,7 +1821,7 @@ html.sc-enabled button[class*="_closeTab"] {
 
 /* ---------------------------------------------------------------------------
  * menus.leftovers: last hard-coded round / blue bits found by the coverage
- * scan. Shapes only; each keeps its own colours unless noted.
+ * scan. Shapes only; each keeps its own colors unless noted.
  * ------------------------------------------------------------------------- */
 /* Orange warning box in the Mixer: 20px -> square. */
 html.sc-enabled [class*="_warnPopup"] [class*="_popup"]:not([class*="_popup"] *) {
@@ -1885,7 +1885,7 @@ html.sc-enabled [role="listbox"] [role="option"] {
  * menus.tuner: the Tuner window. Its rounded slabs become the bevelled
  * buttons of the other windows; the chosen mode, the active string and Retry
  * were Songsterr's blue. The ring is a shadow: the bottom border is the
- * "tuned" mark, which keeps its colour like the rest of the dial.
+ * "tuned" mark, which keeps its color like the rest of the dial.
  * ------------------------------------------------------------------------- */
 html.sc-enabled :is([class*="_modeButton"]:not([class*="_modeButtons"]), [class*="_stringButton"], [class*="_headButton"], [class*="_retryButton"], [class*="_stepButton"], select[class*="_toneSelect"]) {
   border-radius: var(--sc-radius);

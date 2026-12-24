@@ -26,7 +26,7 @@
  * path (path[data-notes-measure = measure index + 1]; other voices' may be in
  * a second one with "o" appended, except in drums and standard notation), in the line's own
  * coordinates, digits centred on beat.layout.absoluteX, strings 12px apart).
- * The flash is a copy of that path, clipped to the played notes and coloured
+ * The flash is a copy of that path, clipped to the played notes and colored
  * by base.css (notes.flash); Songsterr's elements are never changed.
  *
  * Each dependency has a source, a fallback where a safe one exists, and

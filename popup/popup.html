@@ -25,7 +25,7 @@
       <legend>Gradient</legend>
       <div class="seg" role="radiogroup" aria-label="Gradient">
         <label title="Buttons and title bars have a soft top-to-bottom shine"><input type="radio" name="gradients" value="true"><span>On</span></label>
-        <label title="Buttons and title bars are filled with a flat colour (their bevelled edges stay)"><input type="radio" name="gradients" value="false"><span>Off</span></label>
+        <label title="Buttons and title bars are filled with a flat color (their bevelled edges stay)"><input type="radio" name="gradients" value="false"><span>Off</span></label>
       </div>
     </fieldset>
 
@@ -57,20 +57,20 @@
 
     <fieldset class="row">
       <legend>Color theme</legend>
-      <div class="seg seg-tight" role="radiogroup" aria-label="Accent colour">
+      <div class="seg seg-tight" role="radiogroup" aria-label="Accent color">
         <label title="Blue accents (Fusion's default)"><input type="radio" name="accent" value="blue"><span><i class="swatch" style="--swatch: #3a82e4"></i>Blue</span></label>
         <label title="Green accents (Classic's default, like the old player)"><input type="radio" name="accent" value="green"><span><i class="swatch" style="--swatch: #2f9e44"></i>Green</span></label>
         <label title="Red accents"><input type="radio" name="accent" value="red"><span><i class="swatch" style="--swatch: #d64545"></i>Red</span></label>
-        <label title="Pick your own colour"><input type="radio" name="accent" value="custom"><span><i class="swatch" id="custom-swatch"></i>Custom</span></label>
-        <label title="No accent colour: buttons match the Dark or Light theme"><input type="radio" name="accent" value="off"><span>Off</span></label>
+        <label title="Pick your own color"><input type="radio" name="accent" value="custom"><span><i class="swatch" id="custom-swatch"></i>Custom</span></label>
+        <label title="No accent color: buttons match the Dark or Light theme"><input type="radio" name="accent" value="off"><span>Off</span></label>
       </div>
     </fieldset>
 
     <fieldset class="row" id="custom-row" hidden>
       <legend>Custom</legend>
       <div class="color-pick">
-        <input type="color" name="accentCustom" aria-label="Custom accent colour">
-        <input type="text" id="custom-hex" class="hex-input" data-for="accentCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom accent colour hex code">
+        <input type="color" name="accentCustom" aria-label="Custom accent color">
+        <input type="text" id="custom-hex" class="hex-input" data-for="accentCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom accent color hex code">
       </div>
     </fieldset>
 
@@ -118,7 +118,7 @@
       <fieldset class="row">
         <legend>Immerse</legend>
         <div class="seg" role="radiogroup" aria-label="Immerse mode (experimental)">
-          <label title="Zooms in on the bars being played and follows them, like a tab tutorial video"><input type="radio" name="immerse" value="true"><span>On</span></label>
+          <label title="Adds a button to the page that zooms in on the bars being played and follows them, like a tab tutorial video"><input type="radio" name="immerse" value="true"><span>On</span></label>
           <label><input type="radio" name="immerse" value="false"><span>Off</span></label>
         </div>
       </fieldset>
@@ -148,19 +148,19 @@
 
       <fieldset class="row" id="flash-color-row" hidden>
         <legend>Flash color</legend>
-        <div class="seg seg-tight" role="radiogroup" aria-label="Note flash colour">
+        <div class="seg seg-tight" role="radiogroup" aria-label="Note flash color">
           <label title="Orange: stands out from the blue playback cursor"><input type="radio" name="flashColor" value="orange"><span><i class="swatch" style="--swatch: #f76707"></i>Orange</span></label>
           <label title="Pink"><input type="radio" name="flashColor" value="pink"><span><i class="swatch" style="--swatch: #e64980"></i>Pink</span></label>
           <label title="Same as the Color theme"><input type="radio" name="flashColor" value="theme"><span><i class="swatch" id="flash-theme-swatch"></i>Theme</span></label>
-          <label title="Pick your own colour"><input type="radio" name="flashColor" value="custom"><span><i class="swatch" id="flash-custom-swatch"></i>Custom</span></label>
+          <label title="Pick your own color"><input type="radio" name="flashColor" value="custom"><span><i class="swatch" id="flash-custom-swatch"></i>Custom</span></label>
         </div>
       </fieldset>
 
       <fieldset class="row" id="flash-custom-row" hidden>
         <legend>Custom</legend>
         <div class="color-pick">
-          <input type="color" name="flashCustom" aria-label="Custom note flash colour">
-          <input type="text" id="flash-custom-hex" class="hex-input" data-for="flashCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom note flash colour hex code">
+          <input type="color" name="flashCustom" aria-label="Custom note flash color">
+          <input type="text" id="flash-custom-hex" class="hex-input" data-for="flashCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom note flash color hex code">
         </div>
       </fieldset>
     </details>

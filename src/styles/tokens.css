@@ -81,7 +81,7 @@ html.sc-enabled {
   --sc-toolbar-top:     #26282c;
   --sc-toolbar-bottom:  #212226;
 
-  /* Logo box: the gradient's start colour and how much accent it holds.
+  /* Logo box: the gradient's start color and how much accent it holds.
      The light theme adds a faint shade behind the artwork, as its light
      start is low contrast for the white logo. */
   --sc-logo-from:       #0d1117;
@@ -144,7 +144,7 @@ html.sc-enabled.sc-theme-auto[color-scheme="light"] {
   /* Chosen source (Orig. / Synth) beside the play button: a lighter tint, so
      it stays apart from the playing button (in the dark theme the play
      button is the darker one). Its text is white unless the tint is very
-     pale (a light custom colour), then dark. */
+     pale (a light custom color), then dark. */
   --sc-source-on:            color-mix(in srgb, var(--sc-accent-bg) 78%, white);
   --sc-source-on-text:       oklch(from var(--sc-source-on) clamp(0.2, (0.85 - l) * 1000, 1) 0 0);
 }
@@ -219,7 +219,7 @@ html.sc-enabled {
 /* Popup "Gradient: Off" (sc-flat): the same fills without the top-to-bottom
    shine. The grey ones are a flat mix of their two (nearly equal) stops;
    accent ones (--sc-accent-shine, the logo, the playing play button) take
-   the theme colour itself. Bevels (--sc-bevel) stay, so buttons still read as raised. */
+   the theme color itself. Bevels (--sc-bevel) stay, so buttons still read as raised. */
 html.sc-enabled.sc-flat {
   --sc-btn-bg:         color-mix(in srgb, var(--sc-btn-top), var(--sc-btn-bottom));
   --sc-btn-bg-hover:   color-mix(in srgb, var(--sc-btn-hover-top), var(--sc-btn-hover-bottom));
@@ -228,18 +228,18 @@ html.sc-enabled.sc-flat {
   --sc-accent-shine-hover: var(--sc-accent-bg-hover);
 }
 
-/* ---------- Accent colour (popup "Color theme") ----------
+/* ---------- Accent color (popup "Color theme") ----------
  * html.sc-accent-blue    -> the hand-tuned blue values above (unchanged).
  * html.sc-accent-green / -red / -custom
- *                        -> every accent token is derived from one base colour,
+ *                        -> every accent token is derived from one base color,
  *                           --sc-accent-base, mixed with the current theme's
  *                           surface / text, so one formula works for Dark and
  *                           Light. Custom gets its base as an inline style on
  *                           <html> from content.js (the user's RGB pick).
- * html.sc-accent-off     -> no colour at all: fills take the theme's own
+ * html.sc-accent-off     -> no color at all: fills take the theme's own
  *                           pressed surface (dark in Dark, light in Light)
- *                           with a divider-coloured edge, and lines, rings
- *                           and icons take the theme's text colour.
+ *                           with a divider-colored edge, and lines, rings
+ *                           and icons take the theme's text color.
  * ":not(#sc-specificity)" lifts these above the theme blocks above, which
  * re-declare the accent tokens at up to (0,3,1).
  */
@@ -293,7 +293,7 @@ html.sc-enabled:not(#sc-specificity).sc-accent-off:is(.sc-theme-light, .sc-theme
   }
 }
 /* Text and icons on Green / Red / Custom fills: white on mid and dark
-   colours, near-black on light ones (a pale custom pick), whichever reads.
+   colors, near-black on light ones (a pale custom pick), whichever reads.
    The switch sits at oklch lightness 0.66, where white drops below 3:1. */
 @supports (color: oklch(from red l c h)) {
   html.sc-enabled:not(#sc-specificity):is(.sc-accent-green, .sc-accent-red, .sc-accent-custom) {

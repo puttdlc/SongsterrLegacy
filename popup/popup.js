@@ -53,7 +53,7 @@
       const input = form.querySelector(`input[type="radio"][name="${key}"][value="${String(value)}"]`);
       if (input) input.checked = true;
     }
-    // "auto" has no button of its own: show the colour it currently means.
+    // "auto" has no button of its own: show the color it currently means.
     const accent = effectiveAccent(settings);
     const accentInput = form.querySelector(`input[name="accent"][value="${accent}"]`);
     if (accentInput) accentInput.checked = true;
@@ -118,14 +118,14 @@
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || !input.name) return;
     const value = BOOLEAN_KEYS.has(input.name) ? input.value === 'true' : input.value;
-    // Picking a custom colour also switches the accent to Custom.
+    // Picking a custom color also switches the accent to Custom.
     if (input.name === 'accentCustom' && current.accent !== 'custom') {
       current = { ...current, accent: 'custom', accentCustom: value };
       render(current);
       chrome.storage.sync.set({ accent: 'custom', accentCustom: value });
       return;
     }
-    // Same for the flash colour.
+    // Same for the flash color.
     if (input.name === 'flashCustom' && current.flashColor !== 'custom') {
       current = { ...current, flashColor: 'custom', flashCustom: value };
       render(current);
@@ -133,16 +133,16 @@
       return;
     }
     const patch = { [input.name]: value };
-    // Turning Immerse mode on zooms in, however its button was left last time,
-    // and has the button explain itself.
-    if (input.name === 'immerse' && value) Object.assign(patch, { immerseView: true, immerseHint: true });
+    // Turning Immerse mode on doesn't zoom in yet: it puts the button on the
+    // page, out, and has it explain itself.
+    if (input.name === 'immerse' && value) Object.assign(patch, { immerseView: false, immerseHint: true });
     current = { ...current, ...patch };
     render(current);
     chrome.storage.sync.set(patch);
   });
 
   // The hex code is a text field: typing a valid code (3 or 6 digits, # optional)
-  // picks that colour through the colour input's own change path.
+  // picks that color through the color input's own change path.
   for (const field of form.querySelectorAll('.hex-input')) {
     const picker = form.elements[field.dataset.for];
     field.addEventListener('input', () => {
@@ -154,13 +154,13 @@
       picker.value = v;
       picker.dispatchEvent(new Event('change', { bubbles: true }));
     });
-    // Leaving the field with half a code puts the saved colour back.
+    // Leaving the field with half a code puts the saved color back.
     field.addEventListener('blur', () => { field.value = picker.value; });
   }
 
-  // While the accent is "auto", the colour it stands for is shown checked, and
+  // While the accent is "auto", the color it stands for is shown checked, and
   // clicking a checked radio fires no change event. Treat that click as
-  // picking the colour, so it stays when the layout changes.
+  // picking the color, so it stays when the layout changes.
   form.addEventListener('click', (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.name !== 'accent') return;
@@ -186,21 +186,21 @@
   // row's legend; the tip is one shared element placed under (or above) it.
   const TIPS = {
     enabled: 'Turns the whole reskin on or off. Off brings back Songsterr’s own look at once, no reload needed.',
-    gradients: 'On: buttons and title bars have a soft top-to-bottom shine. Off: they are filled with a flat colour. Their bevelled edges stay either way, so buttons still look raised.',
+    gradients: 'On: buttons and title bars have a soft top-to-bottom shine. Off: they are filled with a flat color. Their bevelled edges stay either way, so buttons still look raised.',
     layout: 'How the player controls are laid out. Fusion: a compact strip docked bottom right. Classic: the older Songsterr player, one full-width bar along the bottom. Legacy: the 2020-era column of icon buttons down the right edge.',
     navLayout: 'Where the site menu (Search, My tabs, Help …) sits. Fusion: docked bottom left, and it can be collapsed. Classic: a bar along the top, each icon above its label. Legacy: the 2020-era sidebar down the left edge.',
     tabLines: 'Thickness of the tab’s string lines and bar lines. Default is Songsterr’s own 1px. Thin is lighter; Thick and Heavy are easier to follow.',
     classicBar: 'Classic controls only. Spread: a label under every icon, buttons spaced equally across the bar. Icons: icons only, packed to the left.',
-    accent: 'The accent colour of pressed buttons, highlights and the play button. Off: no accent, buttons match the Dark or Light theme. Until you pick one, Classic uses green and the other layouts blue.',
-    accentCustom: 'Pick any colour for the accent. Its lighter and darker shades are worked out from it.',
+    accent: 'The accent color of pressed buttons, highlights and the play button. Off: no accent, buttons match the Dark or Light theme. Until you pick one, Classic uses green and the other layouts blue.',
+    accentCustom: 'Pick any color for the accent. Its lighter and darker shades are worked out from it.',
     theme: 'Dark or light controls, menus and panels. Auto follows Songsterr’s own theme setting, so the controls and the tab stay in the same scheme.',
     density: 'Size of the player buttons: Compact is 32px tall, Comfortable 38px.',
     animations: 'On: windows, menus and buttons slide and fade. Off: they open and change instantly. The tab and the playback cursor are not affected.',
-    immerse: 'Experimental. Zooms in on the bars being played and hides the rest of the tab, like a tab tutorial video. A button at the top left of the page switches between that and the normal tab. Steps aside while the tab editor is open.',
+    immerse: 'Experimental. Puts a button at the top left of the page that zooms in on the bars being played and hides the rest of the tab, like a tab tutorial video; press it again for the normal tab. Steps aside while the tab editor is open.',
     immerseStyle: 'Pages: a few bars fill the window (about 2 to 4, depending on how dense they are), then the next ones appear; the faded bar on the right is the one that plays next. Side scroll: the tab glides past as one long line, so you can read ahead. While paused, the mouse wheel moves through the tab in both.',
     noteFlash: 'Experimental. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. Tied notes light up and fade as one. May stop working with future Songsterr updates.',
-    flashColor: 'Colour of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
-    flashCustom: 'Pick any colour for the note flash.',
+    flashColor: 'Color of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
+    flashCustom: 'Pick any color for the note flash.',
     showAuthor: 'Shows “Last edited by <name>” under the song title. The name opens the tab’s History.',
     navCollapsed: 'Fusion quick menu only. Collapsed tucks the bottom-left menu away. The tab at the bottom left of the page does the same.',
     paneMinimized: 'Fusion controls only. Minimised keeps just the favourite / display mode / editor strip. The chevron at the end of that strip does the same.',

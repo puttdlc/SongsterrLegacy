@@ -9,10 +9,10 @@
  *      component that uses them, and degrades safely: if a variable is
  *      renamed, that component simply keeps its original look.
  *
- *   2. Colour: inside "chrome" containers (panels, dialogs, menus, toolbars)
- *      Songsterr's semantic colour variables (--text, --popup-surface, ...)
+ *   2. Color: inside "chrome" containers (panels, dialogs, menus, toolbars)
+ *      Songsterr's semantic color variables (--text, --popup-surface, ...)
  *      are remapped to our theme tokens. This is scoped to those containers on
- *      purpose: the notation and the song header keep Songsterr's own colours,
+ *      purpose: the notation and the song header keep Songsterr's own colors,
  *      so they stay readable whatever theme either side uses.
  *
  *   3. Typography + keyboard focus for the same containers. The <body> font is
@@ -73,7 +73,7 @@ html.sc-enabled:not(#sc-specificity) {
 
   /* Playback cursor and the tuning fork button beside the first staff:
      Songsterr green / blue -> the accent. The extra multitrack cursors
-     (--cursor-body-1..4) keep their own colours to tell tracks apart. */
+     (--cursor-body-1..4) keep their own colors to tell tracks apart. */
   --cursor-body: var(--sc-accent);
   --cursor-body-0: var(--sc-accent);
   --tuning-button: var(--sc-accent);
@@ -115,7 +115,7 @@ html.sc-enabled #note-editing-menu button:is([class*="_groupActive"], [class*="_
 }
 
 /* ---------------------------------------------------------------------------
- * 2. Colour remap inside chrome containers
+ * 2. Color remap inside chrome containers
  * ------------------------------------------------------------------------- */
 html.sc-enabled :is(
   main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"],
@@ -184,7 +184,7 @@ html.sc-enabled :is(
   --filter-chosen: var(--sc-selected-bg);
   --filter-focus: var(--sc-focus);
   /* Audio source menu (with an uploaded file): chosen row. Its text was
-     Songsterr's own popup colour, not ours. */
+     Songsterr's own popup color, not ours. */
   --source-item-chosen: var(--sc-selected-bg);
   --source-popup-chosen-text: var(--sc-selected-fg);
   /* "plus" / "pro" plan badge on the Account nav item: Songsterr green. */
@@ -193,10 +193,10 @@ html.sc-enabled :is(
   --button-group-active: var(--sc-accent-fill);
   --button-group-devider: var(--sc-divider);
 
-  /* Songsterr's own fill colours: the play colour (green or blue, used for
+  /* Songsterr's own fill colors: the play color (green or blue, used for
      the source toggle's hover and slide, pins ...) and its brand blue
      (toolbar badges, the mixer's solo/mute headphone, loading lines).
-     Only inside these containers, so the notation keeps its colours. */
+     Only inside these containers, so the notation keeps its colors. */
   --controls-play: var(--sc-accent-bg);
   --controls-play-hover: var(--sc-accent-bg-hover);
   --controls-play-hover-light: var(--sc-accent-bg-hover);
@@ -254,7 +254,7 @@ html.sc-enabled :is(
 ) {
   font-family: var(--sc-font);
   -webkit-font-smoothing: antialiased;
-  color: var(--sc-text);   /* text that only inherits (no colour of its own) */
+  color: var(--sc-text);   /* text that only inherits (no color of its own) */
 }
 html.sc-enabled #controls {
   font-size: var(--sc-font-size);
@@ -262,7 +262,7 @@ html.sc-enabled #controls {
 }
 
 /* Source toggle (Orig. / Synth), every layout: Songsterr paints both labels
-   in its play colour on hover, which showed as a flash of colour while the
+   in its play color on hover, which showed as a flash of color while the
    chosen fill slid across. Hover is a plain row tint on the other label and
    nothing on the chosen one (its sliding fill shows through). */
 html.sc-enabled #controls #control-source:hover > [class*="_label"]:not([class*="_labelChecked"]) {
@@ -274,13 +274,13 @@ html.sc-enabled #controls #control-source:hover > [class*="_labelChecked"] {
 }
 
 /* Badges on toolbar buttons (and the mixer's solo/mute headphone) take the
-   accent fill above; their text and icon pick the readable colour on it. */
+   accent fill above; their text and icon pick the readable color on it. */
 html.sc-enabled #controls :is([class*="_badge "], [class$="_badge"], [class*="_soloMuteIndicator"]) {
   color: var(--sc-on-accent);
   fill: var(--sc-on-accent);
 }
 /* Same for the plan badge in the nav and on the User profile (accent via
-   --bottombar-account-plus-icon); its "plus" lettering was the bar colour. */
+   --bottombar-account-plus-icon); its "plus" lettering was the bar color. */
 html.sc-enabled :is([class*="_planBadge"], main[id^="panel-"] [class*="_plusBadge"]) svg {
   fill: var(--sc-on-accent);
 }
@@ -330,10 +330,10 @@ html.sc-enabled.sc-no-motion :not(#tablature, #tablature *)::after {
 /* ---------------------------------------------------------------------------
  * notes.flash (experimental, sc-note-flash; page-flash.js): during playback
  * (Synth or Orig.), a copy of the measure's tab-number path, clipped to the notes being
- * played, is laid over the original in the flash colour (content.js
+ * played, is laid over the original in the flash color (content.js
  * syncFlashColor; the accent when it is "Theme") and fades out over
  * the note's length (--sc-flash-ms). The copy is the same glyphs, so the
- * number looks recoloured. Animation: Off keeps the colour for the note's
+ * number looks recolored. Animation: Off keeps the color for the note's
  * length and drops it without a fade (steps), since motion.off skips the tab.
  * ------------------------------------------------------------------------- */
 @keyframes sc-note-flash {
@@ -447,7 +447,7 @@ html.sc-layout-minimal #sc-immerse-stage {
 
 /* ---------------------------------------------------------------------------
  * immerse.toggle: Immerse mode's button, top left of the tab page (content.js).
- * Theme-coloured (dark / light) when out, the accent while zoomed in. Legacy
+ * Theme-colored (dark / light) when out, the accent while zoomed in. Legacy
  * has its favourite / display mode / editor strip there: the button takes the
  * first place, round like the others, and the strip moves over (minimal.css).
  * ------------------------------------------------------------------------- */
@@ -728,7 +728,7 @@ html.sc-enabled [class*="_toast"]:not([class*="_toast"] *) {
 }
 /* Toggle card ("Count-in is on", metronome ...): Songsterr paints the field
    with its own green / red and fills the icons with --popup-surface. On =
-   accent, off = neutral, icons follow the text colour. */
+   accent, off = neutral, icons follow the text color. */
 html.sc-enabled [class*="_card"][data-feature] {
   border-radius: var(--sc-radius-panel);
   box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
@@ -752,7 +752,7 @@ html.sc-enabled [data-feature] > [class*="_field"] [class*="_icon"] {
 }
 
 /* Loop range (Plus): the drag handles on each end are paths, the shaded
-   range is a rect with rx="8". Songsterr colours them with --loop-color
+   range is a rect with rx="8". Songsterr colors them with --loop-color
    (its own green) and multiplies the range onto the page. Handles follow
    the accent with a tight shadow, the range gets the theme's corner. */
 /* Songsterr sets --loop-color on html[color-scheme=light|dark] too, which
@@ -805,11 +805,11 @@ html.sc-enabled #tablature [data-loop-handle] > [class*="_icon"] {
 
 /* Thin bezel, and the blob behind the check / cross in the theme's surface.
    The check is a cut-out in Songsterr's shape, so in the dark theme a
-   text-coloured copy sits behind it (the light theme keeps the cut-out,
-   which shows the field colour). */
+   text-colored copy sits behind it (the light theme keeps the cut-out,
+   which shows the field color). */
 html.sc-enabled [class*="_card"][data-feature] {
   padding: 0;
-  background: transparent;   /* the field covers it; its own colour fringed the rounded corners */
+  background: transparent;   /* the field covers it; its own color fringed the rounded corners */
   border-top-right-radius: 0;   /* the dark shape fills this corner; a round clip left a green fringe */
 }
 html.sc-enabled [data-feature] > [class*="_field"] > [class*="_top"] {
@@ -826,7 +826,7 @@ html.sc-enabled [data-feature] > [class*="_field"] [class*="_mark"] {
   fill: var(--sc-blob);
 }
 /* The shape's own top-right corner is rounded (14px) but the field's is 3px,
-   which left a sliver of field colour there: fill the corner. */
+   which left a sliver of field color there: fill the corner. */
 html.sc-enabled [data-feature] > [class*="_field"] > [class*="_top"]::after {
   content: "";
   position: absolute;
@@ -871,7 +871,7 @@ html.sc-enabled:is(.sc-theme-light, .sc-theme-auto[color-scheme="light"]) [data-
 }
 
 /* Color theme "Off": the accent tokens are surfaces, which vanish on the page
-   or lose the on/off difference. Use the text colour, inverted, instead. */
+   or lose the on/off difference. Use the text color, inverted, instead. */
 html.sc-enabled.sc-accent-off [data-feature] > [class*="_fieldOn"] {
   background: var(--sc-text);
   color: var(--sc-surface);
@@ -997,7 +997,7 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
 /* ---------------------------------------------------------------------------
  * tab.header: the title block over the tab (song, artist, instrument, "Last
  * edited by"). Theme font throughout; the artist link takes the accent
- * colour instead of Songsterr's green. Text colours stay Songsterr's: the
+ * color instead of Songsterr's green. Text colors stay Songsterr's: the
  * block sits on Songsterr's page, which can be light while our controls are
  * dark (our --sc-text there was light grey on white). Screen only, so
  * Songsterr's print styles (serif title on chords) stay as they are.
@@ -1009,7 +1009,7 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
   /* Hover on the artist / author links fades to Songsterr's green
      (--tab-header-hover, --link-color-active); the History page's song link
      and "Last edited by" link are green by --link-color. Set on the
-     variables, not the colours, so the transition stays in the theme. */
+     variables, not the colors, so the transition stays in the theme. */
   html.sc-enabled:not(#sc-specificity) {
     --link-color: var(--sc-accent);
     --link-color-active: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
@@ -1067,7 +1067,7 @@ html.sc-enabled #sc-welcome {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: calc(var(--sc-top-inset, 0px) + 16px) 16px calc(var(--sc-bottom-inset, 0px) + 16px)
+  padding: calc(var(--sc-top-inset, 0px) + 8px) 16px calc(var(--sc-bottom-inset, 0px) + 8px)
     calc(var(--sc-left-inset, 0px) + 16px);
   background: rgba(0, 0, 0, 0.65);
   font-family: var(--sc-font);
@@ -1096,7 +1096,7 @@ html.sc-enabled #sc-welcome .sc-wl-card {
   max-width: 100%;
   max-height: 100%;
   overflow-y: auto;
-  padding: 16px 20px 14px;
+  padding: 12px 20px;
   border: 1px solid var(--sc-border);
   border-radius: var(--sc-radius-panel);
   background: var(--sc-surface);
@@ -1194,11 +1194,11 @@ html.sc-enabled #sc-welcome .sc-wl-option small {
   opacity: 0.75;
 }
 
-/* Sketches: a page (sunken) with the bar in the accent colour. */
+/* Sketches: a page (sunken) with the bar in the accent color. */
 html.sc-enabled #sc-welcome .sc-wl-pic {
   position: relative;
   width: 60px;
-  height: 26px;
+  height: 22px;
   overflow: hidden;
   border: 1px solid var(--sc-border);
   border-radius: 2px;
@@ -1238,6 +1238,43 @@ html.sc-enabled #sc-welcome .sc-wl-kind-plain .sc-wl-option {
   padding: 6px 4px;
 }
 html.sc-enabled #sc-welcome .sc-wl-kind-plain .sc-wl-option b { margin-top: 0; }
+/* Flash color, Immerse style: one slim line under their row. */
+html.sc-enabled #sc-welcome .sc-wl-row[hidden] {
+  display: none;
+}
+html.sc-enabled #sc-welcome .sc-wl-section .sc-wl-kind-choice {
+  position: relative;
+  margin-top: 6px;
+}
+html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-options { gap: 4px; }
+html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-option {
+  flex-direction: row;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 2px;
+}
+html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-option b { margin: 0; font-size: 11px; }
+html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-pic {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-pic i { display: none; }
+html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-orange { background: #f76707; }
+html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-pink   { background: #e64980; }
+html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-theme  { background: var(--sc-accent); }
+html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-custom { background: var(--sc-wl-custom, #f76707); }
+/* The picker opens from where this is; "Custom" is what people see and press. */
+html.sc-enabled #sc-welcome .sc-wl-kind-choice input[type="color"] {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 25%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
 html.sc-enabled #sc-welcome .sc-wl-note {
   margin: 6px 0 0;
   font-size: 11px;
@@ -1245,11 +1282,11 @@ html.sc-enabled #sc-welcome .sc-wl-note {
   color: var(--sc-text-muted);
 }
 
-/* Theme sketches show the scheme itself, so their colours are fixed. */
+/* Theme sketches show the scheme itself, so their colors are fixed. */
 html.sc-enabled #sc-welcome .sc-wl-pic[class*="-theme-"] i {
   left: 8px;
   right: 8px;
-  bottom: 4px;
+  bottom: 3px;
   height: 9px;
   border-radius: 1px;
 }
@@ -1291,7 +1328,7 @@ html.sc-enabled #sc-welcome .sc-wl-done:hover {
  * AFTER green, with yellow date tiles. Here AFTER takes the Color theme and
  * BEFORE a neutral grey, so old and new stay apart in every theme. The view
  * sits on the notation background, which follows Songsterr's own theme, so
- * tints are see-through and greys mix from the page's text colour. Bar
+ * tints are see-through and greys mix from the page's text color. Bar
  * columns, the strips under the headings and the History list's compared rows
  * all read two Songsterr variables; unchanged bars stay clear by Songsterr's
  * own rule.
@@ -1336,7 +1373,7 @@ html.sc-enabled [class*="_infoRow"] a {
 html.sc-enabled [class*="_infoRow"] :is([class*="_arrow"], [class*="_chevron"]) {
   fill: var(--sc-accent);
 }
-/* "Approved" / "On review" badges; the other states keep their warning colours */
+/* "Approved" / "On review" badges; the other states keep their warning colors */
 html.sc-enabled [class*="_label"]:is([class*="_approved"], [class*="_onReview"]) {
   --revision-moderation-badge-text: var(--sc-on-accent);
   background: var(--sc-accent-bg);

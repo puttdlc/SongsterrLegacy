@@ -148,7 +148,7 @@ html.sc-enabled.sc-menu-classic #tablist a[id^="menu-"]:is(:hover, :active) [cla
   color: var(--sc-text);
 }
 
-/* Songsterr Plus: always in the accent colour, like the old green link. */
+/* Songsterr Plus: always in the accent color, like the old green link. */
 html.sc-enabled.sc-menu-classic #tablist #menu-plus [class*="_icon"] {
   fill: var(--sc-selected-fg);
 }

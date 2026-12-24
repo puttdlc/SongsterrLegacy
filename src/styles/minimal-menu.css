@@ -205,7 +205,7 @@ html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"]:is(:hover, :active) [cla
   color: var(--sc-text);
 }
 
-/* Songsterr Plus: always in the accent colour. */
+/* Songsterr Plus: always in the accent color. */
 html.sc-enabled.sc-menu-minimal #tablist #menu-plus [class*="_icon"] {
   fill: var(--sc-selected-fg);
 }
