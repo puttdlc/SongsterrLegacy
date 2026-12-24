@@ -1,8 +1,8 @@
 /*
  * Classic Skin: note flash, experimental (runs in the page's MAIN world)
  * ======================================================================
- * While a tab plays (Synth or Orig.), each tab number lights up in the
- * accent colour when its beat is reached and fades back over the note's
+ * While a tab plays (Synth or Orig.), each tab number lights up in the Flash
+ * color when its beat is reached and fades back over the note's
  * length. Notes tied to it light up and fade with it, as one long note.
  * On only while <html> has sc-enabled and sc-note-flash (the popup's "Note flash").
  *
@@ -23,8 +23,8 @@
  *                                 own timestamps and layout); all flash
  *                                 (older builds: multiPart.view.parts)
  * Fret numbers have no element of their own: each measure's are one merged
- * path (path[data-notes-measure = measure index + 1], other voices' in a
- * second one with "o" appended, in the line's own
+ * path (path[data-notes-measure = measure index + 1]; other voices' may be in
+ * a second one with "o" appended, except in drums and standard notation), in the line's own
  * coordinates, digits centred on beat.layout.absoluteX, strings 12px apart).
  * The flash is a copy of that path, clipped to the played notes and coloured
  * by base.css (notes.flash); Songsterr's elements are never changed.
@@ -41,7 +41,8 @@
  *   beat map     part.timeline (+ timestamps)           -> rebuilt from
  *                part.measures in part.progression order (only if it gives
  *                exactly one beat start per timestamp)  -> none
- *   fret path    [data-part-id=<track>] path[data-notes-measure=<n>(o)]
+ *   fret path    [data-part-id=<track>] path[data-notes-measure=<n>(o)],
+ *                <n>o and <n> standing in for each other
  *                -> #tablature path[data-notes-measure=<n>(o)] (one track
  *                shown only, so it can't pick another track's) -> none
  *   geometry     beat.layout.absoluteX, line intervalSize -> 12px -> skip
@@ -59,16 +60,22 @@
 (() => {
   'use strict';
 
+  // Firefox runs this again in open tabs when the extension updates.
+  if (window.__scNoteFlash) return;
+  Object.defineProperty(window, '__scNoteFlash', { value: true });
+
   const root = document.documentElement;
   const SVG = 'http://www.w3.org/2000/svg';
   const IDLE_MS = 250;
   const MAX_FADE_MS = 60000;
+  const LATE_MS = 200;
   const JUMP_MS = 150;           // song ms: a step back or ahead this far off is a seek
   const MAX_TRACK_ERRORS = 20;   // per track, before it is left out
 
   let store = null;
   const cache = new WeakMap(); // part -> { ok, timestamps, entryAt, partId, errors }
   const lastIndex = new Map(); // partId -> last flashed beat index
+  let lastTracks = [];     // the tracks of the previous frame
   let lastStep = null;     // { cursor, at } of the previous frame
   let clock = null;        // { cursor, at, rate }: song ms per real ms, smoothed
   let rafId = 0;
@@ -153,7 +160,7 @@
       const ts = part.timestamps;
       if (Array.isArray(ts) && ts.length && ts.every(Number.isFinite)) {
         const entryAt = timelineMap(part, ts) || rebuiltMap(part, ts);
-        if (entryAt) Object.assign(data, { ok: true, timestamps: ts, entryAt, partId: part.partId });
+        if (entryAt) Object.assign(data, { ok: true, timestamps: ts, entryAt, part, partId: part.partId });
       }
     } catch (_) { /* none: no flash for this track */ }
     return data.ok ? data : null;
@@ -245,7 +252,7 @@
     return ts[ts.length - 1] + (last && last.duration > 0 ? last.duration : 500);
   }
 
-  function flash(data, index, speed, single) {
+  function flash(data, index, cursor, speed, single) {
     const ts = data.timestamps;
     const entry = data.entryAt(ts[index]);
     for (const beat of (entry && entry.beats) || []) {
@@ -264,7 +271,10 @@
           }
         }
         for (const [end, lit] of byEnd) {
-          const songMs = timeAt(data, end) - ts[index];
+          // From the cursor on: playback can start in the middle of a note
+          // (which then still shows for LATE_MS, or its whole length).
+          const until = timeAt(data, end);
+          const songMs = Math.max(until - Math.max(ts[index], cursor), Math.min(LATE_MS, until - ts[index]));
           const ms = Math.max(60, Math.min(MAX_FADE_MS, songMs / speed));
           for (const [b, notes] of lit) flashNotes(data, b, notes, ms, single);
         }
@@ -283,29 +293,57 @@
     return document.querySelectorAll(`#tablature path[data-notes-measure="${key}"]`);
   }
 
+  // The paths a beat's notes are in. A second voice has its own ("<n>o") in
+  // guitar tabs, but shares the main one in drums and standard notation. A bar
+  // split over two lines has a path on each: keep the beat's own line.
+  function pathsFor(data, beat, line, single) {
+    const n = beat.measure.index + 1;
+    const keys = beat.voice ? [`${n}o`, `${n}`] : [`${n}`, `${n}o`];
+    let paths = fretPaths(data, keys[0], single);
+    if (!paths.length) paths = fretPaths(data, keys[1], single);
+    if (!line || !Number.isFinite(line.index)) return [...paths];
+    return [...paths].filter((path) => {
+      const at = path.closest('[data-line]');
+      return !at || Number(at.getAttribute('data-line')) === line.index;
+    });
+  }
+
+  // Where a note is drawn, in the line's coordinates: { x, y, w, h }.
+  function noteBox(part, beat, n, x, gap) {
+    // Songsterr places notes by staff position where they have one.
+    const row = n.notationSpace === 'staff' && Number.isFinite(n.staffPosition) ? n.staffPosition : n.string;
+    const y = row * gap - gap / 2;
+    if (part.isStdNotationOn || (part.drumMap && part.isDrumStdOn)) {
+      // Note heads: 15 wide (whole notes 19), left or right of the stem.
+      const w = beat.type === 1 ? 19 : 15;
+      const left = x + (Number(beat.stdXShift) || 0) + (n.stemSide === 'left' ? -14.5 : -0.5);
+      return { x: left - 1, y, w: w + 2, h: gap };
+    }
+    // Digits are ~7px each; a ghost or tied note's brackets reach ~9px (one
+    // digit) or ~12px (two) out from the centre.
+    const digits = String(Math.abs(Number(n.fret) || 0)).length;
+    const w = n.ghost || n.tie ? (digits > 1 ? 26 : 20) : 4 + digits * 8;
+    return { x: x - w / 2, y, w, h: gap };
+  }
+
   function flashNotes(data, beat, notes, ms, single) {
     if (!beat.layout || !beat.measure) return;
     const x = beat.layout.absoluteX;
-    const index = beat.measure.index;
-    if (!Number.isFinite(x) || !Number.isFinite(index)) return;
+    if (!Number.isFinite(x) || !Number.isFinite(beat.measure.index)) return;
     const line = beat.layout.measureLayout && beat.layout.measureLayout.line;
     const gap = (line && Number(line.intervalSize)) || 12;
-    const paths = fretPaths(data, `${index + 1}${beat.voice ? 'o' : ''}`, single);
-    for (const path of paths) {
+    for (const path of pathsFor(data, beat, line, single)) {
       const parent = path.parentNode;
       if (!parent) continue;
       const clip = document.createElementNS(SVG, 'clipPath');
       clip.id = `sc-flash-clip-${++clipSeq}`;
       for (const n of notes) {
-        // Digits are ~7px each; a ghost or tied note's brackets reach ~9px (one
-        // digit) or ~12px (two) out from the centre.
-        const digits = String(Math.abs(Number(n.fret) || 0)).length;
-        const w = n.ghost || n.tie ? (digits > 1 ? 26 : 20) : 4 + digits * 8;
+        const box = noteBox(data.part, beat, n, x, gap);
         const r = document.createElementNS(SVG, 'rect');
-        r.setAttribute('x', String(x - w / 2));
-        r.setAttribute('y', String(n.string * gap - gap / 2));
-        r.setAttribute('width', String(w));
-        r.setAttribute('height', String(gap));
+        r.setAttribute('x', String(box.x));
+        r.setAttribute('y', String(box.y));
+        r.setAttribute('width', String(box.w));
+        r.setAttribute('height', String(box.h));
         clip.appendChild(r);
       }
       const copy = path.cloneNode(false);
@@ -363,7 +401,7 @@
 
   // Song ms per real ms. Starts from the speed setting (else 1), then
   // follows the clock itself (the video's real tempo with Orig.). Jumps
-  // (seeks, loops) and stalls (buffering) are left out of the average.
+  // (seeks, loops) and stalls (buffering, count-in) are left out (step).
   function clockRate(player, cursor, now) {
     const setting = Number(player.speed) > 0 ? Number(player.speed) / 100 : 1;   // the instance's speed
     if (!clock) { clock = { cursor, at: now, rate: setting }; return setting; }
@@ -381,15 +419,27 @@
     const cursor = Number(active.instance.getCursor());
     if (!Number.isFinite(cursor)) return;
     const now = performance.now();
-    // A seek or a loop going back: what was still ringing has stopped.
-    if (lastStep) {
-      const moved = cursor - lastStep.cursor;
-      if (moved < -JUMP_MS || moved > (now - lastStep.at) * 4 + JUMP_MS) {
-        clearAll();
-        lastIndex.clear();
-      }
+    // Another track on screen: its notes aren't the ones still fading.
+    if (active.tracks.length !== lastTracks.length || active.tracks.some((t, i) => t !== lastTracks[i])) {
+      if (lastTracks.length) clearAll();
+      lastIndex.clear();
+      lastTracks = active.tracks;
     }
+    const last = lastStep;
     lastStep = { cursor, at: now };
+    const moved = last ? cursor - last.cursor : 0;
+    // A seek or a loop going back: what was still ringing has stopped.
+    const jumped = last && (moved < -JUMP_MS || moved > (now - last.at) * 4 + JUMP_MS);
+    if (jumped) {
+      clearAll();
+      lastIndex.clear();
+    }
+    // The clock stands still during a count-in, before the first note and
+    // between loops: a beat is only played once the clock moves on it.
+    if (moved === 0 || jumped) {
+      clock = clock && { cursor, at: now, rate: clock.rate };
+      return;
+    }
     const rate = clockRate(active.instance, cursor, now);
     const single = active.tracks.length === 1;
     for (const data of active.tracks) {
@@ -397,7 +447,7 @@
         const index = beatIndexAt(data.timestamps, cursor);
         if (index !== lastIndex.get(data.partId)) {
           lastIndex.set(data.partId, index);
-          if (index >= 0) flash(data, index, rate, single);
+          if (index >= 0) flash(data, index, cursor, rate, single);
         }
       } catch (_) {
         data.errors++;
@@ -419,6 +469,7 @@
       lastIndex.clear();
       clock = null;
       lastStep = null;
+      lastTracks = [];
       idle();
     }
   }
