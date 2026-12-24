@@ -201,7 +201,7 @@
     noteFlash: 'Experimental. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. Tied notes light up and fade as one. May stop working with future Songsterr updates.',
     flashColor: 'Colour of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
     flashCustom: 'Pick any colour for the note flash.',
-    showAuthor: 'Shows “Last edited by <name>” under the song title, linking to the tab’s author.',
+    showAuthor: 'Shows “Last edited by <name>” under the song title. The name opens the tab’s History.',
     navCollapsed: 'Fusion quick menu only. Collapsed tucks the bottom-left menu away. The tab at the bottom left of the page does the same.',
     paneMinimized: 'Fusion controls only. Minimised keeps just the favourite / display mode / editor strip. The chevron at the end of that strip does the same.',
     videoCollapsed: 'Classic and Legacy controls only. On songs with a synced video or audio mix, Collapsed slides that panel out of the way (down in Classic, right in Legacy) and it keeps playing. The tab on the panel’s edge does the same.',

@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Classic Skin - Songsterr Extension**
-Last updated: 28 November 2026
+Last updated: 24 December 2026
 
 Classic Skin is an unofficial browser extension that restyles the interface of
 songsterr.com. It is not affiliated with or endorsed by Songsterr.

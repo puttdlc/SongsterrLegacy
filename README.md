@@ -16,7 +16,7 @@ switch it on and off.
 - No network requests, analytics, remote code, fonts or CDNs.
 - Permissions: `storage` only, and the content script runs only on `*://*.songsterr.com/*`.
 - Paid/Plus features, paywalls and account checks are not touched.
-- The notation renderer's output is never styled.
+- The notation is left as Songsterr draws it, unless you turn on Tab lines, Note flash or Immerse mode.
 - Privacy: no data collected or sent. See [PRIVACY.md](PRIVACY.md).
 
 ## Install
