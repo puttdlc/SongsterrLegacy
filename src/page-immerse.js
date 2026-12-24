@@ -49,6 +49,7 @@
  * Reads, from Songsterr's store (as page-flash.js does):
  *   <player>.getCursor() / cursor.position.cursor   playing / paused position
  *   part.current.timestamps, .timeline              position -> bar
+ *   multiPart.view.staves[].part, else part.current   the track on screen
  *   part.current.measures[].layouts[]               { line, x, width }
  *   multiPart.view.lineGroups[]                     { width, height }
  *
@@ -60,6 +61,10 @@
  */
 (() => {
   'use strict';
+
+  // Firefox runs this again in open tabs when the extension updates.
+  if (window.__scImmerse) return;
+  Object.defineProperty(window, '__scImmerse', { value: true });
 
   const root = document.documentElement;
   const IDEAL_BARS = 4;
@@ -186,7 +191,8 @@
           const width = Number(group && group.width) || line.expectedSliceWidth;
           const height = Number(group && group.height) || line.height;
           if (!(width > 0) || !(height > 0)) return [];
-          const staff = Number(line.staffOffset) || 0;   // top of the line -> its first string
+          // Top of the line -> this track's first string (tracks above it included).
+          const staff = (Number(line.groupOffsetY) || 0) + (Number(line.staffOffset) || 0);
           lines.set(line.index, { index: line.index, width, height, staff, end: 0, bars: [] });
         }
         lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width });
@@ -239,7 +245,7 @@
     let hi = ts.length - 1;
     while (lo < hi) {
       const mid = (lo + hi + 1) >> 1;
-      if (ts[mid] <= cursor) lo = mid;
+      if (ts[mid] <= cursor + 0.01) lo = mid;   // (rounding between tracks)
       else hi = mid - 1;
     }
     const entry = model.part.timeline.get(ts[lo]);
@@ -284,7 +290,7 @@
 
   function visitAt(visits, t) {
     let i = visits.length - 1;
-    while (i > 0 && visits[i].t0 > t) i--;
+    while (i > 0 && visits[i].t0 > t + 0.01) i--;
     return i;
   }
 
@@ -323,11 +329,19 @@
     return group && group.querySelector(':scope > svg');
   }
 
+  // What is written on a line. Songsterr draws another track into the same
+  // svg, and tracks with the same rhythm have the same bar geometry.
+  function inkOf(svg) {
+    return Array.from(svg.querySelectorAll('path[data-notes-measure]'), (p) => p.getAttribute('d')).join();
+  }
+
   // Keep a copy of every line that gets jumped to, for when it is unloaded.
   function keepCopies(tab, model) {
     for (const line of model.jumpLines) {
-      const svg = !model.copies.has(line) && lineSvg(tab, line);
-      if (svg) model.copies.set(line, copyOf(svg));
+      const svg = lineSvg(tab, line);
+      const ink = svg && inkOf(svg);
+      const kept = model.copies.get(line);
+      if (svg && !(kept && kept.ink === ink)) model.copies.set(line, { ink, svg: copyOf(svg) });
     }
   }
 
@@ -335,14 +349,16 @@
   function showGhost(tab, model, layout, width, left, staffTop, unit) {
     const line = layout && layout.line.index;
     const size = layout && model.sizes.get(line);
-    const source = size && (lineSvg(tab, line) || model.copies.get(line));
+    const live = size && lineSvg(tab, line);
+    const kept = size && model.copies.get(line);
+    const source = live || (kept && kept.svg);
     if (!source) {
       dropGhost();
       return;
     }
     const top = staffTop - size.staff * unit;
     const key = [line, layout.x, width, left, top, unit].join();
-    if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source) return;
+    if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source && !(view.checkInk && live && inkOf(live) !== view.ghostInk)) return;
     const copy = copyOf(source);
     copy.setAttribute('viewBox', `${layout.x} 0 ${width} ${size.height}`);
     copy.setAttribute('preserveAspectRatio', 'none');
@@ -355,7 +371,7 @@
     ghost.toggleAttribute('data-sc-cut', width < layout.width - 1);
     ghost.replaceChildren(copy);
     if (ghost.parentNode !== tab) tab.append(ghost);
-    Object.assign(view, { ghostKey: key, ghostSource: source });
+    Object.assign(view, { ghostKey: key, ghostSource: source, ghostInk: live ? inkOf(live) : '' });
   }
 
   function dropGhost() {
@@ -423,7 +439,8 @@
     const next = ghostFor(model, index, state, cursor);
     const beside = Math.max(page.ghost || 0, next ? ghostWidth(page, next) : 0) * unit;
     const zoom = Math.min(MAX_ZOOM / unit, room.width / (width + beside), room.height / height);
-    if (now - view.measuredAt > IDLE_MS) {
+    view.checkInk = now - view.measuredAt > IDLE_MS;
+    if (view.checkInk) {
       view.measuredAt = now;
       keepCopies(tab, model);
     }
