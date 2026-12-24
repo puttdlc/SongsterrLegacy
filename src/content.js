@@ -67,7 +67,7 @@
   // Firefox runs this again in open tabs when the extension updates or
   // reloads. What the previous copy added stays in the page, with nothing
   // behind its buttons any more (a welcome card that can't be closed).
-  for (const el of document.querySelectorAll('#sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle, #sc-immerse-toggle, #sc-immerse-hint, #sc-author, #sc-welcome')) el.remove();
+  for (const el of document.querySelectorAll('#sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle, #sc-immerse-toggle, #sc-immerse-hint, #sc-author, #sc-welcome, #sc-tuning-filter, #sc-tuning-none')) el.remove();
 
   let settings = { ...DEFAULTS };
   let wanted = [];
@@ -738,7 +738,199 @@
       placeLegacyLevelled();
       placeClassicPopups();
       syncVideoToggle();
+      syncTuningFilter();
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tuning filter (selectors.js: panels.tunings): a text field on top of
+  // Songsterr's tuning list that narrows it down while typing.
+  // Songsterr's rows are never rebuilt: rows that don't match get
+  // data-sc-hidden, and the matched letters are painted with the CSS Custom
+  // Highlight API (menus.css ::highlight(sc-tuning)), which leaves the text
+  // nodes alone. The field goes in with the list, before its first paint.
+  // ---------------------------------------------------------------------------
+  const TUNING_LIST = 'filterByTuningSelect-suggestions';
+  let tuningBox = null;
+  let tuningNone = null;
+  let tuningActive = null;   // row the arrow keys are on
+  let tuningSeen = '';       // query + list contents of the last pass
+
+  // Letters, digits and # only, so "dadgbe" finds "D A D G B E". A bracket
+  // stays as a wall: the name's last letter must not join up with the notes.
+  // at[i] = where character i sits in the text.
+  function foldTuning(text) {
+    let out = '';
+    const at = [];
+    const starts = new Set();   // positions in `out` that begin a word
+    let inWord = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i] === '\u266f' ? '#' : text[i] === '\u266d' ? 'b' : text[i] === '(' ? '|' : text[i].toLowerCase()[0];
+      const letter = /[\p{L}\p{N}#]/u.test(c);
+      if (letter && !inWord) starts.add(out.length);
+      inWord = letter;
+      if (!letter && c !== '|') continue;
+      out += c;
+      at.push(i);
+    }
+    return { out, at, starts };
+  }
+
+  function tuningHits(row, needle, wordStart, nameOnly) {
+    const hits = [];
+    if (!needle) return hits;
+    const wall = nameOnly ? row.out.indexOf('|') : -1;
+    for (let i = row.out.indexOf(needle); i !== -1; i = row.out.indexOf(needle, i + 1)) {
+      if (wall !== -1 && i > wall) break;
+      if (!wordStart || row.starts.has(i)) hits.push([row.at[i], row.at[i + needle.length - 1] + 1]);
+    }
+    return hits;
+  }
+
+  // One list of [from, to] per text. The first way of matching that finds
+  // anything wins: a word of the name ("c" = the C tunings, not every tuning
+  // with a C string), a word or note anywhere, any letters, then every typed
+  // word on its own, name first ("standard d"). Songsterr names tunings with sharps, so flats
+  // are looked up as sharps too ("drop db" = Drop C#).
+  function matchTunings(texts, query) {
+    const rows = texts.map(foldTuning);
+    const typed = foldTuning(query).out;
+    const sharps = { db: 'c#', eb: 'd#', gb: 'f#', ab: 'g#', bb: 'a#' };
+    const sharp = typed.replace(/[degab]b/g, (flat) => sharps[flat]);
+    const needles = sharp === typed ? [typed] : [typed, sharp];
+    const words = query.split(/\s+/).map((word) => foldTuning(word).out).filter(Boolean);
+    const whole = (wordStart, nameOnly) => (row) => needles.flatMap((needle) => tuningHits(row, needle, wordStart, nameOnly));
+    const apart = (nameOnly) => (row) => {
+      const each = words.map((word) => tuningHits(row, word, true, nameOnly));
+      return each.every((hits) => hits.length) ? each.flat() : [];
+    };
+    const ways = [whole(true, true), whole(true, false), whole(false, false), apart(true), apart(false)];
+    let found = [];
+    for (const way of ways) {
+      found = rows.map(way);
+      if (found.some((hits) => hits.length)) break;
+    }
+    return found;
+  }
+
+  const tuningRows = (list) => [...list.querySelectorAll('[role="option"]:not([data-sc-hidden])')];
+
+  function setTuningActive(row) {
+    if (tuningActive && tuningActive !== row) tuningActive.removeAttribute('data-sc-active');
+    tuningActive = row || null;
+    const input = tuningBox.firstElementChild;
+    if (!row) return input.removeAttribute('aria-activedescendant');
+    row.setAttribute('data-sc-active', '');
+    input.setAttribute('aria-activedescendant', row.id);
+    row.scrollIntoView({ block: 'nearest' });
+  }
+
+  function onTuningKey(event) {
+    // Escape and Tab stay Songsterr's (they close the list). Every other key
+    // is for the field: Songsterr would jump to a row by its first letter.
+    if (event.key === 'Escape' || event.key === 'Tab') return;
+    event.stopPropagation();
+    const list = document.getElementById(TUNING_LIST);
+    if (event.isComposing || !list) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const rows = tuningRows(list);
+      const from = rows.indexOf(tuningActive || list.querySelector('[role="option"][aria-selected="true"]'));
+      const to = from + (event.key === 'ArrowDown' ? 1 : -1);
+      setTuningActive(rows[Math.max(0, Math.min(rows.length - 1, to))]);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!tuningActive || !tuningActive.isConnected) return;
+      tuningActive.click();
+      document.getElementById('filterByTuningSelect-button')?.focus({ preventScroll: true });
+    }
+  }
+
+  function buildTuningFilter() {
+    tuningBox = document.createElement('div');
+    tuningBox.id = 'sc-tuning-filter';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Find a tuning';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-label', 'Find a tuning');
+    input.setAttribute('aria-expanded', 'true');
+    input.setAttribute('aria-controls', TUNING_LIST);
+    input.addEventListener('keydown', onTuningKey);
+    input.addEventListener('input', () => syncTuningFilter());
+    tuningBox.append(input);
+    tuningNone = document.createElement('div');
+    tuningNone.id = 'sc-tuning-none';
+    tuningNone.setAttribute('role', 'status');
+  }
+
+  function syncTuningFilter() {
+    const list = document.getElementById(TUNING_LIST);
+    if (!list || !settings.enabled) {
+      if (!tuningBox) return;
+      tuningBox.remove();
+      tuningNone.remove();
+      if (list) for (const row of list.children) row.removeAttribute('data-sc-hidden');
+      setTuningActive(null);
+      tuningBox = tuningNone = null;
+      tuningSeen = '';
+      if (typeof Highlight === 'function') CSS.highlights.delete('sc-tuning');
+      return;
+    }
+    if (!tuningBox) buildTuningFilter();
+    const input = tuningBox.firstElementChild;
+    if (tuningBox.nextElementSibling !== list) {
+      // A list that was just opened starts unfiltered.
+      input.value = '';
+      tuningSeen = '';
+      list.before(tuningBox);
+      list.after(tuningNone);
+      // (not on touch screens: the keyboard would cover the list)
+      if (!matchMedia('(pointer: coarse)').matches) input.focus({ preventScroll: true });
+    }
+
+    const query = input.value.trim();
+    const seen = `${query}\n${list.textContent}`;
+    if (seen === tuningSeen) return;
+    const typed = query !== tuningSeen.split('\n')[0];
+    tuningSeen = seen;
+
+    // Rows come and go as they're filtered: keep the width the full list had.
+    const box = list.parentElement;
+    if (query && !box.style.minWidth) box.style.minWidth = `${box.offsetWidth}px`;
+
+    const rows = [...list.children];
+    // The first row ("Create custom tuning") always stays; it is no tuning.
+    const tunings = rows.filter((row) => row.matches('[role="option"]') && !row.querySelector('[class*="_itemAdd"]'));
+    const texts = tunings.map((row) => document.createTreeWalker(row, NodeFilter.SHOW_TEXT).nextNode());
+    const found = query ? matchTunings(texts.map((text) => text?.data || ''), query) : [];
+    const ranges = [];
+    let first = null;
+    tunings.forEach((row, i) => {
+      const hits = found[i] || [];
+      row.toggleAttribute('data-sc-hidden', !!query && !hits.length);
+      if (hits.length) first = first || row;
+      for (const [from, to] of hits) {
+        const range = document.createRange();
+        range.setStart(texts[i], from);
+        range.setEnd(texts[i], to);
+        ranges.push(range);
+      }
+    });
+    // A heading goes when nothing under it is left.
+    rows.forEach((row, i) => {
+      if (!row.matches('[role="separator"]')) return;
+      const under = rows.slice(i + 1).filter((other) => tunings.includes(other));
+      row.toggleAttribute('data-sc-hidden', !under.some((other) => !other.hasAttribute('data-sc-hidden')));
+    });
+    tuningNone.textContent = query && !first ? 'No tunings found' : '';
+    if (typeof Highlight === 'function') CSS.highlights.set('sc-tuning', new Highlight(...ranges));
+    if (typed) {
+      if (query) list.scrollTop = 0;
+      setTuningActive(first);
+    }
   }
 
   // ---------------------------------------------------------------------------

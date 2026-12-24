@@ -1531,6 +1531,69 @@ html.sc-enabled :is([class*="_dropdownList"], [class*="_dropdownGroupList"]) [cl
   fill: var(--sc-on-accent);
 }
 
+/* Tuning filter (selectors.js panels.tunings): our text field above the list
+   and the letters it matched. The list gives up the field's height, so the
+   window still ends above the bars. */
+html.sc-enabled #sc-tuning-filter {
+  box-sizing: border-box;
+  align-self: stretch;
+  flex: none;
+  height: 38px;
+  padding: 0 14px 8px;
+}
+html.sc-enabled #sc-tuning-filter > input:not(#sc-specificity) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  margin: 0;
+  padding: 0 9px;
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-surface-sunken);
+  box-shadow: inset 0 1px 2px var(--sc-shade);
+  color: var(--sc-text);
+  font: 400 var(--sc-font-size) / 1.3 var(--sc-font);
+}
+html.sc-enabled #sc-tuning-filter > input::placeholder {
+  color: var(--sc-text-muted);
+  opacity: 1;
+}
+html.sc-enabled #sc-tuning-filter + ul {
+  min-height: 0;
+  max-height: max(50px, calc(var(--listbox-max-height) - 38px));
+}
+html.sc-enabled #sc-tuning-filter + ul > [data-sc-hidden] {
+  display: none;
+}
+html.sc-enabled #sc-tuning-filter + ul > [data-sc-active] {
+  background: var(--sc-row-hover);
+  box-shadow: inset 3px 0 0 var(--sc-accent);
+}
+html.sc-enabled #sc-tuning-filter + ul > [data-sc-active][class*="_chosen"] {
+  background: var(--sc-accent-fill);
+  box-shadow: inset 3px 0 0 var(--sc-on-accent);
+}
+html.sc-enabled #sc-tuning-none {
+  align-self: stretch;
+  padding: 6px 14px;
+  color: var(--sc-text-muted);
+  font: 400 var(--sc-font-size) / 1.3 var(--sc-font);
+}
+html.sc-enabled #sc-tuning-none:empty {
+  display: none;
+}
+/* (on the span: Firefox does not inherit highlight styles from the row) */
+html.sc-enabled #sc-tuning-filter + ul > li span::highlight(sc-tuning) {
+  background-color: var(--sc-accent-fill);
+  color: var(--sc-on-accent);
+}
+/* (the chosen row is filled with the accent itself) */
+html.sc-enabled #sc-tuning-filter + ul > li[class*="_chosen"] span::highlight(sc-tuning) {
+  background-color: var(--sc-on-accent);
+  color: var(--sc-accent-fill);
+}
+
 /* ---------------------------------------------------------------------------
  * menus.checkboxes: Songsterr's custom checkbox (4px-radius filled tile)
  * -> a small sunken square; ticked = accent.
