@@ -41,7 +41,7 @@
  * IDEAL_ZOOM times their usual size.
  * Right of the page stands a ghost: a faded copy of the bar that plays after
  * it (ghostFor), or as much of its start as fits in GHOST_SHARE of the
- * window. It follows the playing order, so at a repeat it is the bar the
+ * window (more where a page at PAGE_MAX_ZOOM leaves room). It follows the playing order, so at a repeat it is the bar the
  * music goes back to, even when that bar is also on the page. Lines that are
  * jumped to are copied while Songsterr has them loaded; with no copy to be
  * had there is no ghost, never a wrong one.
@@ -69,7 +69,8 @@
   const root = document.documentElement;
   const IDEAL_BARS = 4;
   const IDEAL_ZOOM = 1.9;       // screen px per tab unit (Songsterr's usual is about 1)
-  const MAX_ZOOM = 4;
+  const MAX_ZOOM = 4;           // when weighing up pages (choosePages)
+  const PAGE_MAX_ZOOM = 1.7;    // pages: never shown larger, however few bars one has
   const SCROLL_MIN_ZOOM = 1.4;  // side scroll: IDEAL_BARS in sight, within these
   const SCROLL_MAX_ZOOM = 2.2;
   const ANCHOR = 0.25;          // side scroll: how far in from the left the cursor stays
@@ -268,10 +269,12 @@
     return a.page === b.page && a.layout !== b.layout && gap > -2 && gap < JOIN_GAP;
   }
 
-  // How much of a bar the ghost may show beside a page, in tab units.
-  function ghostWidth(page, layout) {
+  // How much of a bar the ghost may show beside a page, in tab units: its share
+  // of the window, or all that a page held at PAGE_MAX_ZOOM leaves free.
+  function ghostWidth(page, layout, room) {
     const width = page.right - page.left;
-    return Math.min(layout.width, (width * GHOST_SHARE) / (1 - GHOST_SHARE));
+    const spare = room.width / PAGE_MAX_ZOOM - width - 2 * EDGE;
+    return Math.min(layout.width, Math.max((width * GHOST_SHARE) / (1 - GHOST_SHARE), spare));
   }
 
   // The room each page keeps for its ghosts: the widest it will have, so the
@@ -283,7 +286,7 @@
       const page = pages[visits[i].page];
       const next = visits[i + 1];
       if (!page || playsOn(visits[i], next)) continue;
-      page.ghost = Math.max(page.ghost || 0, ghostWidth(page, next.layout));
+      page.ghost = Math.max(page.ghost || 0, ghostWidth(page, next.layout, model.room));
       if (next.layout.line.index !== page.line + 1) model.jumpLines.add(next.layout.line.index);
     }
   }
@@ -437,14 +440,15 @@
     const left = (page.left - EDGE) * unit;
     const width = (page.right - page.left + 2 * EDGE) * unit;
     const next = ghostFor(model, index, state, cursor);
-    const beside = Math.max(page.ghost || 0, next ? ghostWidth(page, next) : 0) * unit;
-    const zoom = Math.min(MAX_ZOOM / unit, room.width / (width + beside), room.height / height);
+    const shown = next ? ghostWidth(page, next, model.room) : 0;
+    const beside = Math.max(page.ghost || 0, shown) * unit;
+    const zoom = Math.min(PAGE_MAX_ZOOM / unit, room.width / (width + beside), room.height / height);
     view.checkInk = now - view.measuredAt > IDLE_MS;
     if (view.checkInk) {
       view.measuredAt = now;
       keepCopies(tab, model);
     }
-    showGhost(tab, model, next, next ? ghostWidth(page, next) : 0, page.right * unit, top + size.staff * unit, unit);
+    showGhost(tab, model, next, shown, page.right * unit, top + size.staff * unit, unit);
     setVar('--sc-im-clip', clipFor(cursorAt(group), left, left + width, beside, unit), group);
     const key = [index, top, left, width + beside, height, zoom, room.left, room.top, room.width, room.height].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
