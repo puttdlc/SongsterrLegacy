@@ -341,8 +341,7 @@ html.sc-enabled [class*="_popupHeader"] > [class*="_popupCloseButton"]:active {
  * ------------------------------------------------------------------------- */
 
 /* Volume row (Metronome and Mixer): the green pill mute toggle becomes a
-   bevelled button (red while muted, as before), the rounded track a sunken
-   groove filled with the accent, the round knob a small square slider. */
+   bevelled button (red while muted, as before), the slider as below. */
 html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) > button {
   box-sizing: border-box;
   height: 20px;
@@ -359,26 +358,53 @@ html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) > button:not([cl
 html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) > button:not([class*="_muteSoundButtonMuted"]) svg {
   fill: var(--sc-icon);
 }
-html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) input[type="range"] {
+/* Every slider (master and per-track volume, metronome, speed, fermata,
+   settings) is Songsterr's one range component, so they are styled together.
+   The groove is drawn on the track, not the input: per-track sliders have a
+   taller input (--volume-slider-hit-height). Songsterr centres the thumb from
+   its own size variable, so ours needs its own margin: (6px inside the
+   groove's border - 18px) / 2. Firefox centres it by itself. */
+html.sc-enabled input[type="range"] {
   --volume-slider-fill: var(--sc-accent-fill);
-  height: 6px;
-  border: 1px solid var(--sc-border);
-  border-radius: 1px;
-  box-shadow: inset 0 1px 2px var(--sc-shade);
+  --volume-slider-surface: var(--controls-button-surface);
+  box-sizing: border-box;
+  height: var(--volume-slider-hit-height, 8px);
 }
-html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) input[type="range"][class*="_volumeRangeDisabled"] {
+html.sc-enabled input[type="range"]:is(:disabled, [class*="_volumeRangeDisabled"]) {
   --volume-slider-fill: var(--sc-text-muted);
 }
-html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) input[type="range"]::-webkit-slider-thumb {
+html.sc-enabled input[type="range"]:disabled {
+  opacity: 0.5;
+}
+html.sc-enabled input[type="range"]::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: 8px;
+  border: 1px solid var(--sc-border);
+  border-radius: 1px;
+  background-color: var(--sc-bg); /* the groove is see-through: same look on a selected row */
+  background-clip: padding-box;
+  box-shadow: inset 0 1px 2px var(--sc-shade);
+}
+html.sc-enabled input[type="range"]::-moz-range-track {
+  box-sizing: border-box;
+  height: 8px;
+  border: 1px solid var(--sc-border);
+  border-radius: 1px;
+  background-color: var(--sc-bg); /* the groove is see-through: same look on a selected row */
+  background-clip: padding-box;
+  box-shadow: inset 0 1px 2px var(--sc-shade);
+}
+html.sc-enabled input[type="range"]::-webkit-slider-thumb {
   box-sizing: border-box;
   width: 10px;
   height: 18px;
+  margin-top: -6px;
   border: 1px solid var(--sc-border);
   border-radius: 2px;
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel), 0 1px 2px var(--sc-shade);
 }
-html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) input[type="range"]::-moz-range-thumb {
+html.sc-enabled input[type="range"]::-moz-range-thumb {
   box-sizing: border-box;
   width: 10px;
   height: 18px;
@@ -1289,7 +1315,10 @@ html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [ro
   align-items: center;
 }
 html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderInput"] {
-  margin: 4px 0;
+  /* The bubble follows a 14px thumb, ours is 10px: 2px in on each side
+     keeps the two centred on each other. */
+  width: calc(100% - 4px);
+  margin: 4px 2px;
 }
 html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) :is([class*="_speedSliderBubble"], [class*="_speedSliderPointer"]) {
   position: absolute;
