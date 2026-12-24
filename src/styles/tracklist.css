@@ -251,3 +251,8 @@ html.sc-enabled [class*="_indicationActive"] {
 html.sc-enabled [class*="_indicationAnimated"] {
   --mixer-chosen-text: var(--sc-accent-fill, var(--sc-accent));
 }
+/* Color theme Off: that fill is a surface, the same as the row's. */
+html.sc-enabled.sc-accent-off :is([class*="_indicationActive"], [class*="_indicationAnimated"]) {
+  --mixer-chosen-text: var(--sc-text);
+  background: var(--sc-text);
+}

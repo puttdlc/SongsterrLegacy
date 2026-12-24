@@ -174,7 +174,7 @@ html.sc-enabled main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"]) {
   padding-bottom: 6px;
   border-bottom: 1px solid var(--sc-divider);
 }
-html.sc-enabled main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"]):hover {
+html.sc-enabled main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"], [aria-selected="true"]):hover {
   background-color: var(--sc-row-hover);
 }
 html.sc-enabled main[id^="panel-"] a[aria-selected="true"]:not([class*="_groupItem"]),
@@ -515,25 +515,36 @@ html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::after 
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cfilter id='g' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.6'/%3E%3C/filter%3E%3Cpath id='p' d='M8 29.5V40.5M138 29.5V40.5M14.2 26V44.5M131.8 26V44.5M20.4 23.5V47M125.6 23.5V47M26.6 26V44.5M119.4 26V44.5M32.8 29.5V40.5M113.2 29.5V40.5M39 20.5V49.5M107 20.5V49.5M45.2 29.5V40.5M100.8 29.5V40.5M65.9 38.2C62.8 38.2 60.6 40.4 60.6 42.6C60.6 44.5 62.3 45.6 64.4 45.6C67.3 45.6 69.7 43.6 69.7 41.2V25.4L83.8 22.4V39.3C83.8 41.7 81.4 43.6 78.8 43.6C76.6 43.6 75 42.5 75 40.6C75 38.2 77.2 36.4 80.1 36.4M74.4 29.4L83.8 27.5'/%3E%3Cuse href='%23p' y='1.5' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* Any other button of Songsterr's: on hover it takes --button-hover (our plain
+   raised fill) with --button-text-active, which is the text for accent fills:
+   white on white in the light theme. Only the buttons on the plain fill get
+   the plain text; submit, delete and chosen ones keep theirs. */
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(
+  [class*="_button"]:not([class*="_buttonSubmit"], [class*="_buttonDelete"], [class*="_active"]):is(:hover, :active, :focus-visible),
+  [class*="_processing"]
+) {
+  --button-text-active: var(--sc-text);
+}
+
 /* Submit buttons (Print, the mixer's "Add track" link in the editor ...):
    flat accent slab -> the bevelled accent button of the Classic play button. */
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"] {
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"] {
   border: 1px solid var(--sc-accent-border);
   border-radius: var(--sc-radius);
   background: var(--sc-accent-shine);
   box-shadow: var(--sc-bevel);
   color: var(--sc-on-accent);
 }
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:not(:disabled):hover {
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:not(:disabled):hover {
   background: var(--sc-accent-shine-hover);
   color: var(--sc-on-accent);
 }
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:not(:disabled):active {
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:not(:disabled):active {
   box-shadow: var(--sc-accent-pressed-shade);
 }
 /* Disabled ("All caught up" ...): a muted neutral button, not a faded
    accent one (Songsterr swaps the fill, which left a lone accent outline). */
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:disabled {
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:disabled {
   border-color: var(--sc-border);
   background: var(--sc-btn-bg);
   box-shadow: none;
@@ -1585,11 +1596,11 @@ html.sc-enabled [class*="_settingsWrapper"] > [class*="_settingsSurface"] {
 html.sc-enabled [class*="_settingsSurface"] button[class*="_selectButton"] {
   border: 1px solid var(--sc-border);
   border-radius: 2px;
-  background-color: var(--sc-btn-bg);
+  background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
 }
 html.sc-enabled [class*="_settingsSurface"] button[class*="_selectButton"]:hover {
-  background-color: var(--sc-btn-bg-hover);
+  background: var(--sc-btn-bg-hover);
 }
 html.sc-enabled [class*="_settingsSurface"] button[class*="_selectButton"]::after {
   background-color: var(--sc-icon);
@@ -1650,6 +1661,11 @@ html.sc-enabled [class*="_userMessageBox"] {
   border-color: var(--sc-accent-border);
   background: var(--sc-accent-fill);
 }
+/* (Songsterr's text on it is always white: gone on a pale fill) */
+html.sc-enabled [class*="_userMessageBox"],
+html.sc-enabled [class*="_userMessageBox"] :is([class*="_message"], [class*="_link"], [class*="_editorCommand"], a) {
+  color: var(--sc-on-accent);
+}
 html.sc-enabled [class*="_markdownContent"] :is(code, pre) {
   border-radius: 2px;
 }
@@ -1682,6 +1698,10 @@ html.sc-enabled [class*="_priceBox"] {
 }
 html.sc-enabled [class*="_priceBoxRight"] {
   background-color: var(--sc-accent-fill);
+}
+html.sc-enabled [class*="_priceBoxRight"],
+html.sc-enabled [class*="_priceBoxRight"] :is([class*="_priceBoxTitle"], [class*="_price"]) {
+  color: var(--sc-on-accent);
 }
 html.sc-enabled :is([class*="_words"]:not([class*="_words"] *), [class*="_appStoreLink"], [class*="_descriptionRight"]) {
   border-radius: var(--sc-radius);
@@ -1717,15 +1737,21 @@ html.sc-enabled [class*="_radioButtonButton"] {
   box-sizing: border-box;
   border: 1px solid var(--sc-border);
   border-radius: 2px;
-  background-color: var(--sc-btn-bg);
+  background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
 }
-html.sc-enabled [class*="_radioWrapperButton"]:hover > [class*="_radioButtonButton"] {
-  background-color: var(--sc-btn-bg-hover);
+html.sc-enabled [class*="_radioWrapperButton"]:hover > input:not(:checked) + [class*="_radioButtonButton"] {
+  background: var(--sc-btn-bg-hover);
 }
 html.sc-enabled input:checked + [class*="_radioButtonButton"] {
   border-color: var(--sc-accent-border);
-  background-color: var(--sc-accent-bg);
+  background: var(--sc-accent-bg);
+}
+html.sc-enabled input:not(:checked) + [class*="_radioButtonButton"] [class*="_icon"] {
+  fill: var(--sc-icon);
+}
+html.sc-enabled input:checked + [class*="_radioButtonButton"] [class*="_icon"] {
+  fill: var(--sc-on-accent);
 }
 html.sc-enabled [class*="_radioButtonDefault"] [class*="_radio"] {
   border-color: var(--sc-border);
@@ -1853,4 +1879,32 @@ html.sc-enabled [role="listbox"] {
 }
 html.sc-enabled [role="listbox"] [role="option"] {
   border-radius: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * menus.tuner: the Tuner window. Its rounded slabs become the bevelled
+ * buttons of the other windows; the chosen mode, the active string and Retry
+ * were Songsterr's blue. The ring is a shadow: the bottom border is the
+ * "tuned" mark, which keeps its colour like the rest of the dial.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled :is([class*="_modeButton"]:not([class*="_modeButtons"]), [class*="_stringButton"], [class*="_headButton"], [class*="_retryButton"], [class*="_stepButton"], select[class*="_toneSelect"]) {
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: inset 0 0 0 1px var(--sc-border), var(--sc-bevel);
+}
+html.sc-enabled :is([class*="_modeButton"]:not([class*="_modeButtons"]), [class*="_stringButton"], [class*="_headButton"], [class*="_stepButton"], select[class*="_toneSelect"]):not([data-tuned="true"], :disabled) {
+  color: var(--sc-text);
+}
+html.sc-enabled :is([class*="_modeButton"]:not([class*="_modeButtons"]), [class*="_stringButton"], [class*="_headButton"], [class*="_stepButton"]):not(:disabled):is(:hover, :active) {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled :is([class*="_modeButton"][class*="_modeActive"], [class*="_stringButton"]:is([class*="_stringActive"], [class*="_stringSelected"]), [class*="_headButtonPlaying"], [class*="_retryButton"]):not(#sc-specificity) {
+  background: var(--sc-accent-bg);
+  box-shadow: inset 0 0 0 1px var(--sc-accent-border), var(--sc-bevel);
+}
+html.sc-enabled :is([class*="_modeButton"][class*="_modeActive"], [class*="_stringButton"]:is([class*="_stringActive"], [class*="_stringSelected"]), [class*="_headButtonPlaying"], [class*="_retryButton"]):not(#sc-specificity, [data-tuned="true"]) {
+  color: var(--sc-on-accent);
+}
+html.sc-enabled :is([class*="_headStringPlaying"], [class*="_headPostPlaying"]) {
+  --controls-button-active: var(--sc-accent);
 }

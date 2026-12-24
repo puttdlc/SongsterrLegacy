@@ -71,7 +71,11 @@ html.sc-enabled.sc-menu-minimal:not(.sc-layout-classic):not(#sc-specificity) {
 html.sc-enabled.sc-menu-minimal {
   --sc-page-gap: 34px;
 }
-@media (width >= 880px) {
+@media screen and (width >= 880px) {
+  /* Where Songsterr's Lyrics editor starts: past the sidebar. */
+  html.sc-enabled.sc-menu-minimal:not(#sc-specificity) {
+    --bottombar-pill-left: calc(var(--sc-left-inset) + 15px);
+  }
   html.sc-enabled.sc-menu-minimal:not(#sc-specificity) {
     --app-tab-horizontal-margin: calc((var(--sc-left-inset) + var(--sc-right-inset, 0px)) / 2 + var(--sc-page-gap));
   }
@@ -106,7 +110,7 @@ html.sc-enabled.sc-menu-minimal [class*="_bottomBarWide"] {
 html.sc-enabled.sc-menu-minimal #tablist {
   box-sizing: border-box;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;      /* safe: too many to fit start at the top, in reach */
   align-items: stretch;
   width: 100%;
   height: 100%;
@@ -162,6 +166,7 @@ html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"] {
   width: 100%;
   min-width: 0;
   height: auto;
+  margin: 0;                         /* Songsterr's -8px pushed the items off centre */
   padding: 9px 6px;
   border-radius: 0;
   color: var(--sc-text-muted);
@@ -302,4 +307,10 @@ html.sc-enabled.sc-menu-minimal #inbox-popup {
 html.sc-enabled.sc-menu-minimal [class*="_bottomBarWide"] [class*="_enter"]:not([class*="_enterActive"]),
 html.sc-enabled.sc-menu-minimal [class*="_bottomBarWide"] [class*="_exitActive"] {
   transform: translateX(-20px);
+}
+/* Songsterr hides the logo along with its wide menu. */
+@media (width < 880px), (height < 480px) and (width < 990px) and (orientation: landscape) {
+  html.sc-enabled.sc-menu-minimal #logo {
+    display: none;
+  }
 }

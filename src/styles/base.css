@@ -90,8 +90,7 @@ html.sc-enabled:not(#sc-specificity) {
  * editor.palette: the note editing menu (#note-editing-menu, inside the tab).
  * Songsterr's gold for chosen / hovered tiles, the submenu corner flag and
  * voice 1 stays (user's choice, like the selected note on the tab); shapes
- * already come from section 1, the edge and frame are below. Set on the menu
- * itself: it sits outside the chrome containers of section 2.
+ * already come from section 1, the edge and frame are below.
  * ------------------------------------------------------------------------- */
 /* Tiles: the extension's button edge (hairline ring + bevel, pressed bevel on
    chosen ones). Drawn with inset shadows so the 25px tiles don't grow. */
@@ -212,6 +211,7 @@ html.sc-enabled :is(
   --delete-songs-title: var(--sc-selected-fg);
   --button-link-color: var(--sc-selected-fg);
   --button-progress-line: var(--sc-accent);   /* busy line under a button */
+  --radio-button-checked: var(--sc-switch-on, var(--sc-accent-bg));
 
   /* buttons */
   --button-bg: var(--sc-btn-bottom);
@@ -442,6 +442,7 @@ html.sc-layout-minimal #sc-immerse-stage {
 
 @media print {
   html.sc-enabled #tablature { translate: none !important; }   /* the script's inline value */
+  #sc-im-ghost { display: none; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -578,6 +579,16 @@ html.sc-enabled.sc-tab-lines-heavy #tablature path[class*="_strings"] {
   stroke-width: 2px;
 }
 
+/* A favourite / editor button that can't be used (a tab closed for editing):
+   greyed like the other buttons. Every layout; theirs would out-rank it. */
+html.sc-enabled:not(#sc-specificity) [data-controls-top-panel] :is(#favorite-toggle, #control-editor):is(:disabled, [class*="_disabled"]) {
+  color: var(--sc-text-disabled);
+  cursor: default;
+}
+html.sc-enabled:not(#sc-specificity) [data-controls-top-panel] :is(#favorite-toggle, #control-editor):is(:disabled, [class*="_disabled"]) svg {
+  fill: var(--sc-text-disabled);
+}
+
 /* ---------------------------------------------------------------------------
  * mixer.count: in the multitrack view the track list button shows how many
  * tracks are up, over a "Tracks" label. Songsterr fills that label light blue,
@@ -611,8 +622,8 @@ html.sc-enabled:is(.sc-layout-fusion, .sc-layout-minimal) #controls #control-mix
 
 /* ---------------------------------------------------------------------------
  * video.toggle:our collapse tab on the left edge of the floating video panel
- * (Classic and Legacy; content.js). Shown only while the panel is open, decided
- * in CSS (:has on <html>) rather than by content.js, so the tab and the
+ * (Classic and Legacy; content.js). Shown only while the panel is open
+ * (html.sc-video-open, set before the next paint), so the tab and the
  * collapsed panel always appear in the same style pass: switching Synth ->
  * Orig. opens the panel, and a tab that showed a frame later let the panel
  * show and slide away. classic.css and minimal.css place it.
@@ -749,6 +760,33 @@ html.sc-enabled [data-feature] > [class*="_field"] [class*="_icon"] {
 html.sc-enabled:not(#sc-specificity) {
   --loop-color: var(--sc-accent-fill, var(--sc-accent));
   --loop-hover-color: var(--sc-accent-hover);
+
+  /* Declared on <html> from Songsterr's blue, so setting --blue-color further
+     down (section 2) doesn't reach them: the sweep over the lines while a tab
+     loads, and in the editor's popups the playing preview button, chosen
+     types, bend curves, the capo and the sharp / flat switch. */
+  --sc-fill-strong: var(--sc-switch-on, var(--sc-accent-bg));   /* under white icons; Off: a grey */
+  --loading-line-gradient: linear-gradient(to right, var(--loading-line-color) 0%, var(--sc-accent) 20%, var(--loading-line-color) 40%);
+  --button-border-hover: var(--sc-fill-strong);
+  --e-popup-item-chosen-background: var(--sc-fill-strong);
+  --add-track-alteration-active: var(--sc-fill-strong);
+  --add-track-guitar-capo: var(--sc-fill-strong);
+  --bend-line: var(--sc-fill-strong);
+  --bend-line-hover: var(--sc-fill-strong);
+}
+/* "Pinned version" by the title, and the AI bar autocomplete's progress. */
+html.sc-enabled [class*="_pill"] {
+  border-radius: var(--sc-radius);
+  background-color: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled [class*="_progressBarFill"] {
+  fill: var(--sc-accent);
+}
+/* Autoswitch marks on the tab. */
+html.sc-enabled #tablature button[class*="_marker"] {
+  --controls-play: var(--sc-fill-strong);
+  border-radius: var(--sc-radius);
 }
 html.sc-enabled #tablature [class*="_background"][rx="8"] {
   rx: var(--sc-radius);
@@ -868,6 +906,26 @@ html.sc-enabled a[class*="_ai"] > [class*="_container"]:is(:hover, :focus, :acti
   fill: var(--sc-accent);
 }
 
+/* Fretboard (editor): its own 15px, from the Legacy sidebar. */
+html.sc-enabled [data-sc-fretboard] {
+  left: calc(var(--sc-left-inset, 0px) + 15px);
+}
+/* Narrow windows, where Songsterr hides its wide menu (and shows its own 50px
+   bar at the bottom): nothing of that menu is left to keep clear of. Two ids:
+   the layouts' and menus' own values have one. */
+@media (width < 880px), (height < 480px) and (width < 990px) and (orientation: landscape) {
+  html.sc-enabled:not(#sc-specificity):not(#sc-specificity) {
+    --sc-top-inset: 0px;
+    --sc-left-inset: 0px;
+    --bottombar-height: 0px;
+  }
+  html.sc-enabled.sc-layout-classic:not(#sc-specificity):not(#sc-specificity) {
+    --bottombar-height: var(--sc-classic-h);
+  }
+  html.sc-enabled main[id^="panel-"][class*="_mainPanel"]:not(#sc-specificity) {
+    bottom: max(var(--bottombar-height), var(--mobile-header-height, 50px));
+  }
+}
 /* Alerts stack: 50px from the top and 20px from the right edge. */
 html.sc-enabled [class*="_notifications"]:has(> [data-id="notification"]) {
   top: calc(var(--sc-top-inset, 0px) + 50px);
@@ -1026,6 +1084,9 @@ html.sc-enabled #sc-welcome.sc-wl-leaving {
 }
 html.sc-enabled #sc-welcome.sc-wl-leaving .sc-wl-card {
   transform: translateY(8px) scale(0.98);
+}
+html.sc-enabled #sc-welcome:focus {
+  outline: none;   /* the card takes the focus itself; its buttons show theirs */
 }
 html.sc-enabled #sc-welcome * {
   box-sizing: border-box;

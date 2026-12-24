@@ -113,7 +113,8 @@ html.sc-enabled.sc-menu-classic #tablist a[id^="menu-"] {
   gap: 4px;
   min-width: 0;
   height: 100%;
-  padding: 2px clamp(10px, 1.6vw, 24px) 0;
+  margin: 0;                         /* Songsterr's -8px made neighbours overlap */
+  padding: 2px clamp(4px, 3.2vw - 26px, 24px) 0;
   color: var(--sc-text-muted);
   transition: background-color var(--sc-ease), box-shadow var(--sc-ease);
 }
@@ -193,7 +194,7 @@ html.sc-enabled.sc-menu-classic #sc-nav-toggle {
  * checked logged out (see README "Not yet verified").
  * ------------------------------------------------------------------------- */
 html.sc-enabled.sc-menu-classic main[id^="panel-"][class*="_mainPanel"] {
-  top: calc(var(--sc-menu-h) + 1px);
+  top: var(--sc-top-inset);
   padding-top: 13px;   /* onto a multiple of 4px, see menus.css panels.main */
 }
 /* Account menu (id profile-popup-desktop): absolute on the Account item and
@@ -234,13 +235,15 @@ html.sc-enabled.sc-menu-classic [class*="_bottomBarWide"] [class*="_enter"]:not(
 /* ---------------------------------------------------------------------------
  * classicMenu.header: push the song title down so it clears the bar.
  * ------------------------------------------------------------------------- */
-html.sc-enabled.sc-menu-classic #header {
-  padding-top: calc(var(--sc-menu-h) - 20px);
-}
-/* A status badge over the title ("Editor draft", "Not published" ...) sits
-   15px above it and would tuck under the bar; give it 6px of clearance. */
-html.sc-enabled.sc-menu-classic #header:has([class*="_titleBadge"]:not(:empty)) {
-  padding-top: calc(var(--sc-menu-h) - 8px);
+@media screen {
+  html.sc-enabled.sc-menu-classic #header {
+    padding-top: max(0px, var(--sc-top-inset) - 21px);
+  }
+  /* A status badge over the title ("Editor draft", "Not published" ...) sits
+     15px above it and would tuck under the bar; give it 6px of clearance. */
+  html.sc-enabled.sc-menu-classic #header:has([class*="_titleBadge"]:not(:empty)) {
+    padding-top: max(0px, var(--sc-top-inset) - 9px);
+  }
 }
 
 /* ---------------------------------------------------------------------------

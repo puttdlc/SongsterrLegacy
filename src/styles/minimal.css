@@ -195,12 +195,12 @@ html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle
 
 /* Hover (not while toggled on: that keeps its accent fill) */
 html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):not(:disabled, [aria-pressed="true"]):hover,
-html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover {
+html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor):not(:where(:disabled)):hover {
   background: var(--sc-row-hover);
   color: var(--sc-text);
 }
 html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):not(:disabled, [aria-pressed="true"]):hover svg,
-html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover svg {
+html.sc-enabled.sc-layout-minimal [data-controls-top-panel] :is(#favorite-toggle, #control-editor):not(:where(:disabled)):hover svg {
   fill: var(--sc-text);
 }
 
@@ -224,7 +224,7 @@ html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where
   background: transparent;
   color: var(--sc-text-disabled);
 }
-html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
+html.sc-enabled.sc-layout-minimal #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-source):is(:disabled, [class*="_disabled"]) svg[class*="_icon"] {
   fill: var(--sc-text-disabled);
 }
 

@@ -217,18 +217,18 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle
 
 /* Hover (not while toggled on: that keeps its accent colours) */
 html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer):not(:disabled, [aria-pressed="true"]):hover,
-html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover {
+html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):not(:where(:disabled)):hover {
   background: var(--sc-row-hover);
   color: var(--sc-text);
 }
 html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source):not(:disabled, [aria-pressed="true"]):hover svg,
-html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):hover svg {
+html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):not(:where(:disabled)):hover svg {
   fill: var(--sc-text);
 }
 
 /* Pressed */
 html.sc-enabled.sc-layout-classic #controls :is(button, a)[id^="control-"]:where(:not([class*="_actions"] > *)):not(#control-play, #control-source, #control-mixer):not(:disabled):active,
-html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):active {
+html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor):not(:where(:disabled)):active {
   background: var(--sc-btn-pressed);
   box-shadow: var(--sc-bevel-pressed);
 }
@@ -888,6 +888,10 @@ html.sc-enabled.sc-layout-classic.sc-classic-tighter #controls [class*="_control
   overflow-y: hidden;
   scrollbar-width: thin;
   scrollbar-color: var(--sc-divider) transparent;
+}
+/* The row scrolls under the strip, so the strip needs a ground of its own. */
+html.sc-enabled.sc-layout-classic.sc-classic-tighter [data-controls-top-panel] {
+  background: var(--sc-toolbar-bg);
 }
 /* A scrolling row clips what sticks out of it, and the metronome "..." tab
    sits 9px above its button (classic.metronomeSettings). Labels are gone at

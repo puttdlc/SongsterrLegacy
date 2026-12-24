@@ -103,13 +103,13 @@ html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle,
 html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle, #control-editor, #to-tab-start) svg {
   fill: var(--sc-icon);
 }
-html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle, #control-editor, #to-tab-start):hover {
+html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle, #control-editor, #to-tab-start):not(:where(:disabled)):hover {
   background: var(--sc-btn-bg-hover);
 }
-html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle, #control-editor, #to-tab-start):hover svg {
+html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle, #control-editor, #to-tab-start):not(:where(:disabled)):hover svg {
   fill: var(--sc-text);
 }
-html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle, #control-editor, #to-tab-start):active {
+html.sc-enabled.sc-layout-fusion [data-controls-top-panel] :is(#favorite-toggle, #control-editor, #to-tab-start):not(:where(:disabled)):active {
   background: var(--sc-btn-pressed);
   box-shadow: var(--sc-bevel-pressed);
 }
