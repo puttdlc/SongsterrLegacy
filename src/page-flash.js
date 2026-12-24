@@ -3,8 +3,8 @@
  * ======================================================================
  * While a tab plays (Synth or Orig.), each tab number lights up in the
  * accent colour when its beat is reached and fades back over the note's
- * length. On only while
- * <html> has sc-enabled and sc-note-flash (the popup's "Note flash").
+ * length, the notes tied to it included (those don't light up themselves).
+ * On only while <html> has sc-enabled and sc-note-flash (the popup's "Note flash").
  *
  * Reads, from Songsterr's store (found in its Preact tree, it isn't global):
  *   <player>.getCursor()          song position in ms (the clock the synth
@@ -62,11 +62,14 @@
   const root = document.documentElement;
   const SVG = 'http://www.w3.org/2000/svg';
   const IDLE_MS = 250;
+  const MAX_FADE_MS = 60000;
+  const JUMP_MS = 150;           // song ms: a step back or ahead this far off is a seek
   const MAX_TRACK_ERRORS = 20;   // per track, before it is left out
 
   let store = null;
   const cache = new WeakMap(); // part -> { ok, timestamps, entryAt, partId, errors }
   const lastIndex = new Map(); // partId -> last flashed beat index
+  let lastStep = null;     // { cursor, at } of the previous frame
   let clock = null;        // { cursor, at, rate }: song ms per real ms, smoothed
   let rafId = 0;
   let idleId = 0;
@@ -127,7 +130,7 @@
         for (const b of (v && v.beats) || []) {
           if (!Number.isFinite(b.startTick)) return;
           if (!byTick.has(b.startTick)) byTick.set(b.startTick, []);
-          // The fields flashBeat/endIndex read, without touching Songsterr's beat.
+          // The fields flashNotes/endIndex read, without touching Songsterr's beat.
           byTick.get(b.startTick).push(Object.assign(Object.create(b), {
             voice: Number.isFinite(b.voice) ? b.voice : voice,
             measure: b.measure && Number.isFinite(b.measure.index) ? b.measure : { index: mi, ref: m },
@@ -211,9 +214,33 @@
       const entry = data.entryAt(ts[i]);
       const other = entry && entry.beats && entry.beats[0];
       if (!other || !sameMeasure(other.measure, beat.measure)
-        || other.startTick >= endTick || other.startTick <= beat.startTick) return i;
+        || other.startTick >= endTick - 0.01 || other.startTick <= beat.startTick) return i;
     }
     return ts.length;
+  }
+
+  // The onset a note stops sounding on: its own end, or that of the last
+  // note tied on to it. A continuation has `tie` and sits on the same string
+  // and fret, in the same voice's next beat (in play order).
+  function tiedEnd(data, index, beat, note) {
+    const ts = data.timestamps;
+    let end = endIndex(data, index, beat);
+    while (end < ts.length) {
+      const entry = data.entryAt(ts[end]);
+      const next = ((entry && entry.beats) || []).find((b) => b && (b.voice || 0) === (beat.voice || 0));
+      if (!next || next.rest || !(next.notes || []).some((n) => n && n.tie && !n.rest
+        && n.string === note.string && n.fret === note.fret)) break;
+      end = endIndex(data, end, next);
+    }
+    return end;
+  }
+
+  // Song time of an onset; past the last one, when that one ends.
+  function timeAt(data, i) {
+    const ts = data.timestamps;
+    if (i < ts.length) return ts[i];
+    const last = data.entryAt(ts[ts.length - 1]);
+    return ts[ts.length - 1] + (last && last.duration > 0 ? last.duration : 500);
   }
 
   function flash(data, index, speed, single) {
@@ -221,9 +248,19 @@
     const entry = data.entryAt(ts[index]);
     for (const beat of (entry && entry.beats) || []) {
       try {
-        const end = endIndex(data, index, beat);
-        const songMs = end < ts.length ? ts[end] - ts[index] : 500;
-        flashBeat(data, beat, Math.max(60, Math.min(4000, songMs / speed)), single);
+        if (!beat || beat.rest) continue;
+        // Notes of a chord that end together fade together.
+        const byEnd = new Map();
+        for (const n of beat.notes || []) {
+          if (!n || n.rest || n.tie || !Number.isFinite(n.string)) continue;
+          const end = tiedEnd(data, index, beat, n);
+          if (!byEnd.has(end)) byEnd.set(end, []);
+          byEnd.get(end).push(n);
+        }
+        for (const [end, notes] of byEnd) {
+          const songMs = timeAt(data, end) - ts[index];
+          flashNotes(data, beat, notes, Math.max(60, Math.min(MAX_FADE_MS, songMs / speed)), single);
+        }
       } catch (_) {
         data.errors++;   // skip this beat only
       }
@@ -239,13 +276,11 @@
     return document.querySelectorAll(`#tablature path[data-notes-measure="${key}"]`);
   }
 
-  function flashBeat(data, beat, ms, single) {
-    if (!beat || beat.rest || !beat.layout || !beat.measure) return;
+  function flashNotes(data, beat, notes, ms, single) {
+    if (!beat.layout || !beat.measure) return;
     const x = beat.layout.absoluteX;
     const index = beat.measure.index;
     if (!Number.isFinite(x) || !Number.isFinite(index)) return;
-    const notes = (beat.notes || []).filter((n) => n && !n.rest && !n.tie && Number.isFinite(n.string));
-    if (!notes.length) return;
     const line = beat.layout.measureLayout && beat.layout.measureLayout.line;
     const gap = (line && Number(line.intervalSize)) || 12;
     const paths = fretPaths(data, `${index + 1}${beat.voice ? 'o' : ''}`, single);
@@ -338,7 +373,17 @@
   function step(active) {
     const cursor = Number(active.instance.getCursor());
     if (!Number.isFinite(cursor)) return;
-    const rate = clockRate(active.instance, cursor, performance.now());
+    const now = performance.now();
+    // A seek or a loop going back: what was still ringing has stopped.
+    if (lastStep) {
+      const moved = cursor - lastStep.cursor;
+      if (moved < -JUMP_MS || moved > (now - lastStep.at) * 4 + JUMP_MS) {
+        clearAll();
+        lastIndex.clear();
+      }
+    }
+    lastStep = { cursor, at: now };
+    const rate = clockRate(active.instance, cursor, now);
     const single = active.tracks.length === 1;
     for (const data of active.tracks) {
       try {
@@ -362,7 +407,13 @@
       if (active) step(active);
     } catch (_) { /* this frame only */ }
     if (active) rafId = requestAnimationFrame(frame);
-    else { lastIndex.clear(); clock = null; idle(); }
+    else {   // paused, stopped or turned off: a long (tied) fade ends too
+      clearAll();
+      lastIndex.clear();
+      clock = null;
+      lastStep = null;
+      idle();
+    }
   }
 
   function idle() {

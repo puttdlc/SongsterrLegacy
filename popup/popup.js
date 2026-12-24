@@ -198,7 +198,7 @@
     animations: 'On: windows, menus and buttons slide and fade. Off: they open and change instantly. The tab and the playback cursor are not affected.',
     immerse: 'Experimental. Zooms in on the bars being played and hides the rest of the tab, like a tab tutorial video. A button at the top left of the page switches between that and the normal tab. Steps aside while the tab editor is open.',
     immerseStyle: 'Pages: a few bars fill the window (about 2 to 4, depending on how dense they are), then the next ones appear; the faded bar on the right is the one that plays next. Side scroll: the tab glides past as one long line, so you can read ahead. While paused, the mouse wheel moves through the tab in both.',
-    noteFlash: 'Experimental. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. May stop working with future Songsterr updates.',
+    noteFlash: 'Experimental. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length, tied notes included. May stop working with future Songsterr updates.',
     flashColor: 'Colour of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
     flashCustom: 'Pick any colour for the note flash.',
     showAuthor: 'Shows “Last edited by <name>” under the song title, linking to the tab’s author.',
