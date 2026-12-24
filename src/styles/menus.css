@@ -508,6 +508,25 @@ html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*=
   opacity: 0.5;
 }
 
+/* Transpose window: "Reset transposition" (same look as the - / + above it) */
+html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"] {
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:not(:disabled):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:not(:disabled):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:disabled {
+  opacity: 0.45;
+}
+
 /* Download window: the picture over "Choose file format" (sound bars, a note
    on a tile) is an image with Songsterr's green baked in. It stays in place,
    invisible, to keep its space; the same picture is drawn over it: the tile

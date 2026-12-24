@@ -1370,6 +1370,57 @@ html.sc-enabled [class*="_infoRow"] {
 html.sc-enabled [class*="_infoRow"] a {
   color: var(--sc-accent);
 }
+/* Compare view's wheel (play video / before / after, "..." menu): the look of
+   the toolbar buttons, the open menu's quarter in the accent. The wheel is a
+   grid turned 45deg, so "down" on screen is (1, 1) in here. The quarters
+   cover the wheel's own edge light, hence the ::after on top of them. */
+html.sc-enabled [class*="_diffLinePairControls"]:not([class*="_diffLinePairControlsWrapper"], [class*="_diffLinePairControlsItem"]) {
+  background: var(--sc-border);
+}
+html.sc-enabled [class*="_diffLinePairControls"]:not([class*="_diffLinePairControlsWrapper"], [class*="_diffLinePairControlsItem"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0.7px 0.7px 0 var(--sc-highlight), inset -0.7px -0.7px 0 var(--sc-shade);
+  pointer-events: none;
+}
+html.sc-enabled [class*="_diffLinePairControlsItem"] {
+  background: color-mix(in srgb, var(--sc-btn-top), var(--sc-btn-bottom));
+}
+html.sc-enabled [class*="_diffLinePairControlsItem"] > svg {
+  fill: var(--sc-icon);
+}
+/* (see-through quarters would show the dark lines' color behind them) */
+html.sc-enabled [class*="_diffLinePairControlsItem"][aria-disabled="true"] {
+  opacity: 1;
+}
+html.sc-enabled [class*="_diffLinePairControlsItem"][aria-disabled="true"] > svg {
+  opacity: 0.35;
+}
+html.sc-enabled [class*="_diffLinePairControlsItem"]:not([aria-disabled="true"], [aria-expanded="true"]):hover {
+  background: color-mix(in srgb, var(--sc-btn-hover-top), var(--sc-btn-hover-bottom));
+}
+html.sc-enabled [class*="_diffLinePairControlsItem"]:not([aria-disabled="true"], [aria-expanded="true"]):active {
+  background: var(--sc-btn-pressed);
+}
+html.sc-enabled [class*="_diffLinePairControlsItem"][aria-expanded="true"]:not(#sc-specificity) {
+  background: var(--sc-accent-fill);
+}
+html.sc-enabled [class*="_diffLinePairControlsItem"][aria-expanded="true"]:not(#sc-specificity) > svg {
+  fill: var(--sc-on-accent);
+}
+/* Its menu */
+html.sc-enabled [data-diff-menu-popup] {
+  padding: 2px 0;
+  border-radius: var(--sc-radius);
+}
+html.sc-enabled [data-diff-menu-popup] a {
+  padding: 0 14px;
+  font-family: var(--sc-font);
+  font-size: var(--sc-font-size);
+  line-height: 26px;
+}
 html.sc-enabled [class*="_infoRow"] :is([class*="_arrow"], [class*="_chevron"]) {
   fill: var(--sc-accent);
 }
