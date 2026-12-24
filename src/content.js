@@ -6,9 +6,8 @@
  *   1. puts the right classes on <html> as early as possible,
  *   2. keeps them in sync with chrome.storage.sync (live, no reload),
  *   3. re-adds them if the page ever strips them (SPA safety net),
- *   4. adds a collapse toggle for the bottom nav bar and one for the floating
- *      video panel (our own elements, placed outside Songsterr's app root) and
- *      a minimise toggle for the player pane (appended to the favourite /
+ *   4. adds a collapse toggle for the bottom nav bar (outside Songsterr's app
+ *      root) and one for the floating video panel (beside #controls), a minimise toggle for the player pane (appended to the favourite /
  *      display-mode / editor strip), and Immerse mode's on/off button,
  *   5. shows the tab author as "Last edited by <name>" under the song title,
  *   6. in the Classic layout, feeds the track name to the track selector and
@@ -64,6 +63,12 @@
   const MIRROR_KEY = 'sc-classic:settings';
 
   const root = document.documentElement;
+
+  // Firefox runs this again in open tabs when the extension updates or
+  // reloads. What the previous copy added stays in the page, with nothing
+  // behind its buttons any more (a welcome card that can't be closed).
+  for (const el of document.querySelectorAll('#sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle, #sc-immerse-toggle, #sc-immerse-hint, #sc-author, #sc-welcome')) el.remove();
+
   let settings = { ...DEFAULTS };
   let wanted = [];
 
@@ -170,7 +175,10 @@
   }
 
   function apply(raw) {
+    const before = settings;
     settings = normalize(raw);
+    // Other button sizes: what the Classic bar's compact levels measured is off.
+    if (['layout', 'density', 'classicBar'].some((key) => settings[key] !== before[key])) resetClassicFit();
     wanted = classesFor(settings);
     syncClasses();
     syncAccentColor();
@@ -795,8 +803,8 @@
 
   function pageFromUrl() {
     // /a/wsa/metallica-enter-sandman-tab-s19, ...-s19t2, ...-sheet-s19,
-    // ...-s84335t4/r93259 (a specific revision)
-    const m = location.pathname.match(/-s(\d+)(?:t\d+)?(?:\/r(\d+))?\/?$/);
+    // ...-s84335t4/r93259 (a specific revision), ...-s27t0_1 (multitrack)
+    const m = location.pathname.match(/-s(\d+)(?:t\d+(?:_\d+)*)?(?:\/r(\d+)(?:t\d+(?:_\d+)*)?)?(?:\/editor)?\/?$/);
     if (!m || /-chords-s\d+/.test(location.pathname)) return null;
     return { songId: m[1], revisionId: m[2] || null };
   }
@@ -876,6 +884,12 @@
   const levelNeed = [];   // levelNeed[n] = row width needed at level n (when it overflowed)
   const levelItems = [];  // levelItems[n] = item count at that time
 
+  function resetClassicFit() {
+    classicLevel = 0;
+    levelNeed.length = 0;
+    levelItems.length = 0;
+  }
+
   function fitClassicRow(classic) {
     let level = classicLevel;
     const row = classic ? document.querySelector(ROW) : null;
@@ -922,6 +936,7 @@
 
   function syncClassic() {
     const classic = settings.enabled && settings.layout === 'classic';
+    syncStripWidth(classic);   // before the fit: the row's room depends on it
     fitClassicRow(classic);
     const mixer = document.getElementById('control-mixer');
     if (mixer) {
@@ -933,8 +948,22 @@
         for (const name of TRACK_ATTRS) if (mixer.hasAttribute(name)) mixer.removeAttribute(name);
       }
     }
+  }
+
+  function syncStripWidth(classic) {
     const strip = classic ? document.querySelector(TOP_STRIP) : null;
-    const width = strip ? `${Math.ceil(strip.getBoundingClientRect().width)}px` : '';
+    let width = '';
+    if (strip) {
+      // From the leftmost thing in the panel: narrow windows get Songsterr's
+      // menu button there too, left of the strip.
+      const { left, right } = strip.getBoundingClientRect();
+      let from = left;
+      for (const el of strip.parentElement.children) {
+        const box = el.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0 && box.left < from) from = box.left;
+      }
+      width = `${Math.ceil(right - from)}px`;
+    }
     if (root.style.getPropertyValue('--sc-classic-strip-w') !== width) {
       if (width) root.style.setProperty('--sc-classic-strip-w', width);
       else root.style.removeProperty('--sc-classic-strip-w');
@@ -1134,7 +1163,9 @@
     const el = document.createElement('div');
     el.id = 'sc-welcome';
     el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'sc-welcome-title');
+    el.tabIndex = -1;   // takes the focus, so keys don't reach the page behind
     const card = document.createElement('div');
     card.className = 'sc-wl-card';
     const title = document.createElement('h2');
@@ -1185,7 +1216,29 @@
     el.append(card);
     // Keys typed in the card (arrows, space) must not reach Songsterr's
     // shortcuts (seek, play).
-    el.addEventListener('keydown', (event) => event.stopPropagation());
+    el.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (!(event.target instanceof Element)) return;
+      // Arrow keys move the choice within a row, as in any radio group.
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      const row = event.target.closest('.sc-wl-options');
+      if (step && row) {
+        event.preventDefault();
+        const all = [...row.children];
+        const next = all[(all.indexOf(event.target.closest('.sc-wl-option')) + step + all.length) % all.length];
+        next.focus();
+        next.click();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      // Tab goes round inside the card.
+      const stops = [...el.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
+      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (event.target === edge || (event.shiftKey && event.target === el)) {
+        event.preventDefault();
+        (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+      }
+    });
     return el;
   }
 
@@ -1227,9 +1280,17 @@
     if (!welcomeEl) welcomeEl = buildWelcome();
     for (const btn of welcomeEl.querySelectorAll('.sc-wl-option')) {
       const on = welcomeCurrent(btn.dataset.key) === btn.dataset.value;
-      if (btn.getAttribute('aria-checked') !== String(on)) btn.setAttribute('aria-checked', String(on));
+      setAttr(btn, 'aria-checked', String(on));
+      btn.tabIndex = on ? 0 : -1;
     }
-    if (!welcomeEl.isConnected) document.body.append(welcomeEl);
+    for (const row of welcomeEl.querySelectorAll('.sc-wl-options')) {
+      // (nothing chosen, e.g. a custom color: the row must stay reachable)
+      if (!row.querySelector('[aria-checked="true"]')) row.firstElementChild.tabIndex = 0;
+    }
+    if (!welcomeEl.isConnected) {
+      document.body.append(welcomeEl);
+      welcomeEl.focus({ preventScroll: true });
+    }
   }
 
   // ---------------------------------------------------------------------------

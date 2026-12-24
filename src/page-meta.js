@@ -19,9 +19,14 @@
 (() => {
   'use strict';
 
+  // Firefox runs this again in open tabs when the extension updates.
+  if (window.__scMeta) return;
+  Object.defineProperty(window, '__scMeta', { value: true });
+
   const EVENT = 'sc-classic:meta';
   const POLL_MS = 500;
-  const PAGE = /-s(\d+)(?:t\d+)?(?:\/r(\d+))?\/?$/;
+  // (multitrack: -s27t0_1; content.js pageFromUrl has the same pattern)
+  const PAGE = /-s(\d+)(?:t\d+(?:_\d+)*)?(?:\/r(\d+)(?:t\d+(?:_\d+)*)?)?(?:\/editor)?\/?$/;
   const oldViews = new Set();   // revision ids opened by a /r<id> address
   let store = null;
   let sent = '';
