@@ -211,7 +211,9 @@
     const multi = state.multiPart && state.multiPart.view;
     const current = state.part.current;
     if (!current) return null;
-    const shown = multi && Array.isArray(multi.parts) && multi.parts.find((p) => p && p.partId === current.partId);
+    // (staves since Dec 2026, parts before)
+    const parts = multi && (Array.isArray(multi.staves) ? multi.staves.map((s) => s && s.part) : multi.parts);
+    const shown = Array.isArray(parts) && parts.find((p) => p && p.partId === current.partId);
     const part = shown || current;
     const groups = (multi && multi.lineGroups) || [];
     const old = view && view.model;

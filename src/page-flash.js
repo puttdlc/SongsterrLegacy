@@ -18,9 +18,10 @@
  *   part.current.timeline         Map: timestamp -> that onset's layout, whose
  *                                 beats[] (every voice) carry voice, measure,
  *                                 startTick, durationInTicks, notes, layout
- *   multiPart.view.parts          in the multitrack view, every shown track
+ *   multiPart.view.staves[].part  in the multitrack view, every shown track
  *                                 (same shape as part.current, each with its
  *                                 own timestamps and layout); all flash
+ *                                 (older builds: multiPart.view.parts)
  * Fret numbers have no element of their own: each measure's are one merged
  * path (path[data-notes-measure = measure index + 1], other voices' in a
  * second one with "o" appended, in the line's own
@@ -35,7 +36,8 @@
  *   clock        playerRuntime.getPlayer('tab')         -> player.instance
  *                                                       -> none
  *   clock rate   measured from the clock                -> speed setting -> 1
- *   tracks       multiPart.view.parts (multitrack)      -> part.current -> none
+ *   tracks       multiPart.view.staves[].part (multitrack)
+ *                -> multiPart.view.parts -> part.current -> none
  *   beat map     part.timeline (+ timestamps)           -> rebuilt from
  *                part.measures in part.progression order (only if it gives
  *                exactly one beat start per timestamp)  -> none
@@ -154,14 +156,23 @@
     return data.ok ? data : null;
   }
 
+  // The tracks a view shows, once each: Songsterr moved them from view.parts
+  // to view.staves[].part (Dec 2026), where a track could have two staves.
+  function viewParts(view) {
+    const staves = view && view.staves;
+    const parts = Array.isArray(staves) && staves.length ? staves.map((s) => s && s.part) : view && view.parts;
+    const byId = new Map();
+    for (const p of Array.isArray(parts) ? parts : []) if (p && !byId.has(p.partId)) byId.set(p.partId, p);
+    return [...byId.values()];
+  }
+
   // Tracks, source: every track of the multitrack view; fallback: the
   // current track (also when none of the multitrack ones is usable).
   function shownTracks(state) {
     let tracks = [];
     try {
       const multi = state.multiPart;
-      const parts = multi && multi.enabled && multi.view && multi.view.parts;
-      if (Array.isArray(parts)) tracks = parts.map((p) => p && trackData(p)).filter(Boolean);
+      if (multi && multi.enabled) tracks = viewParts(multi.view).map(trackData).filter(Boolean);
     } catch (_) { tracks = []; }
     if (!tracks.length) {
       try {
