@@ -3,7 +3,7 @@
  * ======================================================================
  * While a tab plays (Synth or Orig.), each tab number lights up in the
  * accent colour when its beat is reached and fades back over the note's
- * length, the notes tied to it included (those don't light up themselves).
+ * length. Notes tied to it light up and fade with it, as one long note.
  * On only while <html> has sc-enabled and sc-note-flash (the popup's "Note flash").
  *
  * Reads, from Songsterr's store (found in its Preact tree, it isn't global):
@@ -219,20 +219,22 @@
     return ts.length;
   }
 
-  // The onset a note stops sounding on: its own end, or that of the last
-  // note tied on to it. A continuation has `tie` and sits on the same string
-  // and fret, in the same voice's next beat (in play order).
-  function tiedEnd(data, index, beat, note) {
+  // The beats a note sounds through (its own, then those tied on to it) and
+  // the onset it stops on. A continuation has `tie` and sits on the same
+  // string and fret, in the same voice's next beat (in play order).
+  function tiedRun(data, index, beat, note) {
     const ts = data.timestamps;
+    const beats = new Set([beat]);   // (a set: a repeated bar comes by twice)
     let end = endIndex(data, index, beat);
     while (end < ts.length) {
       const entry = data.entryAt(ts[end]);
       const next = ((entry && entry.beats) || []).find((b) => b && (b.voice || 0) === (beat.voice || 0));
       if (!next || next.rest || !(next.notes || []).some((n) => n && n.tie && !n.rest
         && n.string === note.string && n.fret === note.fret)) break;
+      beats.add(next);
       end = endIndex(data, end, next);
     }
-    return end;
+    return { beats, end };
   }
 
   // Song time of an onset; past the last one, when that one ends.
@@ -250,16 +252,21 @@
       try {
         if (!beat || beat.rest) continue;
         // Notes of a chord that end together fade together.
-        const byEnd = new Map();
+        const byEnd = new Map();   // end -> Map(beat -> the notes' strings there)
         for (const n of beat.notes || []) {
           if (!n || n.rest || n.tie || !Number.isFinite(n.string)) continue;
-          const end = tiedEnd(data, index, beat, n);
-          if (!byEnd.has(end)) byEnd.set(end, []);
-          byEnd.get(end).push(n);
+          const { beats, end } = tiedRun(data, index, beat, n);
+          if (!byEnd.has(end)) byEnd.set(end, new Map());
+          const lit = byEnd.get(end);
+          for (const b of beats) {
+            if (!lit.has(b)) lit.set(b, []);
+            lit.get(b).push(b === beat ? n : b.notes.find((t) => t && t.tie && t.string === n.string));
+          }
         }
-        for (const [end, notes] of byEnd) {
+        for (const [end, lit] of byEnd) {
           const songMs = timeAt(data, end) - ts[index];
-          flashNotes(data, beat, notes, Math.max(60, Math.min(MAX_FADE_MS, songMs / speed)), single);
+          const ms = Math.max(60, Math.min(MAX_FADE_MS, songMs / speed));
+          for (const [b, notes] of lit) flashNotes(data, b, notes, ms, single);
         }
       } catch (_) {
         data.errors++;   // skip this beat only
@@ -290,10 +297,10 @@
       const clip = document.createElementNS(SVG, 'clipPath');
       clip.id = `sc-flash-clip-${++clipSeq}`;
       for (const n of notes) {
-        // Digits are ~7px each; a ghost note's brackets reach ~9px (one
+        // Digits are ~7px each; a ghost or tied note's brackets reach ~9px (one
         // digit) or ~12px (two) out from the centre.
         const digits = String(Math.abs(Number(n.fret) || 0)).length;
-        const w = n.ghost ? (digits > 1 ? 26 : 20) : 4 + digits * 8;
+        const w = n.ghost || n.tie ? (digits > 1 ? 26 : 20) : 4 + digits * 8;
         const r = document.createElementNS(SVG, 'rect');
         r.setAttribute('x', String(x - w / 2));
         r.setAttribute('y', String(n.string * gap - gap / 2));
