@@ -384,6 +384,10 @@
     if (videoToggle.parentNode !== host) host.append(videoToggle);
     const panel = settings.enabled && settings.layout !== 'fusion' ? findVideoPanel() : null;
     syncVideoMarks(panel);
+    // "Report a problem" opens over the panel, from inside it: no tab then
+    // (it sat on the window's title). Never while collapsed: the tab is the
+    // only way to get the panel back.
+    videoToggle.toggleAttribute('data-sc-covered', !settings.videoCollapsed && !!panel && !!panel.querySelector('[role="dialog"]'));
     // Classic puts the tab on the panel's top edge, so CSS needs its height.
     // Measure the panel itself: the wrapper around it has extra room for the
     // shadow. Not affected while slid away (translate doesn't change layout).

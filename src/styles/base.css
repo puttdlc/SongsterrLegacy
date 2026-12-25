@@ -671,6 +671,9 @@ html.sc-enabled:is(.sc-layout-classic, .sc-layout-minimal).sc-video-open #sc-vid
   cursor: pointer;
   transition: right 0.2s ease-out;
 }
+html.sc-enabled.sc-video-open #sc-video-toggle[data-sc-covered] {
+  display: none;                     /* a report window is over the panel (content.js) */
+}
 html.sc-enabled #sc-video-toggle:hover {
   background: var(--sc-btn-bg-hover);
 }

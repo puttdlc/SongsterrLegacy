@@ -84,6 +84,7 @@ html.sc-enabled main[id^="panel-"] input[placeholder]:is([type="text"], :not([ty
    wide gap, and its icon's viewBox (0 -2 16 16) draws the glyph 1px low,
    hence the nudge up. Measured on the rendered pixels, not the boxes. */
 html.sc-enabled main[id^="panel-"] #icon-reset {
+  --search-header-on-color: var(--sc-icon);   /* phones: white, for Songsterr's colored header */
   top: 0;
   right: 3px;
   bottom: auto;
@@ -99,14 +100,16 @@ html.sc-enabled main[id^="panel-"] #icon-reset svg {
 }
 /* The loading ring that covers the X while searching: its box is 38px tall,
    made for the same 44px field, and hung out of ours. Same place as the X,
-   inside the field's border. */
+   inside the 2px ring of the focused field. */
 html.sc-enabled main[id^="panel-"] input ~ span[class*="_loading"] {
-  top: 1px;
+  top: 3px;
   right: 3px;
   width: 26px;
-  height: calc(var(--sc-panel-field-h) - 2px);
+  height: calc(var(--sc-panel-field-h) - 6px);
+  background: var(--sc-surface-sunken);   /* see-through on phones, where Songsterr sets the two side by side */
 }
 html.sc-enabled main[id^="panel-"] input ~ span[class*="_loading"] > svg {
+  --spinner-search: var(--sc-text-muted);   /* white on phones, for Songsterr's colored header */
   width: 14px;
   height: 14px;
 }
@@ -550,8 +553,9 @@ html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:disa
 
 /* Download window: the picture over "Choose file format" (sound bars, a note
    on a tile) is an image with Songsterr's green baked in. It stays in place,
-   invisible, to keep its space; the same picture is drawn over it: the tile
-   (::before), then bars and note as a mask filled with the accent (::after). */
+   invisible, to keep its space; ours is drawn over it: a bevelled tile like
+   the buttons below (::before), then flat square level bars and a solid note
+   as a mask filled with the accent (::after). */
 html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"] {
   position: relative;
 }
@@ -561,13 +565,15 @@ html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"] img {
 html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::before {
   content: "";
   position: absolute;
-  top: 6px;
-  left: calc(50% - 22px);
-  width: 45px;
-  height: 60px;
-  border-radius: 5px;
-  background: var(--sc-surface-sunken);
-  box-shadow: 0 3px 8px var(--sc-shade);
+  top: 12px;
+  left: calc(50% - 24px);
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
 }
 html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::after {
   content: "";
@@ -577,8 +583,8 @@ html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::after 
   width: 146px;
   height: 80px;
   background: var(--sc-accent);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cfilter id='g' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.6'/%3E%3C/filter%3E%3Cpath id='p' d='M8 29.5V40.5M138 29.5V40.5M14.2 26V44.5M131.8 26V44.5M20.4 23.5V47M125.6 23.5V47M26.6 26V44.5M119.4 26V44.5M32.8 29.5V40.5M113.2 29.5V40.5M39 20.5V49.5M107 20.5V49.5M45.2 29.5V40.5M100.8 29.5V40.5M65.9 38.2C62.8 38.2 60.6 40.4 60.6 42.6C60.6 44.5 62.3 45.6 64.4 45.6C67.3 45.6 69.7 43.6 69.7 41.2V25.4L83.8 22.4V39.3C83.8 41.7 81.4 43.6 78.8 43.6C76.6 43.6 75 42.5 75 40.6C75 38.2 77.2 36.4 80.1 36.4M74.4 29.4L83.8 27.5'/%3E%3Cuse href='%23p' y='1.5' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cfilter id='g' x='-10%25' y='-30%25' width='120%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='1.6'/%3E%3C/filter%3E%3Cpath id='p' d='M8 29.5V40.5M138 29.5V40.5M14.2 26V44.5M131.8 26V44.5M20.4 23.5V47M125.6 23.5V47M26.6 26V44.5M119.4 26V44.5M32.8 29.5V40.5M113.2 29.5V40.5M39 20.5V49.5M107 20.5V49.5M45.2 29.5V40.5M100.8 29.5V40.5M65.9 38.2C62.8 38.2 60.6 40.4 60.6 42.6C60.6 44.5 62.3 45.6 64.4 45.6C67.3 45.6 69.7 43.6 69.7 41.2V25.4L83.8 22.4V39.3C83.8 41.7 81.4 43.6 78.8 43.6C76.6 43.6 75 42.5 75 40.6C75 38.2 77.2 36.4 80.1 36.4M74.4 29.4L83.8 27.5'/%3E%3Cuse href='%23p' y='1.5' filter='url(%23g)' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80'%3E%3Cpath d='M1 32h3v8h-3zM142 32h3v8h-3zM7 28h3v16h-3zM136 28h3v16h-3zM13 23h3v26h-3zM130 23h3v26h-3zM19 29h3v14h-3zM124 29h3v14h-3zM25 20h3v32h-3zM118 20h3v32h-3zM31 26h3v20h-3zM112 26h3v20h-3zM37 31h3v10h-3zM106 31h3v10h-3z'/%3E%3Cg transform='translate(2 1)'%3E%3Cpath d='M65.5 25l18.5-4v20h-2.5V27.5l-13.5 3V45h-2.5z'/%3E%3Cellipse cx='63.5' cy='45' rx='4.5' ry='3.5'/%3E%3Cellipse cx='79.5' cy='41' rx='4.5' ry='3.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80'%3E%3Cpath d='M1 32h3v8h-3zM142 32h3v8h-3zM7 28h3v16h-3zM136 28h3v16h-3zM13 23h3v26h-3zM130 23h3v26h-3zM19 29h3v14h-3zM124 29h3v14h-3zM25 20h3v32h-3zM118 20h3v32h-3zM31 26h3v20h-3zM112 26h3v20h-3zM37 31h3v10h-3zM106 31h3v10h-3z'/%3E%3Cg transform='translate(2 1)'%3E%3Cpath d='M65.5 25l18.5-4v20h-2.5V27.5l-13.5 3V45h-2.5z'/%3E%3Cellipse cx='63.5' cy='45' rx='4.5' ry='3.5'/%3E%3Cellipse cx='79.5' cy='41' rx='4.5' ry='3.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 /* Any other button of Songsterr's: on hover it takes --button-hover (our plain
@@ -901,6 +907,15 @@ html.sc-enabled #help-menu [class*="_hotKeyInSearch"] {
   bottom: 22px;
   right: 24px;
   opacity: 1;
+}
+/* Loading ring: over the clear button's place, centred on the field (it was
+   set off for Songsterr's 20px padding, and sat high in ours). */
+html.sc-enabled #help-menu [class*="_asyncLoadingContainer"] {
+  top: 12px;
+  right: 31px;      /* 14px padding + the clear button's 17px */
+  bottom: 12px;
+  display: flex;
+  align-items: center;
 }
 html.sc-enabled #help-menu [class*="_hotkeytextbtn"] {
   border: 1px solid var(--sc-border);
@@ -2102,6 +2117,88 @@ html.sc-enabled [role="listbox"] {
 }
 html.sc-enabled [role="listbox"] [role="option"] {
   border-radius: 0;
+}
+
+/* ---------------------------------------------------------------------------
+ * menus.account: the Account page (#panel-account). Songsterr's 8px-radius
+ * grey cards become framed groups like the other windows; the Teacher plan
+ * offer (dashed frame) and a studio's own page (tabs, seats, invites) sit in
+ * the same frame. Icon tiles keep their colors, with the tags' edge and top
+ * light; the Settings window shares them.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled main#panel-account {
+  --account-card-surface: var(--sc-surface-raised);
+  --account-description: var(--sc-text-muted);
+  --account-link: var(--button-link-color);
+  --account-link-hover: var(--button-link-hover-color);
+  --plus-secondary-background: var(--sc-surface-sunken);
+  --plus-table-item-background: var(--sc-row-hover);
+}
+html.sc-enabled main#panel-account h1 + [class*="_content"] > * {
+  box-sizing: border-box;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--account-card-surface);
+  box-shadow: inset 0 1px 0 var(--sc-highlight), 0 1px 2px var(--sc-shade);
+}
+/* (the offer may carry the dashed frame itself, inside such a card) */
+html.sc-enabled main#panel-account [class*="_card"] > section[data-section="teacher-plan-offer"] {
+  border: 0;
+  background: none;
+}
+html.sc-enabled main#panel-account h3 {
+  font-family: var(--sc-font);
+  font-weight: 600;
+}
+html.sc-enabled main#panel-account :is([class*="_description"], [class*="_label"], [class*="_value"], [class*="_miniCardNumber"], [class*="_price"], [class*="_note"], [class*="_included"] li) {
+  font-weight: 400;
+}
+html.sc-enabled main#panel-account [class*="_value"] {
+  color: var(--sc-text);
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_badge"]:is([class*="_badgeSlate"], [class*="_badgePurple"], [class*="_badgeBlue"], [class*="_badgeOrange"], [class*="_badgeGreen"], [class*="_badgeIndigo"], [class*="_badgeBrown"], [class*="_badgeGray"], [class*="_badgeCoral"], [class*="_badgePink"]) {
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: var(--sc-radius);
+  background-image: linear-gradient(rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.12));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px var(--sc-shade);
+}
+/* Transcribe, Sign out: flat grey on grey. */
+html.sc-enabled main#panel-account [class*="_button"]:not([class*="_buttonLink"], [class*="_buttonSubmit"], [class*="_buttonDelete"], [class*="_navLink"], [class*="_menu"]):is(button, a) {
+  border: 1px solid var(--sc-border);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled main#panel-account [class*="_button"]:not([class*="_buttonLink"], [class*="_buttonSubmit"], [class*="_buttonDelete"], [class*="_navLink"], [class*="_menu"]):is(button, a):not(:disabled):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled main#panel-account [class*="_button"]:not([class*="_buttonLink"], [class*="_buttonSubmit"], [class*="_buttonDelete"], [class*="_navLink"], [class*="_menu"]):is(button, a):not(:disabled):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+html.sc-enabled main#panel-account button:disabled {
+  opacity: 0.5;
+}
+html.sc-enabled main#panel-account a:is([class*="_link"], [class*="_buttonLink"]):hover {
+  text-decoration: underline;
+}
+/* Color theme Off: links have the text's color, so they need the line. */
+html.sc-enabled.sc-accent-off main#panel-account :is(a[class*="_link"], [class*="_buttonLink"], [class*="_notice"] a, [class*="_hint"] a) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+/* The offer's form: the name field is sunken like every other, and the
+   billing note reads as a note, not as a second field. */
+html.sc-enabled main#panel-account [class*="_field"] > input {
+  background-color: var(--sc-surface-sunken);
+}
+html.sc-enabled main#panel-account [class*="_notice"] {
+  border: 1px solid var(--sc-divider);
+  border-left: 3px solid var(--sc-accent);
+  border-radius: 2px;
+}
+html.sc-enabled main#panel-account [class*="_notice"] a {
+  color: var(--button-link-color);
 }
 
 /* ---------------------------------------------------------------------------
