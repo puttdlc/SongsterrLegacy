@@ -457,7 +457,7 @@ html.sc-layout-minimal #sc-immerse-stage {
 @media screen {
   html.sc-enabled.sc-immerse-button #sc-immerse-toggle {
     position: fixed;
-    top: calc(var(--sc-top-inset, 0px) + 10px);
+    top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top, 10px));
     left: calc(var(--sc-left-inset, 0px) + 12px);
     z-index: var(--zIndexControls, 73);   /* under the popups layer (75) */
     box-sizing: border-box;
@@ -519,7 +519,7 @@ html.sc-enabled #sc-immerse-toggle svg {
 @media screen {
   html.sc-enabled.sc-immerse-button #sc-immerse-hint {
     position: fixed;
-    top: calc(var(--sc-top-inset, 0px) + 10px);
+    top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top, 10px));
     left: calc(var(--sc-left-inset, 0px) + 58px);
     z-index: var(--zIndexControls, 73);
     box-sizing: border-box;
@@ -561,6 +561,27 @@ html.sc-enabled #sc-immerse-toggle svg {
     top: -5px;
     left: 13px;
     transform: rotate(135deg);
+  }
+}
+/* Fusion quick menu: Songsterr's logo hangs at the top left (50 to 93px) and
+   slides up over that corner as the page scrolls, so the button goes below
+   it. The Legacy strip stays up there and takes its first place back, and the
+   hint fits to the right again. Not where Songsterr hides the logo. */
+@media screen and (width >= 880px) and ((height >= 480px) or (width >= 990px) or (orientation: portrait)) {
+  html.sc-enabled.sc-menu-fusion {
+    --sc-immerse-top: 103px;
+  }
+  html.sc-enabled.sc-menu-fusion.sc-layout-minimal.sc-immerse-button [data-controls-top-panel] {
+    left: calc(var(--sc-left-inset, 0px) + 12px);
+  }
+  html.sc-enabled.sc-menu-fusion.sc-immerse-button.sc-layout-minimal #sc-immerse-hint {
+    top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top));
+    left: calc(var(--sc-left-inset, 0px) + 58px);
+  }
+  html.sc-enabled.sc-menu-fusion.sc-immerse-button.sc-layout-minimal #sc-immerse-hint::before {
+    top: 13px;
+    left: -5px;
+    transform: rotate(45deg);
   }
 }
 
