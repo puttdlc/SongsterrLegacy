@@ -1207,6 +1207,116 @@ html.sc-enabled [class*="_notification"] > span[class*="_item"] {
 }
 
 /* ---------------------------------------------------------------------------
+ * menus.videoReport: "Report a problem" (and "suggest a video"), opened over
+ * the video panel from inside it. Songsterr pins it to the window's bottom
+ * right; classic.css and minimal.css move it to where they put the panel.
+ * The title stays put, the rest scrolls if the window is too short.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] {
+  max-height: calc(100vh - var(--sc-top-inset, 0px));
+  border: 1px solid var(--sc-border);
+  border-radius: 0;
+  background: var(--sc-bg);
+  box-shadow: var(--sc-elev);
+  color: var(--sc-text);
+  font-family: var(--sc-font);
+  text-wrap: pretty;
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] > [class*="_popupHeader"] {
+  flex: none;
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] > :not([class*="_popupHeader"]) {
+  min-height: 0;
+  overflow: hidden auto;
+}
+/* Songsterr's 55px header brought the space above the text; ours is a strip. */
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_form"]:not([class*="_formContainer"], [class*="_formNote"]), [class*="_sent"]:not(svg, p)) {
+  padding: 14px 16px;
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_info"] {
+  padding: 14px 16px 0;
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_actions"]:not(button) {
+  padding: 12px 16px 14px;
+}
+/* One size of text, the question bold (Songsterr's hint was the larger). */
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_form"] > [class*="_label"], [class*="_title"]:not([role="alert"])) {
+  margin: 0 0 4px;
+  font: 600 14px / 1.35 var(--sc-font);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_hint"], [class*="_info"] > [class*="_text"], [class*="_sentNote"]) {
+  margin: 0 0 12px;
+  color: var(--sc-text-muted);
+  font: 400 13px / 1.4 var(--sc-font);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_formNote"] {
+  margin: 0;
+  color: var(--sc-text-muted);
+  font: 400 11px / 1.4 var(--sc-font);
+  text-wrap: balance;
+}
+/* The field: the sunken look on the wrapper, as in the History comment box. */
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_field"]:has(> [class*="_wrapper"]) {
+  margin: 0 0 12px;
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"]:has(> textarea) {
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-surface-sunken);
+  box-shadow: inset 0 1px 2px var(--sc-shade);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"]:has(> textarea:focus) {
+  border-color: var(--sc-focus);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"] > textarea {
+  padding: 0 10px 6px;
+  color: var(--sc-text);
+  font: 400 14px / 20px var(--sc-font);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"] > textarea + [class*="_label"] {
+  margin: 6px 10px 2px;
+  color: var(--sc-text-muted);
+  font: 400 12px / 1.3 var(--sc-font);
+}
+/* Report, Continue, Suggest: the window's one action, the accent button. */
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"] {
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 0;
+  margin: 0 0 10px;
+  padding: 0 14px;
+  border: 1px solid var(--sc-accent-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-accent-shine);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-on-accent);
+  font: 600 13px / 1 var(--sc-font);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_sent"], [class*="_actions"], [class*="_privateNotice"]) > button[class*="_button"] {
+  margin-bottom: 0;
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"]:not(:disabled):hover {
+  background: var(--sc-accent-shine-hover);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"]:not(:disabled):active {
+  box-shadow: var(--sc-accent-pressed-shade);
+}
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"]:disabled {
+  border-color: var(--sc-border);
+  background: var(--sc-btn-bg);
+  box-shadow: none;
+  color: var(--sc-text-muted);
+  opacity: 0.6;
+}
+/* The notes over a blurred form: Plus only, private tab. */
+html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_plusLink"], [class*="_privateNotice"]) {
+  border-radius: var(--sc-radius);
+  background: var(--sc-surface-raised);
+  box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
+}
+
+/* ---------------------------------------------------------------------------
  * menus.videoPane: the original-audio box above the player bar. Since the
  * Nov 2026 Songsterr update it is a row on top ("Full mix" select, then the
  * upload / report / editor buttons, `_actions`) over a full-width video or
@@ -1924,6 +2034,216 @@ html.sc-enabled [class*="_card"]:has(> [class*="_close"]):not(#help-menu *) {
 }
 html.sc-enabled [class*="_card"] > button[class*="_close"] {
   border-radius: 2px;
+}
+
+/* menus.aiWindow: the window itself (#chatbot). It opened over the Classic
+   menu bar and the Legacy sidebar; it starts below / beside them now, and
+   beside the Immerse button. Songsterr reads `top` and `max-height` back when
+   the window is resized and moves it with a transform, so both keep working.
+   Its colors come from variables where it has them: newer builds rename and
+   move parts (the send button is inside the field now). */
+html.sc-enabled #chatbot {
+  --ai-send-icon: var(--sc-on-accent);
+  --ai-icon-disabled: var(--sc-text-disabled);
+  --ai-icon-hover: var(--sc-on-accent);
+  --ai-loading-message: var(--sc-text-muted);
+  --ai-thumbs-button: transparent;
+  --ai-thumbs-button-hover: var(--sc-row-hover);
+  --ai-thumbs-dislike-button-hover: var(--sc-row-hover);
+  --ai-thumbs-icon: var(--sc-icon);
+  --ai-thumbs-hover-icon: var(--sc-text);
+  --color-bg-secondary: var(--sc-surface-raised);
+  --color-text-secondary: var(--sc-text-muted);
+  --color-text-error: var(--error);
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-bg);
+  box-shadow: var(--sc-elev);
+  font-family: var(--sc-font);
+}
+html.sc-enabled #chatbot:not([class*="_chatBoxPhone"]) {
+  --sc-chat-top: calc(var(--sc-top-inset, 0px) + 15px);
+  --sc-chat-room: min(var(--chat-available-height, 100vh) - var(--sc-top-inset, 0px), 100vh - var(--sc-chat-top) - var(--sc-bottom-inset, 0px) - 20px);
+  top: var(--sc-chat-top);
+  left: calc(var(--sc-left-inset, 0px) + 15px);
+  max-width: calc(100vw - var(--sc-left-inset, 0px) - 48px);
+  min-height: min(300px, var(--sc-chat-room));
+  max-height: var(--sc-chat-room);
+}
+html.sc-enabled.sc-immerse-button #chatbot:not([class*="_chatBoxPhone"]) {
+  left: calc(var(--sc-left-inset, 0px) + 57px);
+  max-width: calc(100vw - var(--sc-left-inset, 0px) - 72px);
+}
+
+/* Title: the other windows' strip, with their plain x. */
+html.sc-enabled #chatbot [class*="_chatHeader"]:has(> [class*="_chatHeaderTitle"]) {
+  min-height: 36px;
+  padding: 0 5px;
+  border-bottom: 1px solid var(--sc-border);
+  border-radius: 0;
+  background: var(--sc-toolbar-bg);
+  box-shadow: inset 0 1px 0 var(--sc-highlight);
+}
+html.sc-enabled #chatbot [class*="_chatHeaderTitle"] {
+  font: 600 15px / 1 var(--sc-font);
+  text-transform: none;
+}
+html.sc-enabled #chatbot [class*="_chatHeaderIconBox"] {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--sc-icon);
+}
+html.sc-enabled #chatbot [class*="_chatHeaderIconBox"] > svg {
+  fill: currentColor;
+}
+html.sc-enabled #chatbot #ai-chat-close {
+  cursor: pointer;
+}
+html.sc-enabled #chatbot #ai-chat-close > svg {
+  display: none;
+}
+html.sc-enabled #chatbot #ai-chat-close::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html.sc-enabled #chatbot [class*="_chatHeaderIconBox"]:has(> svg):hover {
+  border-color: var(--sc-border);
+  background: var(--sc-btn-bg-hover);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled #chatbot [class*="_chatHeaderIconBox"]:has(> svg):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+
+/* Messages. Newer builds draw answers with no bubble, so no padding either:
+   the text ran into our frame. */
+html.sc-enabled #chatbot [class*="_chatWindowBox"] {
+  margin-top: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html.sc-enabled #chatbot [class*="_chatWindowOuter"] {
+  padding: 12px 4px 0 12px;
+}
+html.sc-enabled #chatbot [class*="_chatWindow"]:not([class*="_chatWindowBox"], [class*="_chatWindowOuter"]) {
+  padding-right: 8px;
+}
+html.sc-enabled #chatbot :is([class*="_userMessageBox"], [class*="_botMessageBox"], [class*="_moderatorMessageBox"]) {
+  box-sizing: border-box;
+  padding: 8px 12px;
+}
+html.sc-enabled #chatbot :is([class*="_botMessageBox"], [class*="_moderatorMessageBox"]) {
+  border-color: var(--sc-border);
+  background: var(--sc-surface-raised);
+}
+html.sc-enabled #chatbot [class*="_moderatorMessageBox"] {
+  background: var(--ai-message-surface-moderator);
+}
+html.sc-enabled #chatbot [class*="_message"]:not([class*="_messageBox"], [class*="_messageTextarea"]) {
+  font: 400 14px / 1.5 var(--sc-font);
+  letter-spacing: 0;
+}
+html.sc-enabled #chatbot [class*="_markdownContent"] :is(h1, h2, h3, h4, h5, h6, strong, th) {
+  font-weight: 600;
+}
+html.sc-enabled #chatbot [class*="_markdownContent"] :is(code, pre, th) {
+  background-color: var(--sc-surface-sunken);
+}
+html.sc-enabled #chatbot [class*="_markdownContent"] pre code {
+  background-color: transparent;
+}
+html.sc-enabled #chatbot [class*="_markdownContent"] :is(pre, blockquote, hr, th, td) {
+  border-color: var(--sc-border);
+}
+html.sc-enabled #chatbot :is([class*="_functionCallPlaceholder"], [class*="_steps"] > summary) {
+  padding: 5px 10px;
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+}
+
+/* Thumbs: a small bevelled pair; the pressed one takes the accent. */
+html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"]) {
+  box-sizing: border-box;
+  width: 32px;
+  height: 24px;
+  border: 1px solid var(--sc-border);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+}
+html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"]):not(:disabled, [aria-pressed="true"]):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"])[aria-pressed="true"] {
+  border-color: var(--sc-accent-border);
+  background: var(--sc-accent-bg);
+  box-shadow: var(--sc-accent-pressed-shade);
+}
+html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"])[aria-pressed="true"] svg {
+  fill: var(--sc-on-accent);
+}
+
+/* Footer: the field, and Send / Stop as the accent button. */
+html.sc-enabled #chatbot [class*="_chatFooter"]:not([class*="_chatFooterWrapper"]) {
+  gap: 8px;
+  padding: 12px;
+}
+html.sc-enabled #chatbot textarea {
+  color: var(--sc-text);
+  font: 400 14px / 20px var(--sc-font);
+}
+html.sc-enabled #chatbot [class*="_chatFooter"] button:not([class*="_attachButton"]) {
+  box-sizing: border-box;
+  flex: none;
+  min-width: 34px;
+  height: 34px;
+  border: 1px solid var(--sc-accent-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-accent-shine);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled #chatbot [class*="_chatFooter"] button:not([class*="_attachButton"], :disabled):hover {
+  background: var(--sc-accent-shine-hover);
+}
+html.sc-enabled #chatbot [class*="_chatFooter"] button:not([class*="_attachButton"], :disabled):active {
+  box-shadow: var(--sc-accent-pressed-shade);
+}
+html.sc-enabled #chatbot [class*="_chatFooter"] button:not([class*="_attachButton"]):disabled {
+  border-color: var(--sc-border);
+  background: var(--sc-btn-bg);
+  box-shadow: none;
+  color: var(--sc-text-disabled);
+}
+html.sc-enabled #chatbot [class*="_attachButton"] {
+  --ai-send-icon: var(--sc-icon);
+  --ai-icon-hover: var(--sc-text);
+}
+html.sc-enabled #chatbot button:focus-visible {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: 1px;
+}
+html.sc-enabled #chatbot :is([class*="_errorBox"], [class*="_fileAttachmentBar"]) {
+  padding: 8px 12px;
+  border-top: 1px solid var(--sc-border);
+  background: transparent;
+}
+html.sc-enabled #chatbot [class*="_fileAttachmentInfo"] {
+  border-color: var(--sc-border);
+  background: var(--sc-surface-raised);
 }
 
 /* ---------------------------------------------------------------------------

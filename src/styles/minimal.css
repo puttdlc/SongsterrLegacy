@@ -531,6 +531,15 @@ html.sc-enabled.sc-layout-minimal #controls > div[data-sc-video-wrap]:not(#contr
   transition: translate 0.2s ease-out, visibility 0s;
 }
 
+/* Windows it opens over itself ("Report a problem", menus.videoReport) are
+   pinned to the window's corner: put them where the panel is. */
+html.sc-enabled.sc-layout-minimal #controls > div[data-sc-video-wrap]:not(#controls-panel-handle) > [class*="_panel"] > [role="dialog"] {
+  right: var(--sc-rail-w);
+  bottom: var(--sc-bottom-inset, 0px);
+  width: var(--sc-video-w);
+  max-height: calc(100vh - var(--sc-bottom-inset, 0px) - var(--sc-top-inset, 0px));
+}
+
 html.sc-enabled.sc-layout-minimal {
   --sc-video-w: min(var(--controls-panel-width, 360px), 100vw - var(--sc-rail-w) - 16px);
 }

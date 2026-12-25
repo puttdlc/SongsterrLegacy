@@ -679,6 +679,15 @@ html.sc-enabled.sc-layout-classic #controls > div[data-sc-video-wrap]:not(#contr
   transition: translate 0.2s ease-out, visibility 0s;
 }
 
+/* Windows it opens over itself ("Report a problem", menus.videoReport) are
+   pinned to the window's corner: put them where the panel is. */
+html.sc-enabled.sc-layout-classic #controls > div[data-sc-video-wrap]:not(#controls-panel-handle) > [class*="_panel"] > [role="dialog"] {
+  right: 0;
+  bottom: var(--sc-classic-h);
+  width: var(--sc-video-w);
+  max-height: calc(100vh - var(--sc-classic-h) - var(--sc-top-inset, 0px));
+}
+
 /* classic.videoCollapse: the tab (content.js, #sc-video-toggle) sits on the
    panel's top edge, centred (content.js publishes the panel's height as
    --sc-video-h); collapsed, the panel slides down behind the player bar and
