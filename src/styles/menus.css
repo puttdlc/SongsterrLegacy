@@ -2142,8 +2142,9 @@ html.sc-enabled main#panel-account h1 + [class*="_content"] > * {
   box-shadow: inset 0 1px 0 var(--sc-highlight), 0 1px 2px var(--sc-shade);
 }
 /* The offer's own dashed, round frame is on a layer inside its card (live
-   site only, not in the saved styles): off, on whichever layer or pseudo it
-   is. The card's frame is the one above. */
+   site only, not in the saved styles), so its corners didn't match the
+   card's: off there, on whichever layer or pseudo it is, and drawn as the
+   card's own frame instead. */
 html.sc-enabled main#panel-account h1 + [class*="_content"] > * > *,
 html.sc-enabled main#panel-account h1 + [class*="_content"] > * :is(section[data-section="teacher-plan-offer"], :has(> section[data-section="teacher-plan-offer"])) {
   border: 0;
@@ -2152,7 +2153,9 @@ html.sc-enabled main#panel-account h1 + [class*="_content"] > * :is(section[data
   background: none;
 }
 html.sc-enabled main#panel-account h1 + [class*="_content"] > :has([class*="_checkout"]) {
+  border: 2px dashed var(--sc-border);
   outline: 0;
+  box-shadow: none;
 }
 html.sc-enabled main#panel-account h1 + [class*="_content"] > :has([class*="_checkout"])::before,
 html.sc-enabled main#panel-account h1 + [class*="_content"] > :has([class*="_checkout"])::after,
