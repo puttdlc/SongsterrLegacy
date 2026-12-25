@@ -411,8 +411,13 @@
     const btn = document.createElement('button');
     btn.id = 'sc-immerse-toggle';
     btn.type = 'button';
-    // A viewfinder closing in on a note on its strings.
-    btn.append(chevron('M1 6V1H6M14 1H19V6M19 14V19H14M6 19H1V14M4 10H6.5M13.5 10H16M10 6.5A3.5 3.5 0 1 0 10 13.5A3.5 3.5 0 1 0 10 6.5', 20, 20));
+    // A viewfinder closing in on a fret number on its strings (thinner).
+    const icon = chevron('M1 5.5V1H5.5M14.5 1H19V5.5M19 14.5V19H14.5M5.5 19H1V14.5M8 6H12V14H8M8.8 10H12', 20, 20);
+    const strings = icon.firstElementChild.cloneNode();
+    strings.setAttribute('d', 'M4 6H6.4M13.6 6H16M4 10H6.4M13.6 10H16M4 14H6.4M13.6 14H16');
+    strings.setAttribute('stroke-width', '1.3');
+    icon.append(strings);
+    btn.append(icon);
     btn.addEventListener('click', (event) => {
       save({ immerseView: !settings.immerseView, ...(settings.immerseHint && { immerseHint: false }) });
       // (don't wait for page-immerse.js's next idle check)
