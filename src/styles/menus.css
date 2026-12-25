@@ -379,11 +379,12 @@ html.sc-enabled input[type="range"]:disabled {
 html.sc-enabled input[type="range"]::-webkit-slider-runnable-track {
   box-sizing: border-box;
   height: 8px;
-  border: 1px solid var(--sc-border);
+  border: solid var(--sc-border);
+  border-width: 1px 0; /* Chrome keeps the thumb inside the border: side borders stuck out at 0% and 100% */
   border-radius: 1px;
   background-color: var(--sc-bg); /* the groove is see-through: same look on a selected row */
   background-clip: padding-box;
-  box-shadow: inset 0 1px 2px var(--sc-shade);
+  box-shadow: inset 1px 0 var(--sc-border), inset -1px 0 var(--sc-border), inset 0 1px 2px var(--sc-shade);
 }
 html.sc-enabled input[type="range"]::-moz-range-track {
   box-sizing: border-box;
@@ -1346,10 +1347,6 @@ html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [ro
 }
 html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderBubble"] {
   bottom: calc(100% + 7px);
-  padding: 1px 6px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 18px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -2018,4 +2015,167 @@ html.sc-enabled :is([class*="_modeButton"][class*="_modeActive"], [class*="_stri
 }
 html.sc-enabled :is([class*="_headStringPlaying"], [class*="_headPostPlaying"]) {
   --controls-button-active: var(--sc-accent);
+}
+
+/* ---------------------------------------------------------------------------
+ * tags.look: every small text tag wears the look of the date tag over the
+ * History button (base.css controls.revisionDate): 16px, square, a darker
+ * edge, a light line on top, 11px semibold. Fills that carry a meaning
+ * (amber, orange, red, grey, the compare view's colors) stay; the edge is
+ * see-through black, so it is a darker shade of whichever fill it is on.
+ *
+ * Text is centered on its capitals: line boxes leave uneven room above and
+ * below the letters, differently in each font. A flex box can't trim its
+ * bare text, hence the blocks.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled :is(
+  main[id^="panel-"] :is([class*="_notPublished"], span[class$="_mark"], [class*="_markMain"]),
+  [class*="_editedBadge"],
+  [class*="_capoAutoBadge"],
+  [class*="_statusBadge"],
+  [class*="_status"][data-kind],
+  [class*="_label"]:is([class*="_approved"], [class*="_onReview"], [class*="_onModeration"], [class*="_blocked"], [class*="_deleted"], [class*="_draft"]),
+  span[class*="_versionDate"]:not([class*="_versionDateContainer"]),
+  [class*="_speedSliderBubble"]
+),
+html.sc-enabled #tablist :is([class$="_badge"], [class*="_badge "]),
+html.sc-enabled #controls [id^="control-"] :is([class$="_badge"], [class*="_badge "]):not([class*="_date"]) {
+  box-sizing: border-box;
+  height: 16px;
+  padding: 0 5px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px var(--sc-shade);
+  font: 600 11px / 14px var(--sc-font);
+  letter-spacing: 0.02em;
+  text-align: center;
+  align-content: center;
+  text-box: trim-both cap alphabetic;
+}
+html.sc-enabled main[id^="panel-"] [class*="_notPublished"],
+html.sc-enabled [class*="_statusBadge"],
+html.sc-enabled #tablist :is([class$="_badge"], [class*="_badge "]) {
+  display: block;
+}
+html.sc-enabled main[id^="panel-"] span[class$="_mark"],
+html.sc-enabled [class*="_label"]:is([class*="_approved"], [class*="_onReview"], [class*="_onModeration"], [class*="_blocked"], [class*="_deleted"], [class*="_draft"]) {
+  display: inline-block;
+}
+@media screen {   /* Songsterr hides it in print */
+  html.sc-enabled [class*="_capoAutoBadge"] {
+    display: inline-block;
+  }
+}
+/* One character: square */
+html.sc-enabled main[id^="panel-"] span[class$="_mark"] {
+  width: 16px;
+  padding: 0;
+}
+html.sc-enabled #tablist :is([class$="_badge"], [class*="_badge "]) {
+  min-width: 16px;
+  padding: 0 3px;
+}
+html.sc-enabled #controls [id^="control-"] :is([class$="_badge"], [class*="_badge "]):not([class*="_date"]) {
+  min-width: 16px;
+  padding: 0 3px;
+}
+/* Compare view: a status can wrap */
+html.sc-enabled [class*="_statusBadge"] {
+  height: auto;
+  min-height: 16px;
+}
+html.sc-enabled [class*="_statusBadge"] > p {
+  margin: 0;
+  font: inherit;
+}
+/* The current version of a song was in the compare view's "added" color */
+html.sc-enabled main[id^="panel-"] [class*="_markMain"] {
+  background: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+}
+/* Audio status (moderators): was an outline in the state's color */
+html.sc-enabled [class*="_status"][data-kind] {
+  background: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled [class*="_status"]:is([data-kind="failed"], [data-kind="error"]) {
+  background: var(--error);
+  color: #fff;
+}
+html.sc-enabled [class*="_status"]:is([data-kind="loading"], [data-kind="missing"]) {
+  background: var(--sc-btn-bg);
+  color: var(--sc-text);
+}
+/* Text on the accent and red ones: the same in every tag */
+html.sc-enabled :is([class*="_editedBadgeSaving"], [class*="_editedBadgeSaved"]) {
+  background: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled :is([class*="_editedBadgeError"], [class*="_label"][class*="_deleted"]) {
+  color: #fff;
+}
+/* "Tracks" under the track count: same tag, in the button's own size */
+html.sc-enabled #controls #control-mixer [class*="_instrumentsCounterLabel"] {
+  box-sizing: border-box;
+  height: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  font-weight: 600;
+  align-content: center;
+  text-box: trim-both cap alphabetic;
+}
+html.sc-enabled:is(.sc-layout-fusion, .sc-layout-minimal) #controls #control-mixer [class*="_instrumentsCounterLabel"] {
+  height: 13px;
+  padding: 0 2px;
+}
+/* Over the song title ("Not published", "Private", "Editor draft" ...): a bit
+   larger; Songsterr trims their text itself, and makes them taller on phones. */
+html.sc-enabled #header [class*="_titleBadge"] [class*="_badge"]:not([class*="_makePrivate"]) {
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px var(--sc-shade);
+}
+html.sc-enabled #header [class*="_titleBadge"] [class*="_badge"] {
+  border-radius: 2px;
+  font: 600 12px / normal var(--sc-font);
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+html.sc-enabled #header [class*="_titleBadge"] [class*="_pill"] {
+  background: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+}
+@media (width >= 650px) {
+  html.sc-enabled #header [class*="_titleBadge"] [class*="_badge"] {
+    min-height: 20px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}
+/* Key caps outside the Help menu keep the colors of what they sit on */
+html.sc-enabled :is([class*="_hotkeytextbtn"], [class$="_hotkey"]) {
+  border-radius: 2px;
+}
+/* Buttons and readouts with a look of their own: only centered */
+html.sc-enabled #help-menu [class*="_hotkeytextbtn"] {
+  height: 18px;
+  padding: 0 6px;
+  align-content: center;
+  text-box: trim-both cap alphabetic;
+}
+html.sc-enabled a[class*="_showFullTab"] {
+  display: inline-block;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 8px;
+  align-content: center;
+  text-box: trim-both cap alphabetic;
+}
+html.sc-enabled.sc-layout-fusion #controls #control-speed [class*="_textSpeed"] {
+  height: 18px;
+  align-content: center;
+  text-box: trim-both cap alphabetic;
+}
+html.sc-enabled #revisions-list [class*="_linkIcon"] > span {
+  text-box: trim-both cap alphabetic;
 }

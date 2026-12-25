@@ -974,6 +974,12 @@ html.sc-enabled #c-revision [class*="_badge"][class*="_date"] {
   text-transform: none;
   top: -8px;
 }
+/* Songsterr clips these to the digits' own height (they slide sideways), which
+   shaves the top row off when the tag lands on a fraction of a pixel. */
+html.sc-enabled #c-revision [class*="_badge"][class*="_date"] :is([class*="_dateText"], [class*="_newBadgeSlot"]) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
 html.sc-enabled #c-revision [class*="_badge"][class*="_date"] [class*="_newBadge"] {
   font: inherit;
   color: inherit;
