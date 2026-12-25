@@ -97,6 +97,19 @@ html.sc-enabled main[id^="panel-"] #icon-reset svg {
   height: 12px;
   translate: 0 -1px;
 }
+/* The loading ring that covers the X while searching: its box is 38px tall,
+   made for the same 44px field, and hung out of ours. Same place as the X,
+   inside the field's border. */
+html.sc-enabled main[id^="panel-"] input ~ span[class*="_loading"] {
+  top: 1px;
+  right: 3px;
+  width: 26px;
+  height: calc(var(--sc-panel-field-h) - 2px);
+}
+html.sc-enabled main[id^="panel-"] input ~ span[class*="_loading"] > svg {
+  width: 14px;
+  height: 14px;
+}
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) input:focus {
   border-color: var(--sc-focus);
   outline: none;
@@ -993,12 +1006,13 @@ html.sc-enabled #inbox-popup [class*="_empty"]:not([class*="_empty"] *) {
  * to use this shortcut", "Saved", errors). Songsterr's 20px-radius pills in
  * a solid kind color become square panels on the window surface; the kind
  * color (info / success / warn / error) moves to a strip on the left and
- * the icon. The round close disc becomes the square x of the dialogs.
+ * the icon. A click anywhere closes them. The old-draft banner in the editor
+ * is the same component under its own id.
  * ------------------------------------------------------------------------- */
-html.sc-enabled [data-id="notification"] {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) {
   --sc-note: var(--notification-info);
   min-height: 0;
-  padding: 10px 34px 10px 14px;
+  padding: 10px 14px;
   border: 1px solid var(--sc-border);
   border-radius: var(--sc-radius);
   background: var(--sc-surface-raised);
@@ -1006,34 +1020,34 @@ html.sc-enabled [data-id="notification"] {
   box-shadow: inset 4px 0 0 var(--sc-note), inset 0 1px 0 var(--sc-highlight), 0 3px 10px var(--sc-shade-strong);
   font-family: var(--sc-font);
 }
-html.sc-enabled [data-id="notification"][class*="_success"] { --sc-note: var(--notification-success); }
-html.sc-enabled [data-id="notification"][class*="_warn"] { --sc-note: var(--notification-warn); }
-html.sc-enabled [data-id="notification"][class*="_error"] { --sc-note: var(--notification-error); }
-html.sc-enabled [data-id="notification"] > svg[class*="_iconType"] {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_success"] { --sc-note: var(--notification-success); }
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_warn"] { --sc-note: var(--notification-warn); }
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_error"] { --sc-note: var(--notification-error); }
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) > svg[class*="_iconType"] {
   width: 24px;
   height: 26px;
   margin: 0 12px 0 2px;
   fill: var(--sc-note);
 }
-html.sc-enabled [data-id="notification"] [class*="_spinnerBadge"] circle {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_spinnerBadge"] circle {
   stroke: var(--sc-note);
 }
-html.sc-enabled [data-id="notification"] [class*="_message"] {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_message"] {
   font-size: var(--sc-font-size);
   font-weight: 600;
   line-height: 1.35;
 }
-html.sc-enabled [data-id="notification"] [class*="_message"] > span {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_message"] > span:not([class*="_textWithLinks"]) {
   margin-top: 3px;
   font-size: var(--sc-font-size-small);
   font-weight: 400;
   color: var(--sc-text-muted);
 }
-html.sc-enabled [data-id="notification"] [class*="_reasons"] {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_reasons"] {
   font-size: var(--sc-font-size-small);
   font-weight: 400;
 }
-html.sc-enabled [data-id="notification"] :is([class*="_primaryAction"], [class*="_buttons"] > button) {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) :is([class*="_primaryAction"], [class*="_buttons"] > button) {
   border: 1px solid var(--sc-accent-border);
   border-radius: 2px;
   background: var(--sc-accent-bg);
@@ -1041,32 +1055,96 @@ html.sc-enabled [data-id="notification"] :is([class*="_primaryAction"], [class*=
   box-shadow: var(--sc-bevel);
   padding: 5px 12px;
 }
-html.sc-enabled [data-id="notification"] :is([class*="_primaryAction"], [class*="_buttons"] > button):hover {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) :is([class*="_primaryAction"], [class*="_buttons"] > button):hover {
   background: var(--sc-accent-bg-hover);
 }
-html.sc-enabled [data-id="notification"] :is([class*="_secondaryAction"], a[class*="_link"]) {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) :is([class*="_secondaryAction"], a[class*="_link"]) {
   color: var(--sc-accent);
 }
-/* Close (x): same square button as menus.dialogHeader. */
-html.sc-enabled [data-id="notification"] > [class*="_close"] {
+/* The draft banner's Close does nothing to the draft: plain, not accent. */
+html.sc-enabled [data-id="stale-draft-banner"] [class*="_buttons"] > button#stale-draft-close {
+  border-color: var(--sc-border);
+  background: var(--sc-btn-bg);
+  color: var(--sc-text);
+}
+html.sc-enabled [data-id="stale-draft-banner"] [class*="_buttons"] > button#stale-draft-close:hover {
+  background: var(--sc-btn-bg-hover);
+}
+
+/* Toasts (windows under 1070px): the solid green / red block becomes the
+   same strip and a colored mark. Songsterr's icon is drawn for the block, so
+   it is swapped for our own check / cross. */
+html.sc-enabled [class*="_toast"]:not([class*="_toast"] *) {
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-surface-raised);
+  box-shadow: inset 0 1px 0 var(--sc-highlight), 0 3px 10px var(--sc-shade-strong);
+  font-family: var(--sc-font);
+}
+html.sc-enabled :is([class*="_goodToast"], [class*="_badToast"]) {
+  --sc-note: var(--notification-success);
+  --sc-note-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8.5l4 4L14 4' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E");
+  align-self: stretch;
+  align-items: center;
+  padding: 10px 2px 10px 16px;
+  background: none;
+  box-shadow: inset 4px 0 0 var(--sc-note);
+}
+html.sc-enabled [class*="_badToast"] {
+  --sc-note: var(--notification-error);
+  --sc-note-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 3l10 10M13 3L3 13' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E");
+}
+html.sc-enabled :is([class*="_goodToast"], [class*="_badToast"]) > svg {
+  display: none;
+}
+html.sc-enabled :is([class*="_goodToast"], [class*="_badToast"])::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: var(--sc-note);
+  -webkit-mask: var(--sc-note-mark) center / contain no-repeat;
+  mask: var(--sc-note-mark) center / contain no-repeat;
+}
+html.sc-enabled [class*="_toastText"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 7px 0 10px;
+  color: var(--sc-text);
+  font-size: var(--sc-font-size);
+  font-weight: 600;
+}
+
+/* Live Scroll's tuning hint: its button, and the x it shares with toasts. */
+html.sc-enabled .tooltip[class*="_hint"] > [class*="_action"] {
+  border: 1px solid var(--sc-accent-border);
+  border-radius: 2px;
+  background: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+  box-shadow: var(--sc-bevel);
+  font-family: inherit;
+}
+html.sc-enabled .tooltip[class*="_hint"] > [class*="_action"]:hover {
+  background: var(--sc-accent-bg-hover);
+}
+html.sc-enabled :is([class*="_toastCloseBtn"], .tooltip[class*="_hint"] > [class*="_close"]) {
   box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   width: 22px;
   height: 22px;
-  top: 5px;
-  right: 5px;
+  margin: 0;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 2px;
   background: transparent;
   color: var(--sc-icon);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  font-size: 0;   /* the text x gives way to the dialogs' */
+  opacity: 1;
 }
-html.sc-enabled [data-id="notification"] > [class*="_close"] > svg {
-  display: none;
-}
-html.sc-enabled [data-id="notification"] > [class*="_close"]::before {
+html.sc-enabled :is([class*="_toastCloseBtn"], .tooltip[class*="_hint"] > [class*="_close"])::before {
   content: "";
   width: 9px;
   height: 9px;
@@ -1074,11 +1152,36 @@ html.sc-enabled [data-id="notification"] > [class*="_close"]::before {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-html.sc-enabled [data-id="notification"] > [class*="_close"]:hover {
+html.sc-enabled :is([class*="_toastCloseBtn"], .tooltip[class*="_hint"] > [class*="_close"]):hover {
   border-color: var(--sc-border);
   background: var(--sc-btn-bg-hover);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
+}
+
+/* Pressed keys, top left: key caps on a small window. */
+html.sc-enabled [class*="_notification"]:has(> span[class*="_item"]) {
+  padding: 6px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-surface-raised);
+  box-shadow: var(--sc-elev);
+}
+html.sc-enabled [class*="_notification"] > span[class*="_item"] {
+  box-sizing: border-box;
+  display: block;
+  align-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+  font: 600 12px / 22px var(--sc-font);
+  text-align: center;
+  text-box: trim-both cap alphabetic;
 }
 
 /* ---------------------------------------------------------------------------

@@ -927,9 +927,18 @@ html.sc-enabled [data-sc-fretboard] {
   }
 }
 /* Alerts stack: 50px from the top and 20px from the right edge. */
-html.sc-enabled [class*="_notifications"]:has(> [data-id="notification"]) {
+html.sc-enabled :is([class*="_notifications"]:has(> [data-id="notification"]), [class*="_banner"]:has(> [data-id="stale-draft-banner"])) {
   top: calc(var(--sc-top-inset, 0px) + 50px);
   right: calc(var(--sc-right-inset, 0px) + 20px);
+}
+/* Songsterr sets the offset while the old-draft banner is up: alerts go under it. */
+html.sc-enabled [class*="_notifications"]:has(> [data-id="notification"]) {
+  top: calc(var(--sc-top-inset, 0px) + 50px + var(--notifications-offset, 0px));
+}
+@media (width < 450px) {
+  html.sc-enabled :is([class*="_notifications"]:has(> [data-id="notification"]), [class*="_banner"]:has(> [data-id="stale-draft-banner"])) {
+    right: 10px;   /* like the left side, which Songsterr sets */
+  }
 }
 /* Pressed-keys hint: top-left corner, over the menu bar / Legacy sidebar. */
 html.sc-enabled [class*="_notification"]:has(> span[class*="_item"]) {
