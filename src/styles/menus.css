@@ -386,6 +386,13 @@ html.sc-enabled input[type="range"] {
 html.sc-enabled input[type="range"]:is(:disabled, [class*="_volumeRangeDisabled"]) {
   --volume-slider-fill: var(--sc-text-muted);
 }
+/* Color theme Off: the accent fill is a surface color, lost on the groove. */
+html.sc-enabled.sc-accent-off input[type="range"] {
+  --volume-slider-fill: var(--sc-text-muted);
+}
+html.sc-enabled.sc-accent-off input[type="range"][class*="_volumeRangeDisabled"]:not(:disabled) {
+  --volume-slider-fill: color-mix(in srgb, var(--sc-text-muted) 45%, transparent);
+}
 html.sc-enabled input[type="range"]:disabled {
   opacity: 0.5;
 }
@@ -1707,6 +1714,11 @@ html.sc-enabled #sc-tuning-filter + ul > li span::highlight(sc-tuning) {
   background-color: var(--sc-accent-fill);
   color: var(--sc-on-accent);
 }
+/* (Off: the accent fill is the list's own color) */
+html.sc-enabled.sc-accent-off #sc-tuning-filter + ul > li span::highlight(sc-tuning) {
+  background-color: var(--sc-text);
+  color: var(--sc-surface);
+}
 /* (the chosen row is filled with the accent itself) */
 html.sc-enabled #sc-tuning-filter + ul > li[class*="_chosen"] span::highlight(sc-tuning) {
   background-color: var(--sc-on-accent);
@@ -2182,10 +2194,15 @@ html.sc-enabled #controls [id^="control-"] :is([class$="_badge"], [class*="_badg
   min-width: 16px;
   padding: 0 3px;
 }
-/* Compare view: a status can wrap */
-html.sc-enabled [class*="_statusBadge"] {
+/* Compare view: a status can wrap (:not() to outrank the shared rule's height) */
+html.sc-enabled [class*="_statusBadge"]:not(#sc-specificity) {
   height: auto;
   min-height: 16px;
+}
+@supports (text-box: trim-both cap alphabetic) {   /* room the trimming took */
+  html.sc-enabled [class*="_statusBadge"]:not(#sc-specificity) {
+    padding-block: 3px;
+  }
 }
 html.sc-enabled [class*="_statusBadge"] > p {
   margin: 0;

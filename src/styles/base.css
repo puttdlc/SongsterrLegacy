@@ -937,7 +937,7 @@ html.sc-enabled [class*="_notifications"]:has(> [data-id="notification"]) {
 }
 @media (width < 450px) {
   html.sc-enabled :is([class*="_notifications"]:has(> [data-id="notification"]), [class*="_banner"]:has(> [data-id="stale-draft-banner"])) {
-    right: 10px;   /* like the left side, which Songsterr sets */
+    right: calc(var(--sc-right-inset, 0px) + 10px);   /* 10px like the left side, which Songsterr sets */
   }
 }
 /* Pressed-keys hint: top-left corner, over the menu bar / Legacy sidebar. */

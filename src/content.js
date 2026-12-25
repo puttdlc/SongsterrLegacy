@@ -790,24 +790,35 @@
   // One list of [from, to] per text. The first way of matching that finds
   // anything wins: a word of the name ("c" = the C tunings, not every tuning
   // with a C string), a word or note anywhere, any letters, then every typed
-  // word on its own, name first ("standard d"). Songsterr names tunings with sharps, so flats
-  // are looked up as sharps too ("drop db" = Drop C#).
+  // word on its own, name first ("standard d"). Songsterr names tunings with sharps, so where
+  // the typed letters find nothing, flats are looked up as sharps ("drop db" =
+  // Drop C#). Not both at once: the "gb" in "dadgb" is two notes.
   function matchTunings(texts, query) {
     const rows = texts.map(foldTuning);
     const typed = foldTuning(query).out;
     const sharps = { db: 'c#', eb: 'd#', gb: 'f#', ab: 'g#', bb: 'a#' };
-    const sharp = typed.replace(/[degab]b/g, (flat) => sharps[flat]);
-    const needles = sharp === typed ? [typed] : [typed, sharp];
-    const words = query.split(/\s+/).map((word) => foldTuning(word).out).filter(Boolean);
-    const whole = (wordStart, nameOnly) => (row) => needles.flatMap((needle) => tuningHits(row, needle, wordStart, nameOnly));
-    const apart = (nameOnly) => (row) => {
-      const each = words.map((word) => tuningHits(row, word, true, nameOnly));
-      return each.every((hits) => hits.length) ? each.flat() : [];
+    const toSharp = (text) => text.replace(/[degab]b/g, (flat) => sharps[flat]);
+    const find = (needle, ...how) => {
+      const hits = rows.map((row) => tuningHits(row, needle, ...how));
+      const sharp = toSharp(needle);
+      if (sharp === needle || hits.some((row) => row.length)) return hits;
+      return rows.map((row) => tuningHits(row, sharp, ...how));
     };
-    const ways = [whole(true, true), whole(true, false), whole(false, false), apart(true), apart(false)];
+    const words = query.split(/\s+/).map((word) => foldTuning(word).out).filter(Boolean);
+    const apart = (nameOnly) => {
+      const each = words.map((word) => find(word, true, nameOnly));
+      return rows.map((row, i) => (each.every((hits) => hits[i].length) ? each.flatMap((hits) => hits[i]) : []));
+    };
+    const ways = [
+      () => find(typed, true, true),
+      () => find(typed, true, false),
+      () => find(typed, false, false),
+      () => apart(true),
+      () => apart(false),
+    ];
     let found = [];
     for (const way of ways) {
-      found = rows.map(way);
+      found = way();
       if (found.some((hits) => hits.length)) break;
     }
     return found;
@@ -825,10 +836,21 @@
     row.scrollIntoView({ block: 'nearest' });
   }
 
+  // The field goes away with the list: focus returns to Songsterr's button.
+  const focusTuningButton = () => document.getElementById('filterByTuningSelect-button')?.focus({ preventScroll: true });
+
   function onTuningKey(event) {
-    // Escape and Tab stay Songsterr's (they close the list). Every other key
-    // is for the field: Songsterr would jump to a row by its first letter.
-    if (event.key === 'Escape' || event.key === 'Tab') return;
+    // Escape stays Songsterr's (it closes the list), and so does Tab while no
+    // row is marked. Every other key is for the field: Songsterr would jump to
+    // a row by its first letter, and its Tab picks the row it has marked.
+    if (!event.isComposing && (event.key === 'Escape' || event.key === 'Tab')) {
+      const row = event.key === 'Tab' && tuningActive?.isConnected ? tuningActive : null;
+      focusTuningButton();   // (Tab then moves on from there)
+      if (!row) return;
+      event.stopPropagation();
+      row.click();
+      return;
+    }
     event.stopPropagation();
     const list = document.getElementById(TUNING_LIST);
     if (event.isComposing || !list) return;
@@ -842,8 +864,16 @@
       event.preventDefault();
       if (!tuningActive || !tuningActive.isConnected) return;
       tuningActive.click();
-      document.getElementById('filterByTuningSelect-button')?.focus({ preventScroll: true });
+      focusTuningButton();
     }
+  }
+
+  // A clicked row closes the list too, unless it was one of its own buttons.
+  function onTuningClick(event) {
+    const list = event.currentTarget;
+    setTimeout(() => {
+      if (!list.isConnected && document.activeElement === document.body) focusTuningButton();
+    });
   }
 
   function buildTuningFilter() {
@@ -887,6 +917,7 @@
       tuningSeen = '';
       list.before(tuningBox);
       list.after(tuningNone);
+      list.addEventListener('click', onTuningClick, true);   // (Songsterr stops it at the row)
       // (not on touch screens: the keyboard would cover the list)
       if (!matchMedia('(pointer: coarse)').matches) input.focus({ preventScroll: true });
     }
