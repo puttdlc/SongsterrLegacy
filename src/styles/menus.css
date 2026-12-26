@@ -624,6 +624,42 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal
   opacity: 0.7;
 }
 
+/* Delete, Disconnect and other red ones: the same bevelled button, still red. */
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"] {
+  border: 1px solid color-mix(in srgb, var(--button-delete) 70%, black);
+  border-radius: var(--sc-radius);
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"]:not([class*="_processing"]) {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--button-delete) 88%, white), var(--button-delete));
+  box-shadow: var(--sc-bevel);
+  color: #fff;
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"]:not(:disabled, [class*="_processing"]):hover {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--button-delete) 78%, white), color-mix(in srgb, var(--button-delete) 92%, white));
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"]:not(:disabled, [class*="_processing"]):active {
+  background: var(--button-delete-hover);
+  box-shadow: var(--sc-bevel-pressed);
+}
+
+/* Clear button of the tall fields (Help's "Ask AI Assistant" ...): Songsterr's
+   grey disc, all but gone on a dark field -> the plain X of the search field. */
+html.sc-enabled [class*="_iconResetBox"] {
+  border-radius: 2px;
+  background: none;
+}
+html.sc-enabled [class*="_iconResetBox"] > svg {
+  stroke: var(--sc-icon);
+  stroke-width: 1.5px;
+}
+html.sc-enabled [class*="_iconResetBox"]:hover {
+  opacity: 1;
+  background: var(--sc-row-hover);
+}
+html.sc-enabled [class*="_iconResetBox"]:hover > svg {
+  stroke: var(--sc-text);
+}
+
 /* Rearrange buttons (selectors.js toolbar.arrangeBar): Reset / Done sit in
    the pane, not a dialog, so the rules above miss them. Reset as the plain
    bevelled button, Done as the accent one; every layout. */
@@ -2052,6 +2088,9 @@ html.sc-enabled #chatbot {
   --ai-thumbs-dislike-button-hover: var(--sc-row-hover);
   --ai-thumbs-icon: var(--sc-icon);
   --ai-thumbs-hover-icon: var(--sc-text);
+  --ai-thumbs-button-highlight: transparent;
+  --ai-thumbs-dislike-button-highlight: transparent;
+  --ai-thumbs-highlight-icon: var(--button-link-color);
   --color-bg-secondary: var(--sc-surface-raised);
   --color-text-secondary: var(--sc-text-muted);
   --color-text-error: var(--error);
@@ -2175,24 +2214,37 @@ html.sc-enabled #chatbot :is([class*="_functionCallPlaceholder"], [class*="_step
   border-radius: 2px;
 }
 
-/* Thumbs: a small bevelled pair; the pressed one takes the accent. */
-html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"]) {
+/* Thumbs: a small bevelled pair; the pressed one takes the accent. Matched by
+   aria-pressed (nothing else in the window has it) as well as by name: in the
+   live build only the thumbs down still had its old class. Songsterr flashes
+   both when an answer arrives; the flash stays in the box and on the icon. */
+html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"]) {
   box-sizing: border-box;
   width: 32px;
+  min-width: 0;
   height: 24px;
+  padding: 0;
   border: 1px solid var(--sc-border);
+  border-radius: 2px 0 0 2px;
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
 }
-html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"]):not(:disabled, [aria-pressed="true"]):hover {
+html.sc-enabled #chatbot button[class*="_dislike"],
+html.sc-enabled #chatbot button[aria-pressed] ~ button[aria-pressed] {
+  border-radius: 0 2px 2px 0;
+}
+html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"]):is(::before, ::after) {
+  border-radius: inherit;
+}
+html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"]):not(:disabled, [aria-pressed="true"]):hover {
   background: var(--sc-btn-bg-hover);
 }
-html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"])[aria-pressed="true"] {
+html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"])[aria-pressed="true"] {
   border-color: var(--sc-accent-border);
   background: var(--sc-accent-bg);
   box-shadow: var(--sc-accent-pressed-shade);
 }
-html.sc-enabled #chatbot button:is([class*="_like"], [class*="_dislike"])[aria-pressed="true"] svg {
+html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"])[aria-pressed="true"] svg {
   fill: var(--sc-on-accent);
 }
 
