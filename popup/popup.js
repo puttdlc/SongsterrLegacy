@@ -245,15 +245,28 @@
 
   // ---------- "More settings below" ----------
   // The popup is capped in height, so the lower rows scroll out of sight.
-  // The pill shows while there is more to scroll to.
+  // The pill shows on opening, if there is more to scroll to, and fades out
+  // for good once you scroll: it's back the next time the popup opens.
   const moreBelow = document.getElementById('more-below');
+  let moreBelowDone = false;
+  function dismissMoreBelow() {
+    moreBelowDone = true;
+    moreBelow.classList.add('gone');
+  }
+  // (the height still changes while the settings load)
   function syncMoreBelow() {
-    const rest = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
-    moreBelow.hidden = rest <= 24;
+    if (moreBelowDone) return;
+    const fits = document.documentElement.scrollHeight - window.innerHeight <= 24;
+    if (window.scrollY > 8 || (fits && !moreBelow.hidden)) dismissMoreBelow();
+    else moreBelow.hidden = fits;
   }
   moreBelow.addEventListener('click', () => {
     window.scrollBy({ top: Math.round(window.innerHeight * 0.6), behavior: 'smooth' });
   });
+  // Unfolding a section later on must not bring it up either.
+  for (const type of ['pointerdown', 'keydown']) {
+    window.addEventListener(type, () => { if (moreBelow.hidden) moreBelowDone = true; }, { capture: true });
+  }
   window.addEventListener('scroll', syncMoreBelow, { passive: true });
   window.addEventListener('resize', syncMoreBelow);
   new ResizeObserver(syncMoreBelow).observe(document.body);
