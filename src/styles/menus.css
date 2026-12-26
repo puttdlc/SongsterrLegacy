@@ -2248,6 +2248,48 @@ html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_d
   fill: var(--sc-on-accent);
 }
 
+/* Suggested questions on first open: pills -> bevelled buttons, with the
+   answers' padding. Their class isn't in the saved bundles (live build only), so
+   they are "any button that is none of the known ones". */
+html.sc-enabled #chatbot :is(button, [role="button"]):not(
+  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
+  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
+  [class*="_chatHeader"]
+) {
+  box-sizing: border-box;
+  height: auto;
+  padding: 7px 12px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+  font: 400 14px / 20px var(--sc-font);
+  text-align: left;
+}
+html.sc-enabled #chatbot :is(button, [role="button"]):not(
+  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
+  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
+  [class*="_chatHeader"]
+):not(:disabled):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled #chatbot :is(button, [role="button"]):not(
+  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
+  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
+  [class*="_chatHeader"]
+):not(:disabled):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+html.sc-enabled #chatbot :is(button, [role="button"]):not(
+  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
+  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
+  [class*="_chatHeader"]
+):disabled {
+  color: var(--sc-text-disabled);
+}
+
 /* Footer: the field, and Send / Stop as the accent button. */
 html.sc-enabled #chatbot [class*="_chatFooter"]:not([class*="_chatFooterWrapper"]) {
   gap: 8px;
