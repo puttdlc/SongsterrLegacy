@@ -194,6 +194,7 @@ html.sc-enabled.sc-layout-classic {
   & #control-drumnotation  { --sc-label: "Drums"; }
   & #control-tabcopy       { --sc-label: "Copy"; }
   & #control-tutorial      { --sc-label: "Tutorial"; }
+  & #control-trash         { --sc-label: "Delete"; }   /* moderators, in the editor */
   & #control-undo          { --sc-label: "Undo"; }
   & #control-redo          { --sc-label: "Redo"; }
   & #control-detectchords  { --sc-label: "Chords"; }
@@ -588,6 +589,11 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] [class*="_controlsTo
   height: 100%;
   flex: 0 0 auto;
   margin: 0;
+}
+/* The boxes around the two buttons: without a height of their own the buttons
+   shrank to their content, and the lit ones had the base line through the label. */
+html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite, #c-editor) {
+  height: 100%;
 }
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] #display-mode-button {
   height: 30px;

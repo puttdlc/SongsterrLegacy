@@ -2215,9 +2215,9 @@ html.sc-enabled #chatbot :is([class*="_functionCallPlaceholder"], [class*="_step
 }
 
 /* Thumbs: a small bevelled pair; the pressed one takes the accent. Matched by
-   aria-pressed (nothing else in the window has it) as well as by name: in the
-   live build only the thumbs down still had its old class. Songsterr flashes
-   both when an answer arrives; the flash stays in the box and on the icon. */
+   aria-pressed (nothing else in the window has it) as well as by name: the
+   newest build has no _like class. Songsterr flashes both when an answer
+   arrives; the flash stays in the box and on the icon. */
 html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"]) {
   box-sizing: border-box;
   width: 32px;
@@ -2249,13 +2249,8 @@ html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_d
 }
 
 /* Suggested questions on first open: pills -> bevelled buttons, with the
-   answers' padding. Their class isn't in the saved bundles (live build only), so
-   they are "any button that is none of the known ones". */
-html.sc-enabled #chatbot :is(button, [role="button"]):not(
-  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
-  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
-  [class*="_chatHeader"]
-) {
+   answers' padding. */
+html.sc-enabled #chatbot button[class*="_suggestedQuestion"] {
   box-sizing: border-box;
   height: auto;
   padding: 7px 12px;
@@ -2267,27 +2262,45 @@ html.sc-enabled #chatbot :is(button, [role="button"]):not(
   font: 400 14px / 20px var(--sc-font);
   text-align: left;
 }
-html.sc-enabled #chatbot :is(button, [role="button"]):not(
-  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
-  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
-  [class*="_chatHeader"]
-):not(:disabled):hover {
+html.sc-enabled #chatbot button[class*="_suggestedQuestion"]:not(:disabled):hover {
   background: var(--sc-btn-bg-hover);
 }
-html.sc-enabled #chatbot :is(button, [role="button"]):not(
-  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
-  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
-  [class*="_chatHeader"]
-):not(:disabled):active {
+html.sc-enabled #chatbot button[class*="_suggestedQuestion"]:not(:disabled):active {
   background: var(--sc-btn-pressed);
   box-shadow: var(--sc-bevel-pressed);
 }
-html.sc-enabled #chatbot :is(button, [role="button"]):not(
-  [aria-pressed], [class*="_like"], [class*="_dislike"], [class*="_close"], [class*="_removeFile"], [class*="_buttonSubmit"],
-  :is([class*="_chatHeader"], [class*="_chatFooter"], [class*="_errorBox"], [class*="_fileAttachment"], [class*="_markdownContent"], [class*="_botMessageBox"], [class*="_card"]) *,
-  [class*="_chatHeader"]
-):disabled {
+html.sc-enabled #chatbot button[class*="_suggestedQuestion"]:disabled {
   color: var(--sc-text-disabled);
+}
+
+/* Answers with a lesson in them (a selected note, a tied note): flat grey
+   buttons, round corners; and the "Reconnecting..." strip's own blue. */
+html.sc-enabled #chatbot [class*="_controls"] > button {
+  box-sizing: border-box;
+  min-width: 0;
+  padding-inline: 11px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled #chatbot [class*="_controls"] > button:not(:disabled):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled #chatbot [class*="_controls"] > button:not(:disabled):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+html.sc-enabled #chatbot :is([class*="_capo"], [class*="_step"]:not([class*="_steps"])) {
+  border-radius: 2px;
+}
+html.sc-enabled #chatbot [class*="_step"][class*="_active"] {
+  outline-color: var(--sc-focus);
+}
+html.sc-enabled #chatbot [class*="_connectionStatus"] {
+  background: var(--sc-accent-fill);
+  color: var(--sc-on-accent);
 }
 
 /* Footer: the field, and Send / Stop as the accent button. */
