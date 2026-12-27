@@ -302,10 +302,29 @@ html.sc-enabled :is(
   z-index: auto;
 }
 
-/* Thin, square scrollbars inside chrome. */
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"]) {
-  scrollbar-color: var(--sc-divider) transparent;
-  scrollbar-width: thin;
+/* Thin, square scrollbars inside chrome. Songsterr's lists count on its 12px
+   ::-webkit-scrollbar for their right margin (Autoswitch settings: 8px + 12px).
+   In Chrome any scrollbar-color / -width switches those off, and a Mac's
+   floating scrollbars take no room: only Firefox may get them. */
+@supports not selector(::-webkit-scrollbar) {
+  html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"]) {
+    scrollbar-color: var(--sc-divider) transparent;
+    scrollbar-width: thin;
+  }
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar {
+  width: 12px;
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar-track {
+  background: transparent;
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--sc-divider) padding-box;
+}
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar-thumb:hover {
+  background-color: var(--sc-icon);
 }
 
 /* ---------------------------------------------------------------------------
