@@ -419,6 +419,9 @@ html.sc-layout-minimal #sc-immerse-stage {
   html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-line] {
     clip-path: var(--sc-im-clip, none);
   }
+  html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-mid] [id$="-ptnm"] {
+    visibility: hidden;   /* multitrack's track names */
+  }
   /* A line's drawing ends at its last bar line, which cut the cursor there. */
   html.sc-enabled[data-sc-immersed] #tablature [data-sc-im-line] > svg {
     overflow: visible;
@@ -437,7 +440,8 @@ html.sc-layout-minimal #sc-immerse-stage {
     display: block;
     width: 100%;
     height: 100%;
-    overflow: hidden;
+    overflow: visible;
+    clip-path: inset(-100vh 0);   /* cut sideways only: tracks may move past its foot */
     pointer-events: none;
   }
   html.sc-enabled[data-sc-immersed="scroll"] #tablature [data-sc-im-line] > * {

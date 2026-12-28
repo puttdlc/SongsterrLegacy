@@ -38,7 +38,8 @@
  * Pages (choosePages): a page never crosses one of Songsterr's lines. Each
  * line is split into whole-bar pages, picking the split with the best trade
  * between two wishes: about IDEAL_BARS bars, and fret numbers about
- * IDEAL_ZOOM times their usual size.
+ * IDEAL_ZOOM times their usual size. Bars of rest that Songsterr draws as one
+ * (joinRests) count as one bar: a page never cuts through them.
  * Right of the page stands a ghost: a faded copy of the bar that plays after
  * it (ghostFor), or as much of its start as fits in GHOST_SHARE of the
  * window (more where a page at PAGE_MAX_ZOOM leaves room). It follows the playing order, so at a repeat it is the bar the
@@ -194,14 +195,17 @@
           if (!(width > 0) || !(height > 0)) return [];
           // Top of the line -> this track's first string (tracks above it included).
           const staff = (Number(line.groupOffsetY) || 0) + (Number(line.staffOffset) || 0);
-          lines.set(line.index, { index: line.index, width, height, staff, end: 0, bars: [] });
+          // The same for every track of the line, top to bottom.
+          const tracks = ((group && group.lines) || []).map((l) => (Number(l.groupOffsetY) || 0) + (Number(l.staffOffset) || 0));
+          lines.set(line.index, { index: line.index, width, height, staff, tracks, end: 0, bars: [] });
         }
-        lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width });
+        lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width, line, group: measure.multiRestGroupStart });
       }
     }
     const sorted = [...lines.values()].sort((a, b) => a.index - b.index);
     for (const line of sorted) {
       line.bars.sort((a, b) => a.left - b.left);
+      line.bars = joinRests(line.bars);
       // The tuning, clef and time signature before the first bar, and the
       // closing bar line, belong to the outer pages.
       line.bars[0].left = Math.min(0, line.bars[0].left);
@@ -210,6 +214,31 @@
       final.right = Math.max(line.width, final.right);
     }
     return sorted;
+  }
+
+  // Several bars of rest in a row are drawn as a single one, with one long rest
+  // in the middle; each still has a slice of it as its layout.
+  function joinRests(bars) {
+    const joined = [];
+    for (const bar of bars) {
+      const last = joined[joined.length - 1];
+      if (last && bar.group !== undefined && bar.group === last.group) {
+        last.right = Math.max(last.right, bar.right);
+        last.whole = { line: last.line, x: last.whole ? last.whole.x : last.left, width: 0 };
+        last.whole.width = last.right - last.whole.x;
+      } else {
+        joined.push(bar);
+      }
+    }
+    return joined;
+  }
+
+  // The bar as drawn: all of a joined rest for any of its bars.
+  function drawnBar(model, layout) {
+    const line = model.sizes.get(layout.line.index);
+    const x = layout.x + layout.width / 2;
+    const rest = line && line.bars.find((b) => b.whole && x >= b.whole.x && x <= b.whole.x + b.whole.width);
+    return rest ? rest.whole : layout;
   }
 
   // Everything that depends on the track, its layout and the window size;
@@ -286,7 +315,7 @@
       const page = pages[visits[i].page];
       const next = visits[i + 1];
       if (!page || playsOn(visits[i], next)) continue;
-      page.ghost = Math.max(page.ghost || 0, ghostWidth(page, next.layout, model.room));
+      page.ghost = Math.max(page.ghost || 0, ghostWidth(page, drawnBar(model, next.layout), model.room));
       if (next.layout.line.index !== page.line + 1) model.jumpLines.add(next.layout.line.index);
     }
   }
@@ -308,23 +337,40 @@
     const looping = !browse && loop.loopEnd > 0 && cursor < loop.loopEnd;
     for (; ; i++) {
       const next = visits[i + 1];
-      if (looping && (!next || next.t0 >= loop.loopEnd - 1)) return visits[visitAt(visits, loop.loopStart)].layout;
+      if (looping && (!next || next.t0 >= loop.loopEnd - 1)) return drawnBar(model, visits[visitAt(visits, loop.loopStart)].layout);
       if (!next) return null;
-      if (!playsOn(visits[i], next)) return next.layout;
+      if (!playsOn(visits[i], next)) return drawnBar(model, next.layout);
     }
   }
 
-  // A plain copy of a tab line's drawing: no ids, data marks, cursor or
+  // A plain copy of a tab line's drawing: no track name (multitrack), ids, data marks, cursor or
   // flashes, so nobody (Songsterr, page-flash.js) takes it for the real one.
   function copyOf(svg) {
     const copy = svg.cloneNode(true);
-    for (const el of copy.querySelectorAll('defs, symbol, .sc-flash, use[href^="#cursor-playhead"]')) el.remove();
+    for (const el of copy.querySelectorAll('defs, symbol, .sc-flash, [id$="-ptnm"], use[href^="#cursor-playhead"]')) el.remove();
     for (const el of [copy, ...copy.querySelectorAll('*')]) {
       for (const { name } of [...el.attributes]) {
         if (name === 'id' || name === 'role' || name === 'tabindex' || name.startsWith('data-') || name.startsWith('aria-')) el.removeAttribute(name);
       }
     }
     return copy;
+  }
+
+  // Multitrack: each line gives its tracks the room they need there, so the
+  // next bar's may stand further apart than the page's. Move them level.
+  function levelTracks(copy, own, page) {
+    const count = own.tracks.length;
+    if (count < 2 || page.tracks.length !== count) return;
+    const shift = own.tracks.map((y, i) => (page.tracks[i] - page.staff) - (y - own.staff));
+    if (shift.every((dy) => Math.abs(dy) < 0.01)) return;
+    const groups = [...copy.children].filter((el) => el.localName === 'g');
+    if (groups.length < count) return;
+    shift.forEach((dy, i) => groups[i].setAttribute('transform', `translate(0, ${dy})`));
+    // The line that joins the tracks at the start.
+    const joint = groups[count] && [...groups[count].children].find((el) => el.localName === 'line');
+    if (!joint) return;
+    joint.setAttribute('y1', Number(joint.getAttribute('y1')) + shift[0]);
+    joint.setAttribute('y2', Number(joint.getAttribute('y2')) + shift[count - 1]);
   }
 
   function lineSvg(tab, line) {
@@ -348,8 +394,8 @@
     }
   }
 
-  // Stands the ghost at `left`, its first string level with the page's.
-  function showGhost(tab, model, layout, width, left, staffTop, unit) {
+  // Stands the ghost at `left`, its strings level with the page's (`beside`).
+  function showGhost(tab, model, layout, width, left, staffTop, unit, beside) {
     const line = layout && layout.line.index;
     const size = layout && model.sizes.get(line);
     const live = size && lineSvg(tab, line);
@@ -360,9 +406,10 @@
       return;
     }
     const top = staffTop - size.staff * unit;
-    const key = [line, layout.x, width, left, top, unit].join();
+    const key = [line, layout.x, width, left, top, unit, beside.index].join();
     if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source && !(view.checkInk && live && inkOf(live) !== view.ghostInk)) return;
     const copy = copyOf(source);
+    levelTracks(copy, size, beside);
     copy.setAttribute('viewBox', `${layout.x} 0 ${width} ${size.height}`);
     copy.setAttribute('preserveAspectRatio', 'none');
     if (!ghost) {
@@ -448,11 +495,13 @@
       view.measuredAt = now;
       keepCopies(tab, model);
     }
-    showGhost(tab, model, next, shown, page.right * unit, top + size.staff * unit, unit);
+    showGhost(tab, model, next, shown, page.right * unit, top + size.staff * unit, unit, size);
     setVar('--sc-im-clip', clipFor(cursorAt(group), left, left + width, beside, unit), group);
     const key = [index, top, left, width + beside, height, zoom, room.left, room.top, room.width, room.height].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
+    // Track names start with the line: further on only their end would show.
+    group.toggleAttribute('data-sc-im-mid', page.left > size.bars[0].left);
     if (key === view.shown) return true;
     setVar('--sc-im-s', String(zoom));
     setVar('--sc-im-x', `${room.left + (room.width - (width + beside) * zoom) / 2 - left * zoom}px`);
@@ -664,6 +713,7 @@
 
   function unmarkLine(el) {
     el.removeAttribute('data-sc-im-line');
+    el.removeAttribute('data-sc-im-mid');
     el.style.removeProperty('--sc-im-dx');
     el.style.removeProperty('--sc-im-dy');
     el.style.removeProperty('--sc-im-clip');
