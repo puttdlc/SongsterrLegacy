@@ -202,7 +202,7 @@
           const tracks = all.map((l, i) => tops[i] + (Number(l.staffOffset) || 0));
           lines.set(line.index, { index: line.index, width, height, staff, tops, tracks, end: 0, bars: [] });
         }
-        lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width, line, group: measure.multiRestGroupStart });
+        lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width, line, measure, layout });
       }
     }
     const sorted = [...lines.values()].sort((a, b) => a.index - b.index);
@@ -222,12 +222,24 @@
   // Several bars of rest in a row are drawn as a single one, with one long rest
   // in the middle; each still has a slice of it as its layout. (Not in every
   // view: a lead sheet draws them one by one, see modelFor.)
+  // Two bars belong to the same one if Songsterr says so (multiRestGroupStart,
+  // gone from its data in Dec 2026), or if both are whole rests without a
+  // place of their own for the rest sign, and nothing is written between them.
+  function sameRest(a, b) {
+    const group = b.measure.multiRestGroupStart;
+    if (group !== undefined) return group === a.measure.multiRestGroupStart;
+    const joined = (bar) => (bar.measure.rest === true || bar.measure.restType === 'whole') && bar.layout.centerWholeRest === false;
+    return joined(a) && joined(b) && b.measure.index === a.measure.index + 1
+      && !(a.measure.repeat || a.measure.doubleBarline || a.measure.doubleBarlineMarker)
+      && !(b.measure.repeatStart || b.measure.hasSignature || b.layout.measureHeaderEndOffset > 0);
+  }
+
   function joinRests(bars) {
     const joined = [];
     for (const bar of bars) {
       const last = joined[joined.length - 1];
-      if (last && bar.group !== undefined && bar.group === last.group) {
-        last.right = Math.max(last.right, bar.right);
+      if (last && sameRest(last, bar)) {
+        Object.assign(last, { right: Math.max(last.right, bar.right), measure: bar.measure, layout: bar.layout });
         last.whole = { line: last.line, x: last.whole ? last.whole.x : last.left, width: 0 };
         last.whole.width = last.right - last.whole.x;
       } else {
@@ -255,6 +267,7 @@
       for (const layout of measure.layouts || []) {
         add(layout && layout.x);
         add(layout && layout.width);
+        add(layout && layout.centerWholeRest === false ? 1 : 0);
         add(layout && layout.line && layout.line.index);
       }
     }
