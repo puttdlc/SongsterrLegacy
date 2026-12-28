@@ -67,7 +67,7 @@
   // Firefox runs this again in open tabs when the extension updates or
   // reloads. What the previous copy added stays in the page, with nothing
   // behind its buttons any more (a welcome card that can't be closed).
-  for (const el of document.querySelectorAll('#sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle, #sc-immerse-toggle, #sc-immerse-hint, #sc-author, #sc-welcome, #sc-tuning-filter, #sc-tuning-none')) el.remove();
+  for (const el of document.querySelectorAll('#sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle, #sc-immerse-toggle, #sc-immerse-full, #sc-immerse-hint, #sc-author, #sc-welcome, #sc-tuning-filter, #sc-tuning-none')) el.remove();
 
   let settings = { ...DEFAULTS };
   let wanted = [];
@@ -144,6 +144,7 @@
     if (s.noteFlash) list.push('sc-note-flash');
     if (s.immerse) list.push('sc-immerse-button');
     if (s.immerse && s.immerseView) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);
+    if (s.immerse && s.immerseView && fullView) list.push('sc-immerse-full');
     if (s.tabLines !== 'default') list.push(`sc-tab-lines-${s.tabLines}`);
     // Collapsing only exists for the Fusion quick menu (bottom-left dock).
     if (s.navCollapsed && s.navLayout === 'fusion') list.push('sc-nav-collapsed');
@@ -434,6 +435,7 @@
     setAttr(immerseToggle, 'aria-pressed', String(settings.immerseView));
     setAttr(immerseToggle, 'aria-label', 'Immerse mode');
     setAttr(immerseToggle, 'title', label);
+    if (!settings.enabled || !settings.immerse || !settings.immerseView) leaveFullView();
     syncImmerseHint();
   }
 
@@ -478,6 +480,8 @@
     const host = tab && tab.getAttribute('data-editor') !== 'on' && controls ? controls.parentElement : null;
     if (!host) {
       if (immerseToggle && immerseToggle.isConnected) immerseToggle.remove();
+      if (fullToggle && fullToggle.isConnected) fullToggle.remove();
+      leaveFullView();
       syncImmerseHint();
       return;
     }
@@ -486,7 +490,101 @@
       updateImmerseToggle();
     }
     if (immerseToggle.parentNode !== host) host.append(immerseToggle);
+    if (document.fullscreenEnabled) {
+      if (!fullToggle) fullToggle = buildFullToggle();
+      if (fullToggle.parentNode !== host) immerseToggle.after(fullToggle);
+    }
     syncImmerseHint();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Immerse mode's fullscreen button (selectors.js: immerse.full)
+  // Beside the button above while zoomed in. The browser goes fullscreen and
+  // only the tab is left (base.css immerse.full). Esc is the browser's own way
+  // out; moving the mouse or tapping brings this button (and the mouse
+  // pointer) back for a moment. Not stored: browsers only go fullscreen on a
+  // click, so a page can't start that way.
+  // ---------------------------------------------------------------------------
+  const AWAKE_MS = 2500;
+  let fullToggle = null;
+  let fullView = false;     // fullscreen, by our button
+  let awakeTimer = 0;       // running: the button is showing
+  let pointerAt = '';
+  let swallowTap = false;
+
+  function buildFullToggle() {
+    const btn = document.createElement('button');
+    btn.id = 'sc-immerse-full';
+    btn.type = 'button';
+    btn.append(chevron('M12 2H18V8M18 2 12 8M8 18H2V12M2 18 8 12', 20, 20));
+    btn.addEventListener('click', (event) => {
+      if (event.detail) btn.blur();
+      if (fullView) {
+        leaveFullView();
+      } else {
+        const entered = root.requestFullscreen();
+        if (entered) entered.then(() => setFullView(true), () => {});
+      }
+    });
+    labelFullToggle(btn);
+    return btn;
+  }
+
+  function labelFullToggle(btn) {
+    setAttr(btn, 'aria-label', fullView ? 'Exit fullscreen' : 'Fullscreen: only the tab');
+    setAttr(btn, 'title', fullView ? 'Exit fullscreen (Esc)' : 'Fullscreen: only the tab');
+    btn.firstElementChild.firstElementChild.setAttribute('d', fullView
+      ? 'M18 8H12V2M12 8 18 2M2 12H8V18M8 12 2 18' : 'M12 2H18V8M18 2 12 8M8 18H2V12M2 18 8 12');
+  }
+
+  function setFullView(on) {
+    on = on && document.fullscreenElement === root;
+    if (on === fullView) return;
+    fullView = on;
+    swallowTap = false;
+    labelFullToggle(fullToggle);
+    refreshClasses();
+    if (on) wakeFullView();
+    else sleepFullView();
+  }
+
+  function leaveFullView() {
+    if (fullView && document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
+  }
+
+  function wakeFullView() {
+    if (!awakeTimer) root.setAttribute('data-sc-awake', '');
+    clearTimeout(awakeTimer);
+    awakeTimer = setTimeout(sleepFullView, AWAKE_MS);
+  }
+
+  function sleepFullView() {
+    clearTimeout(awakeTimer);
+    awakeTimer = 0;
+    root.removeAttribute('data-sc-awake');
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    if (document.fullscreenElement !== root) setFullView(false);
+  });
+  window.addEventListener('pointermove', (event) => {
+    if (!fullView) return;
+    // (browsers also report a still mouse when the page moves under it)
+    const at = `${event.screenX},${event.screenY}`;
+    if (at !== pointerAt) wakeFullView();
+    pointerAt = at;
+  }, { capture: true, passive: true });
+  // The tap that brings the button back does nothing else: it would move
+  // playback to the note under the finger.
+  window.addEventListener('pointerdown', (event) => {
+    if (!fullView) return;
+    swallowTap = event.pointerType !== 'mouse' && !awakeTimer;
+    wakeFullView();
+  }, { capture: true, passive: true });
+  for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu']) {
+    window.addEventListener(type, (event) => {
+      if (fullView && swallowTap) event.stopImmediatePropagation();
+    }, { capture: true, passive: true });
   }
 
   // ---------------------------------------------------------------------------

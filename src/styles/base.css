@@ -526,6 +526,89 @@ html.sc-enabled #sc-immerse-toggle svg {
   stroke-width: 1.8;
 }
 
+/* immerse.full: the fullscreen button, only there while zoomed in. Right of
+   the button above; under it with Legacy controls, like the hint. */
+#sc-immerse-full {
+  display: none;
+}
+@media screen {
+  html.sc-enabled.sc-immerse #sc-immerse-full {
+    position: fixed;
+    top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top, 10px));
+    left: calc(var(--sc-left-inset, 0px) + 54px);
+    z-index: var(--zIndexControls, 73);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-icon);
+    opacity: 0.55;
+    cursor: pointer;
+    transition: opacity var(--sc-ease);
+  }
+  html.sc-enabled.sc-immerse.sc-layout-minimal #sc-immerse-full {
+    top: calc(var(--sc-top-inset, 0px) + 52px);
+    left: calc(var(--sc-left-inset, 0px) + 12px);
+    border-radius: 50%;
+  }
+  html.sc-enabled.sc-immerse #sc-immerse-full:is(:hover, :focus-visible) {
+    opacity: 1;
+    background: var(--sc-btn-bg-hover);
+    color: var(--sc-text);
+  }
+  html.sc-enabled #sc-immerse-full:focus-visible {
+    outline: 2px solid var(--sc-focus);
+    outline-offset: 2px;
+  }
+  html.sc-enabled #sc-immerse-full svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+  }
+
+  /* Fullscreen: everything but the tab is hidden, for as long as the zoomed-in
+     view is really up (data-sc-immersed). Hidden, not removed, so the video
+     plays on. Dialogs that open meanwhile show: they wait for an answer. */
+  html.sc-enabled.sc-immerse-full {
+    scrollbar-width: none;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] body,
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] body :is([data-controls-top-panel], #sc-immerse-toggle) {
+    visibility: hidden !important;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#tablature, #sc-immerse-full, #sc-welcome, [role="dialog"]:not(#controls *)) {
+    visibility: visible;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] #sc-immerse-stage:not(#sc-specificity) {
+    inset: 24px;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] #sc-immerse-full:not(#sc-specificity) {
+    top: 12px;
+    left: 12px;
+  }
+  /* The button and the mouse pointer show for a moment after a move or a tap. */
+  html.sc-enabled.sc-immerse-full[data-sc-immersed][data-sc-awake] #sc-immerse-full {
+    opacity: 1;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) #sc-immerse-full:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]),
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) #tablature,
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) #tablature * {
+    cursor: none;
+  }
+}
+
 /* immerse.hint: what the button does, for a moment after Immerse mode is
    turned on (content.js). Right of the button, pointing at it; under it with
    Legacy controls, whose strip takes the place to the right. */
@@ -589,6 +672,10 @@ html.sc-enabled #sc-immerse-toggle svg {
 @media screen and (width >= 880px) and ((height >= 480px) or (width >= 990px) or (orientation: portrait)) {
   html.sc-enabled.sc-menu-fusion {
     --sc-immerse-top: 103px;
+  }
+  html.sc-enabled.sc-menu-fusion.sc-immerse.sc-layout-minimal #sc-immerse-full {
+    top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top));
+    left: calc(var(--sc-left-inset, 0px) + 54px);
   }
   html.sc-enabled.sc-menu-fusion.sc-layout-minimal.sc-immerse-button [data-controls-top-panel] {
     left: calc(var(--sc-left-inset, 0px) + 12px);

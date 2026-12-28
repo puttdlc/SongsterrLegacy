@@ -2136,6 +2136,10 @@ html.sc-enabled.sc-immerse-button #chatbot:not([class*="_chatBoxPhone"]) {
   left: calc(var(--sc-left-inset, 0px) + 57px);
   max-width: calc(100vw - var(--sc-left-inset, 0px) - 72px);
 }
+html.sc-enabled.sc-immerse:not(.sc-layout-minimal) #chatbot:not([class*="_chatBoxPhone"]) {
+  left: calc(var(--sc-left-inset, 0px) + 99px);
+  max-width: calc(100vw - var(--sc-left-inset, 0px) - 114px);
+}
 
 /* Title: the other windows' strip, with their plain x. */
 html.sc-enabled #chatbot [class*="_chatHeader"]:has(> [class*="_chatHeaderTitle"]) {
