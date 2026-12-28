@@ -434,7 +434,8 @@ html.sc-layout-minimal #sc-immerse-stage {
     cursor: default;
   }
   #sc-im-ghost[data-sc-cut] {
-    mask-image: linear-gradient(to right, #000 75%, transparent);
+    mask: linear-gradient(to right, #000 75%, transparent) repeat-y;
+    mask-clip: no-clip;   /* tracks moved past its foot fade too, instead of ending there */
   }
   #sc-im-ghost > svg {
     display: block;
@@ -583,7 +584,7 @@ html.sc-enabled #sc-immerse-toggle svg {
      plays on. Moving the mouse brings the player back over the tab, which keeps
      its place (data-sc-awake, content.js); the quick menu and logo stay away,
      and nothing keeps clear of them (two ids: see the narrow windows). Dialogs always show: they wait for an
-     answer. */
+     answer (not the quick menu's own popups, which are away with it). */
   html.sc-enabled.sc-immerse-full {
     scrollbar-width: none;
   }
@@ -612,7 +613,7 @@ html.sc-enabled #sc-immerse-toggle svg {
   html.sc-enabled.sc-immerse-full[data-sc-immersed] #sc-immerse-stage:not(#sc-specificity) {
     inset: 24px;
   }
-  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#tablature, #sc-welcome, [role="dialog"]:not(#controls *)) {
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#tablature, #sc-welcome, [role="dialog"]:not(#controls *, [class*="_bottomBarWide"] *, [class*="_bottomBarNarrow"] *)) {
     visibility: visible;
   }
   html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#controls, [data-controls-top-panel], #sc-immerse-toggle, #sc-immerse-full, #sc-pane-toggle, #sc-video-toggle) {

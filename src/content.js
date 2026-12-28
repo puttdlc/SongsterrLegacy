@@ -500,20 +500,22 @@
   // ---------------------------------------------------------------------------
   // Immerse mode's fullscreen button (selectors.js: immerse.full)
   // Beside the button above while zoomed in. The browser goes fullscreen and
-  // only the tab is left (base.css immerse.full). Moving the mouse or tapping
+  // only the tab is left (base.css immerse.full). Moving the mouse, tapping or a key
   // brings the player back over it, until AWAKE_MS without movement.
   // Esc is the browser's own way out. Not stored: browsers only go fullscreen on a
   // click, so a page can't start that way.
   // ---------------------------------------------------------------------------
   const AWAKE_MS = 2000;
+  const TAP_MS = 400;       // a tap's click comes within this of the finger going up
   // Not while one of these is open, or in the middle of typing.
-  const IN_USE = '[class*="_popupsLayer"] > *, #default-mixer, main[id^="panel-"], [role="dialog"]';
+  const IN_USE = '[class*="_popupsLayer"] > *, #default-mixer, main[id^="panel-"], [role="dialog"]:not([class*="_bottomBarWide"] *, [class*="_bottomBarNarrow"] *)';
   const TYPING = 'input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"]), textarea, select, [contenteditable="true"]';
   let fullToggle = null;
   let fullView = false;     // fullscreen, by our button
   let awakeTimer = 0;       // running: the player is showing
   let pointerAt = '';
   let swallowTap = false;
+  let tapTimer = 0;
 
   function buildFullToggle() {
     const btn = document.createElement('button');
@@ -555,8 +557,9 @@
     if (fullView && document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
   }
 
+  // (the video's own page keeps the mouse's movements over it to itself)
   function fullViewInUse() {
-    return (document.activeElement && document.activeElement.matches(TYPING)) ||
+    return !!document.querySelector('#controls iframe:hover') || (document.activeElement && document.activeElement.matches(TYPING)) ||
       [...document.querySelectorAll(IN_USE)].some((el) => el.checkVisibility({ visibilityProperty: true }));
   }
 
@@ -582,16 +585,25 @@
     if (at !== pointerAt) wakeFullView();
     pointerAt = at;
   }, { capture: true, passive: true });
+  window.addEventListener('keydown', (event) => {
+    if (fullView && !['Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) wakeFullView();
+  }, { capture: true, passive: true });
   // The tap that brings the player back does nothing else: it would move
   // playback to the note under the finger.
   window.addEventListener('pointerdown', (event) => {
     if (!fullView) return;
+    clearTimeout(tapTimer);
     swallowTap = event.pointerType !== 'mouse' && !awakeTimer;
     wakeFullView();
   }, { capture: true, passive: true });
-  for (const type of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu']) {
+  for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu']) {
     window.addEventListener(type, (event) => {
-      if (fullView && swallowTap) event.stopImmediatePropagation();
+      if (!fullView || !swallowTap || !event.isTrusted) return;
+      event.stopImmediatePropagation();
+      if (type === 'pointerup' || type === 'pointercancel') {
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { swallowTap = false; }, TAP_MS);
+      }
     }, { capture: true, passive: true });
   }
 

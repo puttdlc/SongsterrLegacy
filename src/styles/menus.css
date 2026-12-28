@@ -2140,6 +2140,13 @@ html.sc-enabled.sc-immerse:not(.sc-layout-minimal) #chatbot:not([class*="_chatBo
   left: calc(var(--sc-left-inset, 0px) + 99px);
   max-width: calc(100vw - var(--sc-left-inset, 0px) - 114px);
 }
+/* (where base.css puts the fullscreen button beside the other with Legacy controls too) */
+@media screen and (width >= 880px) and ((height >= 480px) or (width >= 990px) or (orientation: portrait)) {
+  html.sc-enabled.sc-menu-fusion.sc-immerse.sc-layout-minimal #chatbot:not([class*="_chatBoxPhone"]) {
+    left: calc(var(--sc-left-inset, 0px) + 99px);
+    max-width: calc(100vw - var(--sc-left-inset, 0px) - 114px);
+  }
+}
 
 /* Title: the other windows' strip, with their plain x. */
 html.sc-enabled #chatbot [class*="_chatHeader"]:has(> [class*="_chatHeaderTitle"]) {

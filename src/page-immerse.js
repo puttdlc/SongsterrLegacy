@@ -29,7 +29,8 @@
  * Side scroll: Songsterr has broken the song into lines, one under the other.
  * The line in view stays as it is; the ones before and after it are drawn
  * beside it, staves level (--sc-im-dx / -dy on each line, applied to what is
- * inside it). The line's own box doesn't move, so Songsterr still loads the
+ * inside it). In multitrack, lines space their tracks differently: all get the
+ * widest spacing (levelTracks), so no track steps up or down between lines. The line's own box doesn't move, so Songsterr still loads the
  * next lines before they are needed. A click on a line drawn beside the
  * current one is moved back to where that line really is before Songsterr
  * reads it (undisplace). The speed is even within a bar and eases from one
@@ -182,7 +183,7 @@
     return pages;
   }
 
-  function linesOf(part, groups) {
+  function linesOf(part, groups, restsJoined) {
     const lines = new Map();
     for (const measure of part.measures) {
       for (const layout of measure.layouts || []) {
@@ -196,8 +197,10 @@
           // Top of the line -> this track's first string (tracks above it included).
           const staff = (Number(line.groupOffsetY) || 0) + (Number(line.staffOffset) || 0);
           // The same for every track of the line, top to bottom.
-          const tracks = ((group && group.lines) || []).map((l) => (Number(l.groupOffsetY) || 0) + (Number(l.staffOffset) || 0));
-          lines.set(line.index, { index: line.index, width, height, staff, tracks, end: 0, bars: [] });
+          const all = (group && group.lines) || [];
+          const tops = all.map((l) => Number(l.groupOffsetY) || 0);
+          const tracks = all.map((l, i) => tops[i] + (Number(l.staffOffset) || 0));
+          lines.set(line.index, { index: line.index, width, height, staff, tops, tracks, end: 0, bars: [] });
         }
         lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width, line, group: measure.multiRestGroupStart });
       }
@@ -205,7 +208,7 @@
     const sorted = [...lines.values()].sort((a, b) => a.index - b.index);
     for (const line of sorted) {
       line.bars.sort((a, b) => a.left - b.left);
-      line.bars = joinRests(line.bars);
+      if (restsJoined) line.bars = joinRests(line.bars);
       // The tuning, clef and time signature before the first bar, and the
       // closing bar line, belong to the outer pages.
       line.bars[0].left = Math.min(0, line.bars[0].left);
@@ -217,7 +220,8 @@
   }
 
   // Several bars of rest in a row are drawn as a single one, with one long rest
-  // in the middle; each still has a slice of it as its layout.
+  // in the middle; each still has a slice of it as its layout. (Not in every
+  // view: a lead sheet draws them one by one, see modelFor.)
   function joinRests(bars) {
     const joined = [];
     for (const bar of bars) {
@@ -257,7 +261,8 @@
       && old.room.width === room.width && old.room.height === room.height) return old;
     if (!Array.isArray(part.measures) || !Array.isArray(part.timestamps) || !part.timestamps.length
       || !part.timeline || typeof part.timeline.get !== 'function') return null;
-    const lines = linesOf(part, groups);
+    const rendered = multi && multi.renderInfo && multi.renderInfo.renderedState;
+    const lines = linesOf(part, groups, !(rendered && rendered.collapseMultiRests === false));
     const pages = lines.flatMap((line) => choosePages(line, room));
     if (!pages.length) return null;
     const strip = stripOf(part, lines);
@@ -356,22 +361,61 @@
     return copy;
   }
 
-  // Multitrack: each line gives its tracks the room they need there, so the
-  // next bar's may stand further apart than the page's. Move them level.
-  function levelTracks(copy, own, page) {
+  // Multitrack: each line gives its tracks the room they need there, so they
+  // stand further apart on some lines than on others. How far each track of a
+  // line has to move to stand at `staves` (first strings, from the shown track's).
+  function trackShifts(own, staves) {
     const count = own.tracks.length;
-    if (count < 2 || page.tracks.length !== count) return;
-    const shift = own.tracks.map((y, i) => (page.tracks[i] - page.staff) - (y - own.staff));
-    if (shift.every((dy) => Math.abs(dy) < 0.01)) return;
-    const groups = [...copy.children].filter((el) => el.localName === 'g');
-    if (groups.length < count) return;
-    shift.forEach((dy, i) => groups[i].setAttribute('transform', `translate(0, ${dy})`));
-    // The line that joins the tracks at the start.
-    const joint = groups[count] && [...groups[count].children].find((el) => el.localName === 'line');
-    if (!joint) return;
-    joint.setAttribute('y1', Number(joint.getAttribute('y1')) + shift[0]);
-    joint.setAttribute('y2', Number(joint.getAttribute('y2')) + shift[count - 1]);
+    if (count < 2 || !staves || staves.length !== count) return null;
+    const shifts = own.tracks.map((y, i) => staves[i] - (y - own.staff));
+    return shifts.some((dy) => Math.abs(dy) >= 0.01) ? shifts : null;
   }
+
+  // The track that a height on a line belongs to.
+  function trackAt(tops, y) {
+    let i = tops.length - 1;
+    while (i > 0 && tops[i] > y) i--;
+    return i;
+  }
+
+  // Moves a line's tracks there, on Songsterr's drawing (side scroll; unlevel
+  // undoes it) or our copy. What joins them (the line at the start, a piano's
+  // brace and bar lines) is stretched to match.
+  function levelTracks(svg, own, staves) {
+    const shifts = trackShifts(own, staves);
+    const groups = [...svg.children].filter((el) => el.localName === 'g');
+    if (!shifts || groups.length < shifts.length) return;
+    const place = (el, value) => { if (el.getAttribute('transform') !== value) el.setAttribute('transform', value); };
+    shifts.forEach((dy, i) => place(groups[i], `translate(0, ${dy})`));
+    for (const el of jointsOf(groups[shifts.length])) {
+      const [from, to] = spanOf(el);
+      if (!(to > from)) continue;
+      const top = from + shifts[trackAt(own.tops, from)];
+      const scale = (to + shifts[trackAt(own.tops, to)] - top) / (to - from);
+      place(el, `matrix(1 0 0 ${scale} 0 ${top - from * scale})`);
+    }
+  }
+
+  function jointsOf(group) {
+    return group ? group.querySelectorAll(':scope > line, :scope > svg, :scope > g > path') : [];
+  }
+
+  function spanOf(el) {
+    const number = (name) => Number(el.getAttribute(name));
+    if (el.localName === 'line') return [number('y1'), number('y2')];
+    if (el.localName === 'svg') return [number('y'), number('y') + number('height')];
+    const match = /^M[^,]+,(-?[\d.]+)V(-?[\d.]+)/.exec(el.getAttribute('d') || '');
+    return match ? [Number(match[1]), Number(match[2])] : [NaN, NaN];
+  }
+
+  function unlevel(line) {
+    const svg = line.querySelector(':scope > svg');
+    if (!svg || !levelled.delete(svg)) return;
+    const groups = [...svg.children].filter((el) => el.localName === 'g');
+    for (const el of [...groups, ...jointsOf(groups[groups.length - 1])]) el.removeAttribute('transform');
+    for (const el of line.children) el.style.removeProperty('--sc-im-dy');
+  }
+  const levelled = new WeakSet();
 
   function lineSvg(tab, line) {
     const group = groupOf(tab, line);
@@ -409,7 +453,7 @@
     const key = [line, layout.x, width, left, top, unit, beside.index].join();
     if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source && !(view.checkInk && live && inkOf(live) !== view.ghostInk)) return;
     const copy = copyOf(source);
-    levelTracks(copy, size, beside);
+    levelTracks(copy, size, beside.tracks.map((y) => y - beside.staff));
     copy.setAttribute('viewBox', `${layout.x} 0 ${width} ${size.height}`);
     copy.setAttribute('preserveAspectRatio', 'none');
     if (!ghost) {
@@ -553,6 +597,7 @@
   // The strip: every line's place on one long line, in tab units.
   function stripOf(part, lines) {
     const places = new Map();
+    const staves = commonStaves(lines);
     let at = 0;
     let above = 0;
     let below = 0;
@@ -561,11 +606,23 @@
       const to = line.end;
       places.set(line.index, { start: at - from, left: at, right: at + to - from });
       at += to - from;
-      above = Math.max(above, line.staff);
-      below = Math.max(below, line.height - line.staff);
+      const last = line.tracks.length - 1;
+      above = Math.max(above, staves ? line.tracks[0] - staves[0] : line.staff);
+      below = Math.max(below, staves ? line.height - line.tracks[last] + staves[last] : line.height - line.staff);
     }
     const widths = lines.flatMap((l) => l.bars.map((b) => b.right - b.left)).sort((a, b) => a - b);
-    return { places, width: at, above, below, barWidth: widths[widths.length >> 1], runs: pathOf(part, places) };
+    return { places, staves, width: at, above, below, barWidth: widths[widths.length >> 1], runs: pathOf(part, places) };
+  }
+
+  // Multitrack: one place for every track, the same all along the strip, with
+  // the widest spacing any line has. From the shown track's first string.
+  function commonStaves(lines) {
+    const { tracks, staff } = lines[0];
+    const shown = tracks.findIndex((y) => Math.abs(y - staff) < 0.01);
+    if (tracks.length < 2 || shown < 0 || lines.some((l) => l.tracks.length !== tracks.length)) return null;
+    const at = [0];
+    for (let i = 1; i < tracks.length; i++) at.push(at[i - 1] + Math.max(...lines.map((l) => l.tracks[i] - l.tracks[i - 1])));
+    return at.map((y) => y - at[shown]);
   }
 
   // Where the strip is at any time: one step per bar as played (repeats
@@ -687,7 +744,21 @@
       for (const [index, group] of shown) {
         const dx = index === base ? 0 : (places.get(index).start - places.get(base).start) * unit;
         const dy = index === base ? 0 : view.staffTop - staffTop(index, group);
-        view.shift.set(group, { dx, dy });
+        const size = sizes.get(index);
+        const tracks = trackShifts(size, strip.staves);
+        view.shift.set(group, { dx, dy, tracks, size, unit });
+        const svg = tracks && group.querySelector(':scope > svg');
+        if (!svg) {
+          unlevel(group);
+          continue;
+        }
+        levelTracks(svg, size, strip.staves);
+        levelled.add(svg);
+        // Songsterr's buttons on the line (autoswitch) go with their track.
+        for (const el of group.children) {
+          const at = el === svg ? NaN : parseFloat(el.style.top);
+          if (Number.isFinite(at)) setVar('--sc-im-dy', `${dy + tracks[trackAt(size.tops, at)] * unit}px`, el);
+        }
       }
       for (const [group, { dx, dy }] of view.shift) {
         group.setAttribute('data-sc-im-line', '');
@@ -712,6 +783,7 @@
   }
 
   function unmarkLine(el) {
+    unlevel(el);
     el.removeAttribute('data-sc-im-line');
     el.removeAttribute('data-sc-im-mid');
     el.style.removeProperty('--sc-im-dx');
@@ -726,12 +798,15 @@
     if (!view || !view.shift.size || !(event.target instanceof Element)) return;
     const group = event.target.closest('div[data-line-unit-index]');
     const shift = group && view.shift.get(group);
-    if (!shift || (!shift.dx && !shift.dy)) return;
+    if (!shift || (!shift.dx && !shift.dy && !shift.tracks)) return;
     const dx = shift.dx * view.scale;
-    const dy = shift.dy * view.scale;
+    const zoom = view.scale * shift.unit;
+    const svg = shift.tracks && group.querySelector(':scope > svg');
+    const lineTop = svg ? svg.getBoundingClientRect().top : 0;
     for (const point of event.changedTouches ? [...event.changedTouches, ...event.touches] : [event]) {
       if (moved.has(point)) continue;
       moved.add(point);
+      const dy = shift.dy * view.scale + (svg ? trackOff((point.clientY - lineTop) / zoom, shift) * zoom : 0);
       for (const [name, by] of [['clientX', dx], ['pageX', dx], ['x', dx], ['clientY', dy], ['pageY', dy], ['y', dy]]) {
         const value = point[name];
         if (typeof value === 'number') Object.defineProperty(point, name, { value: value - by, configurable: true });
@@ -739,6 +814,15 @@
     }
   }
   const moved = new WeakSet();
+
+  // How far off a height on a levelled line is from where Songsterr has it.
+  function trackOff(y, { tracks, size: { tops } }) {
+    let i = tops.length - 1;
+    while (i > 0 && tops[i] + tracks[i] > y) i--;
+    // (the room added under a track still belongs to it)
+    const end = i + 1 < tops.length ? tops[i + 1] : Infinity;
+    return y - Math.min(y - tracks[i], end - 1);
+  }
   // The ghost isn't part of the tab: a click on it does nothing.
   for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick']) {
     window.addEventListener(type, (event) => {
