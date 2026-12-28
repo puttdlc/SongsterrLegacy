@@ -500,15 +500,18 @@
   // ---------------------------------------------------------------------------
   // Immerse mode's fullscreen button (selectors.js: immerse.full)
   // Beside the button above while zoomed in. The browser goes fullscreen and
-  // only the tab is left (base.css immerse.full). Esc is the browser's own way
-  // out; moving the mouse or tapping brings this button (and the mouse
-  // pointer) back for a moment. Not stored: browsers only go fullscreen on a
+  // only the tab is left (base.css immerse.full). Moving the mouse or tapping
+  // brings the player and menus back over it, until AWAKE_MS without movement.
+  // Esc is the browser's own way out. Not stored: browsers only go fullscreen on a
   // click, so a page can't start that way.
   // ---------------------------------------------------------------------------
-  const AWAKE_MS = 2500;
+  const AWAKE_MS = 2000;
+  // Not while one of these is open, or in the middle of typing.
+  const IN_USE = '[class*="_popupsLayer"] > *, #default-mixer, main[id^="panel-"], [role="dialog"], #help-menu, #inbox-popup, #profile-popup-desktop';
+  const TYPING = 'input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"]), textarea, select, [contenteditable="true"]';
   let fullToggle = null;
   let fullView = false;     // fullscreen, by our button
-  let awakeTimer = 0;       // running: the button is showing
+  let awakeTimer = 0;       // running: the player and menus are showing
   let pointerAt = '';
   let swallowTap = false;
 
@@ -552,10 +555,15 @@
     if (fullView && document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
   }
 
+  function fullViewInUse() {
+    return (document.activeElement && document.activeElement.matches(TYPING)) ||
+      [...document.querySelectorAll(IN_USE)].some((el) => el.checkVisibility({ visibilityProperty: true }));
+  }
+
   function wakeFullView() {
     if (!awakeTimer) root.setAttribute('data-sc-awake', '');
     clearTimeout(awakeTimer);
-    awakeTimer = setTimeout(sleepFullView, AWAKE_MS);
+    awakeTimer = setTimeout(() => (fullViewInUse() ? wakeFullView() : sleepFullView()), AWAKE_MS);
   }
 
   function sleepFullView() {
@@ -574,7 +582,7 @@
     if (at !== pointerAt) wakeFullView();
     pointerAt = at;
   }, { capture: true, passive: true });
-  // The tap that brings the button back does nothing else: it would move
+  // The tap that brings the player back does nothing else: it would move
   // playback to the note under the finger.
   window.addEventListener('pointerdown', (event) => {
     if (!fullView) return;

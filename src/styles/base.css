@@ -576,31 +576,30 @@ html.sc-enabled #sc-immerse-toggle svg {
 
   /* Fullscreen: everything but the tab is hidden, for as long as the zoomed-in
      view is really up (data-sc-immersed). Hidden, not removed, so the video
-     plays on. Dialogs that open meanwhile show: they wait for an answer. */
+     plays on. Moving the mouse brings it all back over the tab, which keeps its
+     place (data-sc-awake, content.js). Dialogs always show: they wait for an
+     answer. */
   html.sc-enabled.sc-immerse-full {
     scrollbar-width: none;
-  }
-  html.sc-enabled.sc-immerse-full[data-sc-immersed] body,
-  html.sc-enabled.sc-immerse-full[data-sc-immersed] body :is([data-controls-top-panel], #sc-immerse-toggle) {
-    visibility: hidden !important;
-  }
-  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#tablature, #sc-immerse-full, #sc-welcome, [role="dialog"]:not(#controls *)) {
-    visibility: visible;
   }
   html.sc-enabled.sc-immerse-full[data-sc-immersed] #sc-immerse-stage:not(#sc-specificity) {
     inset: 24px;
   }
-  html.sc-enabled.sc-immerse-full[data-sc-immersed] #sc-immerse-full:not(#sc-specificity) {
-    top: 12px;
-    left: 12px;
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#tablature, #sc-welcome, [role="dialog"]:not(#controls *)) {
+    visibility: visible;
   }
-  /* The button and the mouse pointer show for a moment after a move or a tap. */
-  html.sc-enabled.sc-immerse-full[data-sc-immersed][data-sc-awake] #sc-immerse-full {
-    opacity: 1;
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#controls, [class*="_bottomBarWide"], [class*="_logoContainer"], [data-controls-top-panel], #sc-immerse-toggle, #sc-immerse-full, #sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle) {
+    transition: opacity 0.12s ease-out;
   }
-  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) #sc-immerse-full:not(:focus-visible) {
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) body,
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) body [data-controls-top-panel] {
+    visibility: hidden !important;
+    transition: opacity 0.25s ease-in, visibility 0s linear 0.25s;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) :is(#controls, [class*="_bottomBarWide"], [class*="_logoContainer"], [data-controls-top-panel], #sc-immerse-toggle, #sc-immerse-full, #sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle):not(#sc-specificity) {
     opacity: 0;
     pointer-events: none;
+    transition: opacity 0.25s ease-in, visibility 0s linear 0.25s;
   }
   html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]),
   html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) #tablature,
