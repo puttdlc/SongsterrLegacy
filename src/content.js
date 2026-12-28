@@ -1420,7 +1420,8 @@
   // so the page changes behind the card.
   // ---------------------------------------------------------------------------
   const WELCOME_KEY = 'welcomed';
-  // kind: pic = sketch + name + hint, swatch = color + name, plain = name + hint.
+  // kind: pic = sketch + name + hint, swatch = color + name, feature = a
+  // tile with a moving preview (welcomePreview), name, hint and Off / On.
   // choice = swatch or name in one line, under the row it belongs to (`under`)
   // and only while that one is on.
   // Rows with the same `section` sit side by side under that heading, with
@@ -1440,19 +1441,15 @@
       ['auto', 'Auto', "Follows Songsterr's theme"]] },
     { key: 'accent', title: 'Color theme', kind: 'swatch', options: [
       ['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['off', 'Off']] },
-    { key: 'noteFlash', title: 'Note flash', kind: 'plain', section: 'Experimental', options: [
-      ['false', 'Off', 'Plain tab'],
-      ['true', 'On', 'Notes light up']] },
+    { key: 'noteFlash', title: 'Note flash', kind: 'feature', section: 'Extras for playing along', hint: 'Notes light up as they play' },
     { key: 'flashColor', title: 'Flash color', kind: 'choice', under: 'noteFlash', options: [
       ['orange', 'Orange'], ['pink', 'Pink'], ['theme', 'Theme'], ['custom', 'Custom']] },
-    { key: 'immerse', title: 'Immerse mode', kind: 'plain', section: 'Experimental', options: [
-      ['false', 'Off', 'Full tab'],
-      ['true', 'On', 'Adds a zoom button']] },
+    { key: 'immerse', title: 'Immerse mode', kind: 'feature', section: 'Extras for playing along', hint: 'Zooms in on what you play' },
     { key: 'immerseStyle', title: 'Immerse mode style', kind: 'choice', under: 'immerse', options: [
       ['pages', 'Pages'], ['scroll', 'Side scroll']] }
   ];
   const WELCOME_NOTES = {
-    Experimental: 'Immerse mode zooms in on the bars being played, with a button at the top left of the tab. Both may stop working with future Songsterr updates; you can turn them off any time.'
+    'Extras for playing along': 'Both may stop working with future Songsterr updates. You can turn them off any time.'
   };
   const WELCOME_FADE_MS = 300;
   let welcomePending = false;
@@ -1460,17 +1457,96 @@
   let welcomeLeaving = 0;
   let welcomeFinish = null;
 
-  /** The value a welcome button stands for, as the setting stores it. */
-  function welcomeValue(key, value) {
-    return BOOLEANS.includes(key) ? value === 'true' : value;
-  }
-
   /** What the card shows as chosen ("auto" accent = the color it means). */
   function welcomeCurrent(key) {
     return String(key === 'accent' ? accentFor(settings) : settings[key]);
   }
 
+  // The previews, drawn once and moved by CSS (base.css welcome). Note flash: the
+  // playback cursor crosses a line of tab and each note lights up under it.
+  // Immerse mode: a whole page with the bars being played framed, and beside
+  // it the same bars filling the window; both go on to the next two together.
+  const PREVIEW_NOTES = [[2, 5], [1, 7], [0, 8], [1, 7], [2, 5], [3, 3], [2, 5], [1, 8]];   // string, fret
+  function welcomePreview(key) {
+    const draw = (parent, name, attrs, text) => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (text !== undefined) el.textContent = text;
+      if (parent) parent.append(el);
+      return el;
+    };
+    const svg = draw(null, 'svg', { class: `sc-wl-preview sc-wl-preview-${key}`, viewBox: '0 0 182 50', 'aria-hidden': 'true' });
+    const strings = (parent, x, y, width, gap, bars) => draw(parent, 'path', {
+      class: 'sc-wl-strings', d: [0, 1, 2, 3].map((n) => `M${x} ${y + n * gap}h${width}`).join('') + bars.map((at) => `M${at} ${y}v${3 * gap}`).join('')
+    });
+    const note = (parent, x, y, fret, i) => {
+      draw(parent, 'rect', { class: 'sc-wl-gap', x: x - 4.5, y: y - 4, width: 9, height: 8 });
+      draw(parent, 'text', { x, y: y + 3.6, style: `--sc-wl-i: ${i}` }, fret);
+    };
+    if (key === 'noteFlash') {
+      strings(svg, 0, 7, 182, 12, [91]);
+      PREVIEW_NOTES.forEach(([string, fret], i) => note(svg, 14 + i * 22, 7 + string * 12, fret, i));
+      draw(svg, 'rect', { class: 'sc-wl-cursor', x: 6, y: 1, width: 16, height: 48, rx: 8 });
+      return svg;
+    }
+    for (const x of [3, 103]) {
+      draw(svg, 'rect', { class: 'sc-wl-window', x, y: 2, width: 76, height: 46, rx: 2 });
+      draw(svg, 'path', { class: 'sc-wl-bars', d: `M${x} 4.5h76M${x} 45h76` });
+    }
+    for (const y of [10, 21, 32]) {
+      strings(svg, 7, y, 68, 2.3, [7, 24, 41, 58, 75]);
+      PREVIEW_NOTES.forEach(([string], i) => draw(svg, 'rect', { class: 'sc-wl-dot', x: 10 + i * 8.5, y: y + string * 2.3 - 1, width: 2.6, height: 2 }));
+    }
+    draw(svg, 'rect', { class: 'sc-wl-frame', x: 6, y: 18.6, width: 35, height: 11.7, rx: 1 });
+    draw(svg, 'path', { class: 'sc-wl-arrow', d: 'M84 25H97M92.5 20.5 97 25 92.5 29.5' });
+    strings(svg, 107, 13, 68, 8, [107, 141, 175]);
+    for (const page of [0, 1]) {
+      const bars = draw(svg, 'g', { class: `sc-wl-page-${page}` });
+      PREVIEW_NOTES.slice(page * 4, page * 4 + 4).forEach(([string, fret], i) => note(bars, 115.6 + i * 17, 13 + string * 8, fret, i));
+    }
+    draw(svg, 'rect', { class: 'sc-wl-cursor sc-wl-cursor-page', x: 5.5, y: 19.4, width: 3, height: 10, rx: 1.5 });
+    draw(svg, 'rect', { class: 'sc-wl-cursor sc-wl-cursor-big', x: 102, y: 9, width: 10, height: 32, rx: 5 });
+    return svg;
+  }
+
+  // Preview, name and hint, with Off / On as in the popup. A click on the
+  // rest of the tile switches it too.
+  function buildWelcomeFeature({ key, title, hint }) {
+    const group = document.createElement('div');
+    group.className = 'sc-wl-row sc-wl-kind-feature';
+    const text = document.createElement('b');
+    text.textContent = title;
+    const sub = document.createElement('small');
+    sub.textContent = hint;
+    const set = (on) => {
+      if (on === settings[key]) return;
+      // As in the popup: turning it on only adds the button, and explains it.
+      save({ [key]: on, ...(on && key === 'immerse' && { immerseView: false, immerseHint: true }) });
+    };
+    const options = document.createElement('div');
+    options.className = 'sc-wl-options';
+    options.setAttribute('role', 'radiogroup');
+    options.setAttribute('aria-label', `${title}: ${hint}`);
+    for (const on of [false, true]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sc-wl-option';
+      btn.setAttribute('role', 'radio');
+      btn.dataset.key = key;
+      btn.dataset.value = String(on);
+      btn.textContent = on ? 'On' : 'Off';
+      btn.addEventListener('click', () => set(on));
+      options.append(btn);
+    }
+    group.addEventListener('click', (event) => {
+      if (!options.contains(event.target)) set(!settings[key]);
+    });
+    group.append(welcomePreview(key), text, sub, options);
+    return group;
+  }
+
   function buildWelcomeRow(row) {
+    if (row.kind === 'feature') return buildWelcomeFeature(row);
     const group = document.createElement('div');
     group.className = `sc-wl-row sc-wl-kind-${row.kind}`;
     group.setAttribute('role', 'radiogroup');
@@ -1488,7 +1564,7 @@
       btn.setAttribute('role', 'radio');
       btn.dataset.key = row.key;
       btn.dataset.value = value;
-      if (row.kind !== 'plain' && row.key !== 'immerseStyle') {
+      if (row.key !== 'immerseStyle') {
         const pic = document.createElement('span');
         pic.className = `sc-wl-pic sc-wl-pic-${row.key}-${value}`;
         pic.append(document.createElement('i'));
@@ -1503,10 +1579,7 @@
         btn.append(sub);
       }
       btn.addEventListener('click', () => {
-        const patch = { [row.key]: welcomeValue(row.key, value) };
-        // As in the popup: turning it on only adds the button, and explains it.
-        if (patch.immerse && !settings.immerse) Object.assign(patch, { immerseView: false, immerseHint: true });
-        save(patch);
+        save({ [row.key]: value });
         if (row.key === 'flashColor' && value === 'custom') group.querySelector('input').click();
       });
       options.append(btn);
@@ -1559,6 +1632,10 @@
         const heading = document.createElement('div');
         heading.className = 'sc-wl-label';
         heading.textContent = row.section;
+        const tag = document.createElement('span');
+        tag.className = 'sc-wl-tag';
+        tag.textContent = 'Experimental';
+        heading.append(tag);
         const pair = document.createElement('div');
         pair.className = 'sc-wl-pair';
         const note = document.createElement('p');
@@ -1575,7 +1652,7 @@
     }
     const more = document.createElement('p');
     more.className = 'sc-wl-more';
-    more.textContent = 'More settings (custom colors, gradients, density, animation …) are in the extension menu: the Classic Skin icon in your browser toolbar, or under the puzzle-piece icon.';
+    more.textContent = 'More settings: the Classic Skin icon in your browser toolbar, or under the puzzle piece.';
     const done = document.createElement('button');
     done.type = 'button';
     done.className = 'sc-wl-done';
@@ -1662,6 +1739,7 @@
     const picker = welcomeEl.querySelector('input[type="color"]');
     if (picker && picker.value !== settings.flashCustom) picker.value = settings.flashCustom;
     welcomeEl.style.setProperty('--sc-wl-custom', settings.flashCustom);
+    welcomeEl.dataset.flash = settings.flashColor;   // the preview's color
     for (const row of welcomeEl.querySelectorAll('.sc-wl-options')) {
       // (nothing chosen, e.g. a custom color: the row must stay reachable)
       if (!row.querySelector('[aria-checked="true"]')) row.firstElementChild.tabIndex = 0;
