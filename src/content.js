@@ -501,17 +501,17 @@
   // Immerse mode's fullscreen button (selectors.js: immerse.full)
   // Beside the button above while zoomed in. The browser goes fullscreen and
   // only the tab is left (base.css immerse.full). Moving the mouse or tapping
-  // brings the player and menus back over it, until AWAKE_MS without movement.
+  // brings the player back over it, until AWAKE_MS without movement.
   // Esc is the browser's own way out. Not stored: browsers only go fullscreen on a
   // click, so a page can't start that way.
   // ---------------------------------------------------------------------------
   const AWAKE_MS = 2000;
   // Not while one of these is open, or in the middle of typing.
-  const IN_USE = '[class*="_popupsLayer"] > *, #default-mixer, main[id^="panel-"], [role="dialog"], #help-menu, #inbox-popup, #profile-popup-desktop';
+  const IN_USE = '[class*="_popupsLayer"] > *, #default-mixer, main[id^="panel-"], [role="dialog"]';
   const TYPING = 'input:not([type="range"], [type="checkbox"], [type="radio"], [type="button"]), textarea, select, [contenteditable="true"]';
   let fullToggle = null;
   let fullView = false;     // fullscreen, by our button
-  let awakeTimer = 0;       // running: the player and menus are showing
+  let awakeTimer = 0;       // running: the player is showing
   let pointerAt = '';
   let swallowTap = false;
 

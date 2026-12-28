@@ -576,11 +576,34 @@ html.sc-enabled #sc-immerse-toggle svg {
 
   /* Fullscreen: everything but the tab is hidden, for as long as the zoomed-in
      view is really up (data-sc-immersed). Hidden, not removed, so the video
-     plays on. Moving the mouse brings it all back over the tab, which keeps its
-     place (data-sc-awake, content.js). Dialogs always show: they wait for an
+     plays on. Moving the mouse brings the player back over the tab, which keeps
+     its place (data-sc-awake, content.js); the quick menu and logo stay away,
+     and nothing keeps clear of them (two ids: see the narrow windows). Dialogs always show: they wait for an
      answer. */
   html.sc-enabled.sc-immerse-full {
     scrollbar-width: none;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is([class*="_bottomBarWide"], [class*="_bottomBarNarrow"], [class*="_logoContainer"], #sc-nav-toggle):not(#sc-specificity) {
+    visibility: hidden !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not(#sc-specificity):not(#sc-specificity) {
+    --sc-top-inset: 0px;
+    --sc-left-inset: 0px;
+    --sc-immerse-top: 10px;
+    --bottombar-height: 0px;
+  }
+  html.sc-enabled.sc-immerse-full.sc-layout-classic[data-sc-immersed]:not(#sc-specificity):not(#sc-specificity) {
+    --bottombar-height: var(--sc-classic-h);
+  }
+  /* (the Fusion quick menu had these beside the logo) */
+  html.sc-enabled.sc-immerse-full.sc-layout-minimal[data-sc-immersed] [data-controls-top-panel]:not(#sc-specificity) {
+    left: 54px;
+  }
+  html.sc-enabled.sc-immerse-full.sc-layout-minimal[data-sc-immersed] #sc-immerse-full:not(#sc-specificity) {
+    top: 52px;
+    left: 12px;
   }
   html.sc-enabled.sc-immerse-full[data-sc-immersed] #sc-immerse-stage:not(#sc-specificity) {
     inset: 24px;
@@ -588,7 +611,7 @@ html.sc-enabled #sc-immerse-toggle svg {
   html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#tablature, #sc-welcome, [role="dialog"]:not(#controls *)) {
     visibility: visible;
   }
-  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#controls, [class*="_bottomBarWide"], [class*="_logoContainer"], [data-controls-top-panel], #sc-immerse-toggle, #sc-immerse-full, #sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle) {
+  html.sc-enabled.sc-immerse-full[data-sc-immersed] :is(#controls, [data-controls-top-panel], #sc-immerse-toggle, #sc-immerse-full, #sc-pane-toggle, #sc-video-toggle) {
     transition: opacity 0.12s ease-out;
   }
   html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) body,
@@ -596,7 +619,7 @@ html.sc-enabled #sc-immerse-toggle svg {
     visibility: hidden !important;
     transition: opacity 0.25s ease-in, visibility 0s linear 0.25s;
   }
-  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) :is(#controls, [class*="_bottomBarWide"], [class*="_logoContainer"], [data-controls-top-panel], #sc-immerse-toggle, #sc-immerse-full, #sc-nav-toggle, #sc-pane-toggle, #sc-video-toggle):not(#sc-specificity) {
+  html.sc-enabled.sc-immerse-full[data-sc-immersed]:not([data-sc-awake]) :is(#controls, [data-controls-top-panel], #sc-immerse-toggle, #sc-immerse-full, #sc-pane-toggle, #sc-video-toggle):not(#sc-specificity) {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.25s ease-in, visibility 0s linear 0.25s;
