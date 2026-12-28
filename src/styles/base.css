@@ -1412,6 +1412,9 @@ html.sc-enabled #sc-welcome .sc-wl-pic-accent-off   {
   0%, 50% { transform: none; }
   50.01%, 100% { transform: translateX(34px); }
 }
+@keyframes sc-wl-gold {
+  50% { color: var(--sc-text); text-shadow: none; }
+}
 @keyframes sc-wl-turn {
   0%, 50% { opacity: 1; }
   50.01%, 100% { opacity: 0; }
@@ -1470,6 +1473,14 @@ html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-option[aria-checked="true
   border-color: var(--sc-border);
   box-shadow: var(--sc-bevel-pressed);
   font-weight: 600;
+}
+/* "On" pulses gold until it is chosen. Mixed with the text color, so it reads on light too. */
+html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-option[data-value="true"]:not([aria-checked="true"]) {
+  --sc-wl-gold: color-mix(in srgb, #ffb800 65%, var(--sc-text));
+  color: var(--sc-wl-gold);
+  font-weight: 700;
+  text-shadow: 0 0 8px color-mix(in srgb, #ffb800 60%, transparent);
+  animation: sc-wl-gold 1.8s ease-in-out infinite;
 }
 html.sc-enabled #sc-welcome .sc-wl-preview {
   grid-column: 1 / -1;
@@ -1582,17 +1593,6 @@ html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-pic i { display: none; }
 html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-orange { background: #f76707; }
 html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-pink   { background: #e64980; }
 html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-theme  { background: var(--sc-accent); }
-html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-custom { background: var(--sc-wl-custom, #f76707); }
-/* The picker opens from where this is; "Custom" is what people see and press. */
-html.sc-enabled #sc-welcome .sc-wl-kind-choice input[type="color"] {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 25%;
-  height: 100%;
-  opacity: 0;
-  pointer-events: none;
-}
 html.sc-enabled #sc-welcome .sc-wl-note {
   margin: 6px 0 0;
   font-size: 11px;

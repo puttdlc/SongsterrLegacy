@@ -1443,7 +1443,7 @@
       ['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['off', 'Off']] },
     { key: 'noteFlash', title: 'Note flash', kind: 'feature', section: 'Extras for playing along', hint: 'Notes light up as they play' },
     { key: 'flashColor', title: 'Flash color', kind: 'choice', under: 'noteFlash', options: [
-      ['orange', 'Orange'], ['pink', 'Pink'], ['theme', 'Theme'], ['custom', 'Custom']] },
+      ['orange', 'Orange'], ['pink', 'Pink'], ['theme', 'Theme']] },   // (custom: only in the popup, which has the picker)
     { key: 'immerse', title: 'Immerse mode', kind: 'feature', section: 'Extras for playing along', hint: 'Zooms in on what you play' },
     { key: 'immerseStyle', title: 'Immerse mode style', kind: 'choice', under: 'immerse', options: [
       ['pages', 'Pages'], ['scroll', 'Side scroll']] }
@@ -1580,21 +1580,11 @@
       }
       btn.addEventListener('click', () => {
         save({ [row.key]: value });
-        if (row.key === 'flashColor' && value === 'custom') group.querySelector('input').click();
       });
       options.append(btn);
     }
     if (row.kind !== 'choice') group.append(label);
     group.append(options);
-    if (row.key === 'flashColor') {
-      // Behind "Custom": the browser's own color picker.
-      const input = document.createElement('input');
-      input.type = 'color';
-      input.tabIndex = -1;
-      input.setAttribute('aria-label', 'Custom flash color');
-      input.addEventListener('change', () => save({ flashColor: 'custom', flashCustom: input.value }));
-      group.append(input);
-    }
     return group;
   }
 
@@ -1736,8 +1726,6 @@
       btn.tabIndex = on ? 0 : -1;
     }
     for (const group of welcomeEl.querySelectorAll('[data-under]')) group.hidden = !settings[group.dataset.under];
-    const picker = welcomeEl.querySelector('input[type="color"]');
-    if (picker && picker.value !== settings.flashCustom) picker.value = settings.flashCustom;
     welcomeEl.style.setProperty('--sc-wl-custom', settings.flashCustom);
     welcomeEl.dataset.flash = settings.flashColor;   // the preview's color
     for (const row of welcomeEl.querySelectorAll('.sc-wl-options')) {
