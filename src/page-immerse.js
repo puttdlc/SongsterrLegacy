@@ -245,6 +245,22 @@
     return rest ? rest.whole : layout;
   }
 
+  // Songsterr may lay the same track out again in place (e.g. joining its bars of
+  // rest a moment after the tab appears): a number that changes when it does.
+  function layoutSum(part, restsJoined) {
+    let sum = restsJoined ? 1 : 0;
+    const add = (n) => { sum = (sum * 31 + (Number.isFinite(n) ? n : -1)) % 1e9; };
+    for (const measure of part.measures) {
+      add(measure.multiRestGroupStart);
+      for (const layout of measure.layouts || []) {
+        add(layout && layout.x);
+        add(layout && layout.width);
+        add(layout && layout.line && layout.line.index);
+      }
+    }
+    return sum;
+  }
+
   // Everything that depends on the track, its layout and the window size;
   // kept until one of them changes.
   function modelFor(state, room) {
@@ -256,19 +272,26 @@
     const shown = Array.isArray(parts) && parts.find((p) => p && p.partId === current.partId);
     const part = shown || current;
     const groups = (multi && multi.lineGroups) || [];
+    const rendered = multi && multi.renderInfo && multi.renderInfo.renderedState;
+    const restsJoined = !(rendered && rendered.collapseMultiRests === false);
     const old = view && view.model;
+    const now = performance.now();
     if (old && old.part === part && old.groups === multi?.lineGroups
-      && old.room.width === room.width && old.room.height === room.height) return old;
+      && old.room.width === room.width && old.room.height === room.height) {
+      if (now - old.checkedAt < IDLE_MS) return old;
+      old.checkedAt = now;
+      if (Array.isArray(part.measures) && layoutSum(part, restsJoined) === old.sum) return old;
+    }
     if (!Array.isArray(part.measures) || !Array.isArray(part.timestamps) || !part.timestamps.length
       || !part.timeline || typeof part.timeline.get !== 'function') return null;
-    const rendered = multi && multi.renderInfo && multi.renderInfo.renderedState;
-    const lines = linesOf(part, groups, !(rendered && rendered.collapseMultiRests === false));
+    const lines = linesOf(part, groups, restsJoined);
     const pages = lines.flatMap((line) => choosePages(line, room));
     if (!pages.length) return null;
     const strip = stripOf(part, lines);
     const model = {
       part, groups: multi?.lineGroups, room, pages, strip, sizes: new Map(lines.map((l) => [l.index, l])),
-      visits: strip.runs.flat(), copies: new Map(), jumpLines: new Set()
+      visits: strip.runs.flat(), copies: new Map(), jumpLines: new Set(),
+      sum: layoutSum(part, restsJoined), checkedAt: now
     };
     planGhosts(model);
     return model;
