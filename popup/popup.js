@@ -206,7 +206,7 @@
     classicBar: 'Classic controls only. Spread: a label under every icon, buttons spaced equally across the bar. Icons: icons only, packed to the left.',
     accent: 'The accent color of pressed buttons, highlights and the play button. Off: no accent, buttons match the Dark or Light theme. Until you pick one, Classic uses green and the other layouts blue.',
     accentCustom: 'Pick any color for the accent. Its lighter and darker shades are worked out from it.',
-    logo: 'Songsterr’s logo on the color theme. Light: always white. Dark: always near-black. Auto: white, or near-black when the color is too pale for white.',
+    logo: 'Songsterr’s logo, and the word on the “plus” tag, on the color theme. Light: always white. Dark: always near-black. Auto: white, or near-black when the color is too pale for white.',
     theme: 'Dark or light controls, menus and panels. Auto follows Songsterr’s own theme setting, so the controls and the tab stay in the same scheme.',
     density: 'Size of the player buttons: Compact is 32px tall, Comfortable 38px.',
     animations: 'On: windows, menus and buttons slide and fade. Off: they open and change instantly. The tab and the playback cursor are not affected.',

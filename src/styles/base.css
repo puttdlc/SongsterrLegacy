@@ -1167,6 +1167,16 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) {
 html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
   fill: var(--sc-on-accent);
 }
+/* Popup "Logo": Light or Dark goes for the tag's word too, with the logo's own
+   colors (header.css). Not with Color theme Off, where the tag is a plain
+   grey one and its word has to be the text color. */
+html.sc-enabled:not(#sc-specificity, .sc-accent-off).sc-logo-light :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
+  fill: #ffffff;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.45));   /* readable on a pale color */
+}
+html.sc-enabled:not(#sc-specificity, .sc-accent-off).sc-logo-dark :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
+  fill: #161616;
+}
 
 /* ---------------------------------------------------------------------------
  * tags.moderator: the small Songsterr logo before a moderator's name
