@@ -169,12 +169,12 @@
     });
   }
 
-  // The color pickers (color-picker.js) each work on a hidden input: moving one
+  // The color pickers (src/color-picker.js) each work on a hidden input: moving one
   // only shows, settling on a color goes down the form's change path.
   for (const host of form.querySelectorAll('.color-pick')) {
     const name = host.dataset.for;
     const input = form.elements[name];
-    pickers[name] = window.scColorPicker(host, {
+    pickers[name] = globalThis.scColorPicker(host, {
       label: host.dataset.label,
       onPreview: (hex) => {
         render({ ...current, [name]: hex });

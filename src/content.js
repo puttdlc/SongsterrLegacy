@@ -1451,7 +1451,7 @@
       ['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['off', 'Off']] },
     { key: 'noteFlash', title: 'Note flash', kind: 'feature', section: 'Extras for playing along', hint: 'Notes light up as they play' },
     { key: 'flashColor', title: 'Flash color', kind: 'choice', under: 'noteFlash', options: [
-      ['orange', 'Orange'], ['pink', 'Pink'], ['theme', 'Theme']] },   // (custom: only in the popup, which has the picker)
+      ['orange', 'Orange'], ['pink', 'Pink'], ['theme', 'Theme'], ['custom', 'Custom']] },   // (custom opens the picker, welcomePicker)
     { key: 'immerse', title: 'Immerse mode', kind: 'feature', section: 'Extras for playing along', hint: 'Zooms in on what you play' },
     { key: 'immerseStyle', title: 'Immerse mode style', kind: 'choice', under: 'immerse', options: [
       ['pages', 'Pages'], ['scroll', 'Side scroll']] }
@@ -1588,6 +1588,7 @@
       }
       btn.addEventListener('click', () => {
         save({ [row.key]: value });
+        if (row.key === 'flashColor') toggleWelcomePicker(value === 'custom' && !welcomePicker, btn);
       });
       options.append(btn);
     }
@@ -1595,6 +1596,73 @@
     group.append(options);
     return group;
   }
+
+  // Flash color "Custom": the color picker (color-picker.js) in a panel beside
+  // the card, which has no room left for it. Where the window is too narrow for
+  // that it lies over the Immerse mode tile, so the flash preview stays in sight.
+  let welcomePicker = null;   // { el, picker, button }
+  function toggleWelcomePicker(open, button) {
+    if (!open) {
+      if (welcomePicker) welcomePicker.el.remove();
+      welcomePicker = null;
+      return;
+    }
+    const el = document.createElement('div');
+    el.className = 'sc-wl-picker';
+    el.setAttribute('role', 'group');
+    el.setAttribute('aria-label', 'Custom flash color');
+    const head = document.createElement('div');
+    head.className = 'sc-wl-label';
+    head.textContent = 'Custom flash color';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'sc-wl-option';
+    close.textContent = 'Done';
+    close.addEventListener('click', () => {
+      toggleWelcomePicker(false);
+      button.focus();
+    });
+    head.append(close);
+    const host = document.createElement('div');
+    el.append(head, host);
+    const show = (hex) => {
+      syncFlashColor();
+      welcomeEl.style.setProperty('--sc-wl-custom', hex);
+    };
+    const picker = globalThis.scColorPicker(host, {
+      label: 'Custom flash color',
+      onPreview: (hex) => {
+        preview.flashCustom = hex;
+        show(hex);
+      },
+      onPick: (hex) => {
+        delete preview.flashCustom;
+        save({ flashCustom: hex });
+      }
+    });
+    welcomePicker = { el, picker, button };
+    picker.set(settings.flashCustom);
+    welcomeEl.append(el);
+    placeWelcomePicker();
+    picker.focus();
+  }
+
+  function placeWelcomePicker() {
+    if (!welcomePicker) return;
+    const { el, button } = welcomePicker;
+    const GAP = 10;
+    const card = welcomeEl.querySelector('.sc-wl-card').getBoundingClientRect();
+    const col = button.closest('.sc-wl-col').getBoundingClientRect();
+    const { width, height } = el.getBoundingClientRect();
+    const beside = card.left - GAP - width;
+    const left = beside >= GAP ? beside : Math.max(GAP, Math.min(col.right + GAP, window.innerWidth - width - GAP));
+    // Stacked tiles (narrow window): above the row, or it would cover its own button.
+    const stacked = left < col.right && beside < GAP;
+    const top = stacked ? button.getBoundingClientRect().top - GAP - height : button.getBoundingClientRect().bottom - height;
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(Math.max(GAP, Math.min(top, window.innerHeight - height - GAP)))}px`;
+  }
+  window.addEventListener('resize', placeWelcomePicker, { passive: true });
 
   function buildWelcome() {
     const el = document.createElement('div');
@@ -1664,6 +1732,10 @@
     });
     card.append(more, done);
     el.append(card);
+    // A press beside the picker closes it ("Custom" itself toggles it).
+    el.addEventListener('pointerdown', (event) => {
+      if (welcomePicker && !welcomePicker.el.contains(event.target) && !welcomePicker.button.contains(event.target)) toggleWelcomePicker(false);
+    });
     // Keys typed in the card (arrows, space) must not reach Songsterr's
     // shortcuts (seek, play).
     el.addEventListener('keydown', (event) => {
@@ -1680,9 +1752,15 @@
         next.click();
         return;
       }
+      if (event.key === 'Escape' && welcomePicker) {
+        const { button } = welcomePicker;
+        toggleWelcomePicker(false);
+        button.focus();
+      }
       if (event.key !== 'Tab') return;
-      // Tab goes round inside the card.
-      const stops = [...el.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
+      // Tab goes round inside the card (and the picker, while open).
+      const stops = [...el.querySelectorAll('button, input, [role="slider"]')]
+        .filter((b) => b.tabIndex === 0 && b.checkVisibility() && (b.type !== 'radio' || b.checked));
       const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
       if (event.target === edge || (event.shiftKey && event.target === el)) {
         event.preventDefault();
@@ -1697,6 +1775,7 @@
    *  transitionend. */
   function fadeWelcome() {
     if (welcomeLeaving) return;
+    toggleWelcomePicker(false);
     const el = welcomeEl;
     const finish = (keep) => {
       clearTimeout(welcomeLeaving);
@@ -1734,7 +1813,11 @@
       btn.tabIndex = on ? 0 : -1;
     }
     for (const group of welcomeEl.querySelectorAll('[data-under]')) group.hidden = !settings[group.dataset.under];
-    welcomeEl.style.setProperty('--sc-wl-custom', settings.flashCustom);
+    welcomeEl.style.setProperty('--sc-wl-custom', preview.flashCustom || settings.flashCustom);
+    if (welcomePicker) {
+      welcomePicker.picker.set(settings.flashCustom);
+      if (!settings.noteFlash || settings.flashColor !== 'custom') toggleWelcomePicker(false);
+    }
     welcomeEl.dataset.flash = settings.flashColor;   // the preview's color
     for (const row of welcomeEl.querySelectorAll('.sc-wl-options')) {
       // (nothing chosen, e.g. a custom color: the row must stay reachable)

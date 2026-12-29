@@ -34,10 +34,12 @@
         "src/styles/menus.css",
         "src/styles/header.css",
         "src/styles/classic-menu.css",
-        "src/styles/minimal-menu.css"
+        "src/styles/minimal-menu.css",
+        "src/styles/color-picker.css"
       ],
       "js": [
         "src/selectors.js",
+        "src/color-picker.js",
         "src/content.js"
       ]
     },

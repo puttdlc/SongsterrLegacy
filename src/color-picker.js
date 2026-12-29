@@ -1,12 +1,15 @@
 /*
- * Classic Skin: the popup's color picker, laid out like Blender's.
+ * Classic Skin: the color picker, laid out like Blender's. A module of its own:
+ * the popup loads it (popup.html) and so does the page, for the welcome card
+ * (manifest.json, content.js). Looks: src/styles/color-picker.css.
+ *
  * A wheel (angle = hue, distance from the middle = saturation) with a
  * brightness bar beside it, and the same color as numbers: RGB, HSL or Hex.
  * The color is kept as HSV with fractions, so black, grey and white don't
  * forget their hue, and typed numbers stay what was typed.
  *
  *   const picker = scColorPicker(host, { label, onPreview, onPick });
- *   picker.set('#2f9e44');  picker.disable(true);
+ *   picker.set('#2f9e44');  picker.disable(true);  picker.focus();
  *
  * onPreview(hex) runs with every movement, onPick(hex) once it settles: on
  * release, or a moment after the last key. Only onPick should save (Chrome
@@ -84,8 +87,8 @@
 
   let count = 0;
 
-  window.scColorPicker = (host, { label, onPreview, onPick }) => {
-    const id = `cp-${++count}`;
+  globalThis.scColorPicker = (host, { label, onPreview, onPick }) => {
+    const id = `sc-cp-${++count}`;
     let h = 0, s = 0, v = 0;
     let slSat = 0;              // HSL's saturation, which white and black don't have
     let mode = 'rgb';
@@ -97,16 +100,16 @@
     const hexNow = () => toHex(hsvToRgb(h, s, v));
 
     // ---------- Building ----------
-    host.classList.add('cp');
-    const wheel = make('div', 'cp-wheel', { role: 'slider', 'aria-label': `${label}: hue and saturation`, 'aria-valuemin': 0, 'aria-valuemax': 360 });
-    const dot = make('i', 'cp-dot');
-    wheel.append(make('i', 'cp-shade'), dot);
-    const bar = make('div', 'cp-bar', { role: 'slider', 'aria-orientation': 'vertical', 'aria-label': `${label}: brightness`, 'aria-valuemin': 0, 'aria-valuemax': 100 });
-    const notch = make('i', 'cp-notch');
+    host.classList.add('sc-cp');
+    const wheel = make('div', 'sc-cp-wheel', { role: 'slider', 'aria-label': `${label}: hue and saturation`, 'aria-valuemin': 0, 'aria-valuemax': 360 });
+    const dot = make('i', 'sc-cp-dot');
+    wheel.append(make('i', 'sc-cp-shade'), dot);
+    const bar = make('div', 'sc-cp-bar', { role: 'slider', 'aria-orientation': 'vertical', 'aria-label': `${label}: brightness`, 'aria-valuemin': 0, 'aria-valuemax': 100 });
+    const notch = make('i', 'sc-cp-notch');
     bar.append(notch);
 
-    const side = make('div', 'cp-side');
-    const tabs = make('div', 'seg', { role: 'radiogroup', 'aria-label': `${label}: show as` });
+    const side = make('div', 'sc-cp-side');
+    const tabs = make('div', 'sc-cp-tabs', { role: 'radiogroup', 'aria-label': `${label}: show as` });
     const pages = {};
     const fields = [];
     for (const [key, { name, parts }] of Object.entries(MODES)) {
@@ -119,9 +122,9 @@
       tab.append(radio, text);
       tabs.append(tab);
 
-      const page = pages[key] = make('div', 'cp-page');
+      const page = pages[key] = make('div', 'sc-cp-page');
       parts.forEach(([letter, full, max, unit], i) => {
-        const field = make('label', 'cp-num', { title: `${full}. Drag sideways, or click to type or paste (a whole color works too). Hold Shift while dragging for small steps.` });
+        const field = make('label', 'sc-cp-num', { title: `${full}. Drag sideways, or click to type or paste (a whole color works too). Hold Shift while dragging for small steps.` });
         const tag = make('span');
         tag.textContent = letter;
         const input = make('input', '', { type: 'number', min: 0, max, step: 1, 'aria-label': `${label}: ${full.toLowerCase()}` });
@@ -135,13 +138,22 @@
         fields.push({ mode: key, i, max, field, input });
       });
     }
-    const hexField = make('input', 'hex-input', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off', 'aria-label': `${label}: hex code` });
-    const sample = make('div', 'cp-sample');
+    const hexField = make('input', 'sc-cp-text', { type: 'text', maxlength: 7, spellcheck: 'false', autocomplete: 'off', 'aria-label': `${label}: hex code` });
+    const sample = make('div', 'sc-cp-sample');
     pages.hex.append(hexField, sample);
+    // All three at once, below the three (which stay the main way).
+    const whole = make('input', 'sc-cp-text', { type: 'text', spellcheck: 'false', autocomplete: 'off', placeholder: '255, 255, 255', title: 'All three at once, e.g. 255, 255, 255', 'aria-label': `${label}: red, green and blue, separated by commas` });
+    pages.rgb.append(whole);
     side.append(tabs, ...Object.values(pages));
     host.append(wheel, bar, side);
-    // Its own fields are no settings: popup.js saves whatever changes in the form.
-    host.addEventListener('change', (event) => event.stopPropagation());
+    // Its own fields are no settings (popup.js saves whatever changes in the
+    // form), and what is typed here is no shortcut of the page's. Tab and
+    // Escape are left to whoever opened it.
+    for (const type of ['change', 'input', 'keydown', 'keyup', 'keypress', 'paste', 'copy', 'cut']) {
+      host.addEventListener(type, (event) => {
+        if (event.key !== 'Tab' && event.key !== 'Escape') event.stopPropagation();
+      });
+    }
 
     // ---------- Showing ----------
     const numbers = () => {
@@ -150,11 +162,13 @@
       return [h, (light < 1e-6 || light > 1 - 1e-6 ? slSat : sat) * 100, light * 100];
     };
 
+    const wholeNow = () => hsvToRgb(h, s, v).map((n) => Math.round(n * 255)).join(', ');
+
     function draw() {
       const hex = hexNow();
       const angle = h * Math.PI / 180;
-      host.style.setProperty('--cp', hex);
-      host.style.setProperty('--cp-full', toHex(hsvToRgb(h, s, 1)));
+      host.style.setProperty('--sc-cp', hex);
+      host.style.setProperty('--sc-cp-full', toHex(hsvToRgb(h, s, 1)));
       wheel.style.setProperty('--dark', String((1 - v) * 0.8));   // (never quite black: the hues stay findable)
       dot.style.left = `${50 + 50 * s * Math.sin(angle)}%`;
       dot.style.top = `${50 - 50 * s * Math.cos(angle)}%`;
@@ -174,6 +188,7 @@
         }
       }
       if (hexField !== document.activeElement) hexField.value = hex;
+      if (whole !== document.activeElement) whole.value = wholeNow();
     }
 
     // ---------- Changing ----------
@@ -221,6 +236,14 @@
       // Black: hslToHsv can't tell its saturation, the wheel's dot stays put.
       if (!next[2]) next[1] = s;
       change(next);
+    }
+
+    /** What readColor made of a text. */
+    function changeTo(color) {
+      if (color.mode === 'hsl') {
+        slSat = color.parts[1] / 100;
+        changeHsl(color.parts);
+      } else changeRgb(color.parts.map((n) => n / 255));
     }
 
     /** Runs move(event) from the press until the release, then saves. */
@@ -310,19 +333,22 @@
       if (hex && hex !== hexNow()) changeRgb(fromHex(hex));
     });
     hexField.addEventListener('blur', draw);
+    whole.addEventListener('input', () => {
+      const color = readColor(whole.value, 'rgb');
+      if (color) changeTo(color);
+    });
+    whole.addEventListener('blur', draw);
     // A whole color pasted into any field fills in all of them.
     side.addEventListener('paste', (event) => {
       const color = event.clipboardData && readColor(event.clipboardData.getData('text'), mode);
       if (!color) return;                              // e.g. a single number: as usual
       event.preventDefault();
-      if (color.mode === 'hsl') {
-        slSat = color.parts[1] / 100;
-        changeHsl(color.parts);
-      } else changeRgb(color.parts.map((n) => n / 255));
+      changeTo(color);
       // (draw leaves the focused field alone)
       const now = mode === 'hex' ? [] : numbers();
       for (const f of fields) if (f.mode === mode) f.input.value = Math.round(now[f.i]);
       if (mode === 'hex') hexField.value = hexNow();
+      whole.value = wholeNow();
       event.target.select();
     });
     side.addEventListener('keydown', (event) => {
@@ -333,6 +359,9 @@
     });
     // Closing the popup right after a change must not lose it.
     window.addEventListener('pagehide', () => { if (settle || held) done(); });
+
+    for (const el of [wheel, bar]) el.tabIndex = 0;
+    draw();
 
     return {
       set(hex) {
@@ -345,9 +374,10 @@
         }
         draw();
       },
+      focus() { wheel.focus({ preventScroll: true }); },
       disable(value) {
         off = value;
-        host.classList.toggle('cp-off', off);
+        host.classList.toggle('sc-cp-off', off);
         for (const el of [wheel, bar]) {
           el.tabIndex = off ? -1 : 0;
           el.setAttribute('aria-disabled', String(off));

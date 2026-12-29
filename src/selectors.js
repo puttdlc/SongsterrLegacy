@@ -97,7 +97,8 @@
 
     welcome: {
       status: 'styled',
-      card: { sel: '#sc-welcome', tier: 'id', note: "Ours: first-run welcome card appended to <body> by content.js (new users only, until \"Got it.\")." }
+      card: { sel: '#sc-welcome', tier: 'id', note: "Ours: first-run welcome card appended to <body> by content.js (new users only, until \"Got it.\")." },
+      picker: { sel: '#sc-welcome > .sc-wl-picker', tier: 'id', note: 'Ours: the color picker (src/color-picker.js) for the custom flash color, beside the card.' }
     },
 
     tracklist: {

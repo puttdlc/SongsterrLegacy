@@ -1654,6 +1654,31 @@ html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-pic i { display: none; }
 html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-orange { background: #f76707; }
 html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-pink   { background: #e64980; }
 html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-theme  { background: var(--sc-accent); }
+html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-custom { background: var(--sc-wl-custom, #f76707); }
+/* "Custom": the color picker's panel (content.js places it). */
+html.sc-enabled #sc-welcome .sc-wl-picker {
+  position: fixed;
+  width: 336px;
+  max-width: calc(100vw - 20px);
+  padding: 10px 12px 12px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius-panel);
+  background: var(--sc-surface);
+  box-shadow: var(--sc-bevel), 0 8px 28px rgba(0, 0, 0, 0.45);
+  animation: sc-welcome-fade 0.15s ease-out;
+}
+html.sc-enabled #sc-welcome .sc-wl-picker > .sc-wl-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+html.sc-enabled #sc-welcome .sc-wl-picker .sc-wl-option {
+  padding: 3px 12px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
 html.sc-enabled #sc-welcome .sc-wl-note {
   margin: 6px 0 0;
   font-size: 11px;

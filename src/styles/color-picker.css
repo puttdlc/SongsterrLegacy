@@ -1,0 +1,196 @@
+/*
+ * Classic Skin: the color picker (src/color-picker.js), in the popup and on the
+ * page's welcome card. Everything hangs on its host, .sc-cp, and only uses
+ * tokens that both have (popup.css, tokens.css).
+ * Wheel and brightness bar on the left, the color as numbers on the right.
+ */
+.sc-cp {
+  --sc-cp-size: 146px;
+  display: grid;
+  grid-template-columns: var(--sc-cp-size) 16px minmax(0, 1fr);
+  column-gap: 12px;
+  color: var(--sc-text);
+  font: 13px/1.25 var(--sc-font);
+}
+.sc-cp, .sc-cp * { box-sizing: border-box; }
+.sc-cp-wheel,
+.sc-cp-bar {
+  position: relative;
+  height: var(--sc-cp-size);
+  box-shadow: 0 0 0 1px var(--sc-border), 0 1px 3px 1px var(--sc-shade);
+  cursor: crosshair;
+  touch-action: none;
+}
+.sc-cp-wheel {
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0)),
+    conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.sc-cp-shade {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #000;
+  opacity: var(--dark, 0);
+}
+.sc-cp-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--sc-cp);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.sc-cp-bar {
+  border-radius: var(--sc-radius);
+  background: linear-gradient(to bottom, var(--sc-cp-full), #000);
+  cursor: ns-resize;
+}
+.sc-cp-notch {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  height: 6px;
+  margin-top: -3px;
+  border: 1px solid rgba(0, 0, 0, 0.65);
+  border-radius: 2px;
+  background: #fff;
+}
+.sc-cp-wheel:focus-visible,
+.sc-cp-bar:focus-visible {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: 2px;
+}
+.sc-cp-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* RGB | HSL | Hex */
+.sc-cp-tabs { display: flex; }
+.sc-cp-tabs label {
+  position: relative;
+  flex: 1 1 0;
+  margin: 0 0 0 -1px;
+}
+.sc-cp-tabs label:first-child { margin-left: 0; }
+.sc-cp-tabs input {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.sc-cp-tabs span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border: 1px solid var(--sc-border);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+  cursor: pointer;
+  user-select: none;
+}
+.sc-cp-tabs label:first-child span { border-radius: var(--sc-radius) 0 0 var(--sc-radius); }
+.sc-cp-tabs label:last-child span { border-radius: 0 var(--sc-radius) var(--sc-radius) 0; }
+.sc-cp-tabs input:not(:checked) + span:hover { background: var(--sc-btn-bg-hover); }
+.sc-cp-tabs input:checked + span {
+  background: var(--sc-selected-bg);
+  box-shadow: var(--sc-bevel-pressed);
+  color: var(--sc-selected-fg);
+  font-weight: 600;
+}
+.sc-cp-tabs input:focus-visible + span {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--sc-focus);
+  outline-offset: -2px;
+}
+
+/* Fields: numbers filled up to their value, and plain text. */
+.sc-cp-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+}
+.sc-cp-page[hidden] { display: none; }
+.sc-cp .sc-cp-num,
+.sc-cp .sc-cp-text {
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 22px;
+  max-height: 30px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-surface-sunken);
+  box-shadow: var(--sc-bevel-pressed);
+  color: var(--sc-text);
+}
+.sc-cp .sc-cp-num {
+  display: flex;
+  align-items: center;
+  background:
+    linear-gradient(var(--sc-selected-bg), var(--sc-selected-bg)) 0 0 / var(--fill, 0%) 100% no-repeat,
+    var(--sc-surface-sunken);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.sc-cp .sc-cp-num:hover { border-color: var(--sc-text-muted); }
+.sc-cp .sc-cp-num:focus-within,
+.sc-cp .sc-cp-text:focus {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: -1px;
+}
+.sc-cp-num span { color: var(--sc-text-muted); }
+.sc-cp .sc-cp-num input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  height: auto;
+  margin: 0;
+  padding: 0 1px 0 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--sc-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  cursor: inherit;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.sc-cp .sc-cp-num input:focus { cursor: text; }
+.sc-cp-num input::-webkit-inner-spin-button,
+.sc-cp-num input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+.sc-cp .sc-cp-text {
+  font: 12px ui-monospace, monospace;
+  text-transform: uppercase;
+}
+.sc-cp-text::placeholder { color: var(--sc-text-muted); opacity: 0.7; }
+.sc-cp-sample {
+  flex: 1;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-cp);
+}
+.sc-cp-page > .sc-cp-text:has(+ .sc-cp-sample) { flex: 0 0 28px; }
+.sc-cp-off {
+  opacity: 0.5;
+  pointer-events: none;
+}
