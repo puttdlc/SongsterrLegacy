@@ -15,8 +15,21 @@
     }
   },
   "permissions": [
-    "storage"
+    "storage",
+    "scripting"
   ],
+  "host_permissions": [
+    "*://*.songsterr.com/*"
+  ],
+  "optional_host_permissions": [
+    "*://www.youtube.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js",
+    "scripts": [
+      "src/background.js"
+    ]
+  },
   "content_scripts": [
     {
       "matches": [
@@ -53,19 +66,6 @@
         "src/page-scroll.js",
         "src/page-flash.js",
         "src/page-immerse.js"
-      ]
-    },
-    {
-      "matches": [
-        "*://www.youtube.com/embed/*"
-      ],
-      "include_globs": [
-        "*origin=*songsterr.com*"
-      ],
-      "run_at": "document_start",
-      "all_frames": true,
-      "js": [
-        "src/video-pitch.js"
       ]
     }
   ],

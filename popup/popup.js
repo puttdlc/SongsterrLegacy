@@ -35,6 +35,7 @@
     videoPitch: 0            // semitones, read by src/video-pitch.js
   };
   const PITCH_MAX = 12;
+  const YOUTUBE = { origins: ['*://www.youtube.com/*'] };   // optional, asked for by Video pitch
   const ACCENT_COLORS = { blue: '#3a82e4', green: '#2f9e44', red: '#d64545', off: '#8b8f97' };
 
   const form = document.getElementById('settings');
@@ -184,8 +185,19 @@
 
   for (const btn of pitchButtons) {
     const step = Number(btn.dataset.pitchStep);
-    btn.addEventListener('click', () => save({ videoPitch: step ? current.videoPitch + step : 0 }));
+    btn.addEventListener('click', async () => {
+      const videoPitch = step ? current.videoPitch + step : 0;
+      // Saved first: the browser's question may close the popup. Asks only
+      // while access is missing (background.js takes it from there).
+      const allowed = videoPitch ? chrome.permissions.request(YOUTUBE) : true;
+      save({ videoPitch });
+      if (!await allowed) save({ videoPitch: 0 });
+    });
   }
+  // Said no with the popup closed: the pitch isn't really changed.
+  chrome.permissions.contains(YOUTUBE).then((allowed) => {
+    if (!allowed) chrome.storage.sync.get({ videoPitch: 0 }).then((stored) => { if (stored.videoPitch) save({ videoPitch: 0 }); });
+  });
 
   // While the accent is "auto", the color it stands for is shown checked, and
   // clicking a checked radio fires no change event. Treat that click as
@@ -229,7 +241,7 @@
     noteFlash: 'Experimental. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. Tied notes light up and fade as one. May stop working with future Songsterr updates.',
     flashColor: 'Color of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
     flashCustom: 'Pick any color for the note flash.',
-    videoPitch: 'Experimental. Plays the YouTube video (Orig.) higher or lower without changing its speed. Best within 2 or 3 semitones. It stays set for every song until you reset it, and the tab itself doesn\u2019t change.',
+    videoPitch: 'Experimental. Plays the YouTube video (Orig.) higher or lower without changing its speed. The first time, your browser asks for access to youtube.com, because the sound is inside YouTube\u2019s player; it is only used there, on Songsterr. Best within 2 or 3 semitones. It stays set for every song until you reset it, and the tab itself doesn\u2019t change.',
     showAuthor: 'Shows “Last edited by <name>” under the song title. The name opens the tab’s History.',
     navCollapsed: 'Fusion quick menu only. Collapsed tucks the bottom-left menu away. The tab at the bottom left of the page does the same.',
     paneMinimized: 'Fusion controls only. Minimised keeps just the favourite / display mode / editor strip. The chevron at the end of that strip does the same.',

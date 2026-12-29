@@ -1,8 +1,9 @@
 /*
  * Classic Skin: video pitch (experimental)
  * Runs inside the YouTube player that Songsterr embeds (Orig.), and in no
- * other YouTube player (manifest.json, include_globs). Plays the video's sound
- * through pitch-worklet.js, `videoPitch` semitones up or down.
+ * other YouTube player. Only there once access to youtube.com was allowed from
+ * the popup (background.js). Plays the video's sound through pitch-worklet.js,
+ * `videoPitch` semitones up or down.
  *
  * At 0 nothing is touched. Once a video's sound has been routed through here
  * that can't be undone until the player reloads, so it only happens when the
@@ -14,6 +15,13 @@
 (() => {
   'use strict';
 
+  // The player's address names the page it is embedded in.
+  const embedder = new URLSearchParams(location.search).get('origin') || '';
+  if (!/^https?:\/\/([^/]+\.)?songsterr\.com$/.test(embedder)) return;
+  // Put into open tabs as well as registered for new ones: run once.
+  if (globalThis.scVideoPitch) return;
+  globalThis.scVideoPitch = true;
+
   const DEFAULTS = { enabled: true, videoPitch: 0 };
   const MAX = 12;
 
@@ -21,7 +29,8 @@
   let context = null;
   let shifter = null;
   let loading = null;
-  let video = null;
+  // (already there when access is allowed while a song is playing)
+  let video = [...document.querySelectorAll('video')].find((el) => !el.paused) || null;
   const sources = new WeakMap();   // <video> -> its sound (can be taken only once)
 
   function report(state) {
