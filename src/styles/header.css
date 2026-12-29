@@ -287,6 +287,27 @@ html.sc-enabled #logo svg {
   color: var(--sc-on-accent);
   filter: var(--sc-logo-shade, none);
 }
+/* Its own switch on a custom color: --sc-on-accent's, or later as the mark is
+   big, and in the dark theme the sweep behind it is darker than the color.
+   The lighter that color, the more a white logo needs its outline. */
+@supports (color: oklch(from red l c h)) {
+  html.sc-enabled.sc-accent-custom #logo svg {
+    --sc-logo-turn: 0.81;
+    --sc-logo-ink: oklch(from var(--sc-accent-base, #3a82e4) clamp(0.2, (var(--sc-logo-turn) - l) * 1000000, 1) 0 0);
+    --sc-logo-line: oklch(from var(--sc-accent-base, #3a82e4) 0 0 0 / clamp(0, min((l - 0.6) * 3, (var(--sc-logo-turn) - l) * 1000000), 0.5));
+    fill: var(--sc-logo-ink);
+    color: var(--sc-logo-ink);
+    filter: drop-shadow(0 0 1px var(--sc-logo-line));
+  }
+  html.sc-enabled.sc-accent-custom:is(.sc-theme-dark, .sc-theme-auto[color-scheme="dark"]):not(.sc-flat) #logo svg {
+    --sc-logo-turn: 0.87;
+  }
+  @media (prefers-color-scheme: dark) {
+    html.sc-enabled.sc-accent-custom.sc-theme-auto:not([color-scheme="light"], .sc-flat) #logo svg {
+      --sc-logo-turn: 0.87;
+    }
+  }
+}
 html.sc-enabled:is(.sc-accent-blue, .sc-accent-off) #logo svg {
   fill: #ffffff;               /* Off's on-accent is the text color */
   color: #ffffff;

@@ -146,7 +146,7 @@ html.sc-enabled.sc-theme-auto[color-scheme="light"] {
      button is the darker one). Its text is white unless the tint is very
      pale (a light custom color), then dark. */
   --sc-source-on:            color-mix(in srgb, var(--sc-accent-bg) 78%, white);
-  --sc-source-on-text:       oklch(from var(--sc-source-on) clamp(0.2, (0.85 - l) * 1000, 1) 0 0);
+  --sc-source-on-text:       oklch(from var(--sc-source-on) clamp(0.2, (0.85 - l) * 1000000, 1) 0 0);
 }
 
 @media (prefers-color-scheme: light) {
@@ -194,7 +194,7 @@ html.sc-enabled.sc-theme-auto[color-scheme="light"] {
     --sc-play-pressed-bottom:  color-mix(in srgb, var(--sc-accent-bg) 88%, white);
     --sc-accent-pressed-shade: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
     --sc-source-on:            color-mix(in srgb, var(--sc-accent-bg) 78%, white);
-    --sc-source-on-text:       oklch(from var(--sc-source-on) clamp(0.2, (0.85 - l) * 1000, 1) 0 0);
+    --sc-source-on-text:       oklch(from var(--sc-source-on) clamp(0.2, (0.85 - l) * 1000000, 1) 0 0);
   }
 }
 
@@ -293,10 +293,11 @@ html.sc-enabled:not(#sc-specificity).sc-accent-off:is(.sc-theme-light, .sc-theme
   }
 }
 /* Text and icons on Green / Red / Custom fills: white on mid and dark
-   colors, near-black on light ones (a pale custom pick), whichever reads.
-   The switch sits at oklch lightness 0.66, where white drops below 3:1. */
+   colors, near-black on pale ones. White is kept for longer than its measured
+   contrast asks for (user: orange, olive and light purple read better with
+   it): the switch sits at oklch lightness 0.81. */
 @supports (color: oklch(from red l c h)) {
   html.sc-enabled:not(#sc-specificity):is(.sc-accent-green, .sc-accent-red, .sc-accent-custom) {
-    --sc-on-accent: oklch(from var(--sc-accent-base, #3a82e4) clamp(0.2, (0.66 - l) * 1000, 1) 0 0);
+    --sc-on-accent: oklch(from var(--sc-accent-base, #3a82e4) clamp(0.2, (0.81 - l) * 1000000, 1) 0 0);
   }
 }
