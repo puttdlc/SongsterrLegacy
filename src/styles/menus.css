@@ -598,6 +598,22 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal
   --button-text-active: var(--sc-text);
 }
 
+/* New tab page: "Create blank tab" under the "or" line (a link when signed
+   out) was flat grey on grey. Busy, it keeps Songsterr's progress line. */
+html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="_separator"] ~ *, [class*="_separator"] ~ * *):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_processing"]) {
+  border: 1px solid var(--sc-border);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="_separator"] ~ *, [class*="_separator"] ~ * *):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_processing"]):not(:disabled):hover {
+  background: var(--sc-btn-bg-hover);
+}
+html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="_separator"] ~ *, [class*="_separator"] ~ * *):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_processing"]):not(:disabled):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+
 /* Submit buttons (Print, the mixer's "Add track" link in the editor ...):
    flat accent slab -> the bevelled accent button of the Classic play button. */
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"] {
