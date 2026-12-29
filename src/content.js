@@ -100,10 +100,14 @@
     return s.layout === 'classic' ? 'green' : 'blue';
   }
 
+  // Custom colors the popup's picker is being dragged over (see the end): shown
+  // on the page, never stored. Dropped once a color is saved or the popup closes.
+  const preview = {};
+
   // The custom color is the one value CSS can't hold as a class, so it goes
   // on <html> as an inline custom property (tokens.css derives the rest).
   function syncAccentColor() {
-    const value = settings.enabled && accentFor(settings) === 'custom' ? settings.accentCustom : '';
+    const value = settings.enabled && accentFor(settings) === 'custom' ? preview.accentCustom || settings.accentCustom : '';
     if (root.style.getPropertyValue('--sc-accent-base') === value) return;
     if (value) root.style.setProperty('--sc-accent-base', value);
     else root.style.removeProperty('--sc-accent-base');
@@ -114,7 +118,7 @@
   const FLASH_COLORS = { orange: '#f76707', pink: '#e64980' };
   function syncFlashColor() {
     const value = !settings.enabled || !settings.noteFlash ? ''
-      : settings.flashColor === 'custom' ? settings.flashCustom : FLASH_COLORS[settings.flashColor] || '';
+      : settings.flashColor === 'custom' ? preview.flashCustom || settings.flashCustom : FLASH_COLORS[settings.flashColor] || '';
     if (root.style.getPropertyValue('--sc-flash-color') === value) return;
     if (value) root.style.setProperty('--sc-flash-color', value);
     else root.style.removeProperty('--sc-flash-color');
@@ -1796,6 +1800,7 @@
       }
       const next = { ...settings };
       for (const [key, { newValue }] of Object.entries(changes)) {
+        delete preview[key];
         if (key in DEFAULTS) next[key] = newValue === undefined ? DEFAULTS[key] : newValue;
       }
       apply(next);
@@ -1837,6 +1842,32 @@
         path: location.pathname,
         enabled: settings.enabled,
         results: typeof globalThis.scDiagnose === 'function' ? globalThis.scDiagnose() : []
+      });
+    });
+
+    // The popup's color picker, while open: { accentCustom: '#rrggbb' } or
+    // { flashCustom: ... } for every movement. At most one restyle per frame.
+    chrome.runtime.onConnect.addListener((port) => {
+      if (port.name !== 'sc:preview') return;
+      let frame = 0;
+      const show = () => {
+        frame = 0;
+        syncAccentColor();
+        syncFlashColor();
+      };
+      port.onMessage.addListener((colors) => {
+        for (const key of ['accentCustom', 'flashCustom']) {
+          if (/^#[0-9a-f]{6}$/i.test(String(colors && colors[key]))) preview[key] = colors[key];
+        }
+        if (!frame) frame = requestAnimationFrame(show);
+      });
+      // Closed: back to what is stored. (a last color may still be on its way there)
+      port.onDisconnect.addListener(() => {
+        setTimeout(() => {
+          delete preview.accentCustom;
+          delete preview.flashCustom;
+          show();
+        }, 500);
       });
     });
   } catch (_) { /* ignore */ }

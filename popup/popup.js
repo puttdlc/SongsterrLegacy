@@ -145,14 +145,41 @@
     chrome.storage.sync.set(patch);
   });
 
+  // While a color is being picked, the Songsterr tabs in view show it too
+  // (content.js sc:preview). Nothing is stored by that. Other tabs refuse the
+  // connection, which is fine.
+  let ports = null;
+  function previewOnPage(colors) {
+    ports ||= chrome.tabs.query({ active: true }).then((tabs) => {
+      const open = new Set();
+      for (const { id } of tabs) {
+        const port = chrome.tabs.connect(id, { name: 'sc:preview', frameId: 0 });
+        port.onDisconnect.addListener(() => {
+          void chrome.runtime.lastError;   // (read, or Chrome logs it)
+          open.delete(port);
+        });
+        open.add(port);
+      }
+      return open;
+    }).catch(() => new Set());
+    ports.then((open) => {
+      for (const port of open) {
+        try { port.postMessage(colors); } catch (_) { open.delete(port); /* its tab just closed */ }
+      }
+    });
+  }
+
   // The color pickers (color-picker.js) each work on a hidden input: moving one
-  // only shows here, settling on a color goes down the form's change path.
+  // only shows, settling on a color goes down the form's change path.
   for (const host of form.querySelectorAll('.color-pick')) {
     const name = host.dataset.for;
     const input = form.elements[name];
     pickers[name] = window.scColorPicker(host, {
       label: host.dataset.label,
-      onPreview: (hex) => render({ ...current, [name]: hex }),
+      onPreview: (hex) => {
+        render({ ...current, [name]: hex });
+        previewOnPage({ [name]: hex });
+      },
       onPick: (hex) => {
         input.value = hex;
         input.dispatchEvent(new Event('change', { bubbles: true }));
