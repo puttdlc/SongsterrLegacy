@@ -1,7 +1,6 @@
 /*
- * Classic Skin: the color picker (src/color-picker.js), in the popup and on the
- * page's welcome card. Everything hangs on its host, .sc-cp, and only uses
- * tokens that both have (popup.css, tokens.css).
+ * Classic Skin: the color picker (src/color-picker.js), in the popup. Everything
+ * hangs on its host, .sc-cp, and uses the popup's tokens (popup.css).
  * Wheel and brightness bar on the left, the color as numbers on the right.
  */
 .sc-cp {

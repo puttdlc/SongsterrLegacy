@@ -1,7 +1,6 @@
 /*
- * Classic Skin: the color picker, laid out like Blender's. A module of its own:
- * the popup loads it (popup.html) and so does the page, for the welcome card
- * (manifest.json, content.js). Looks: src/styles/color-picker.css.
+ * Classic Skin: the color picker, laid out like Blender's. A module of its own,
+ * loaded by the popup (popup.html). Looks: src/styles/color-picker.css.
  *
  * A wheel (angle = hue, distance from the middle = saturation) with a
  * brightness bar beside it, and the same color as numbers: RGB, HSL or Hex.
