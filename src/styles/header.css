@@ -7,7 +7,7 @@
  *   div[class*=_bottomBarWide][data-ready][data-plus]     (nav.bar, position: fixed)
  *     nav#tablist[data-compact]                           (nav.list, flex row-reverse)
  *       div[class*=_bottomBarLeft|_bottomBarCenter|_bottomBarRight]
- *         div[class*=_itemWrapper] > a#menu-<name>[aria-active]   (nav.items)
+ *         div[class*=_itemWrapper] > a#menu-<name>[aria-current]   (nav.items)
  *           div[class*=_icon] (svg) + div[class*=_text]
  *   button#sc-nav-toggle                                  (nav.toggle, ours, in <body>)
  *
@@ -121,17 +121,17 @@ html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:active [class*="_icon"] {
   fill: var(--sc-text);
 }
 
-/* Current page (aria-active="true"): accent tint + inverted bevel + accent
+/* Current page (aria-current; aria-active until Dec 2026): accent tint + inverted bevel + accent
    underline, the horizontal-bar equivalent of the track list's edge bar. */
-html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"][aria-active="true"],
-html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"][aria-active="true"]:hover {
+html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:is([aria-current="page"], [aria-active="true"]),
+html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:is([aria-current="page"], [aria-active="true"]):hover {
   background: var(--sc-selected-bg);
   box-shadow: var(--sc-bevel-pressed), inset 0 -2px 0 var(--sc-accent);
 }
-html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"][aria-active="true"] [class*="_icon"] {
+html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:is([aria-current="page"], [aria-active="true"]) [class*="_icon"] {
   fill: var(--sc-selected-fg);
 }
-html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"][aria-active="true"] [class*="_text"] {
+html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:is([aria-current="page"], [aria-active="true"]) [class*="_text"] {
   color: var(--sc-selected-fg);
 }
 

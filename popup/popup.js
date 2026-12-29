@@ -125,9 +125,6 @@
     if (!(input instanceof HTMLInputElement) || !input.name) return;
     const value = typeof DEFAULTS[input.name] === 'boolean' ? input.value === 'true' : input.value;
     const patch = { [input.name]: value };
-    // Picking a custom color also switches its setting to Custom.
-    if (input.name === 'accentCustom') patch.accent = 'custom';
-    if (input.name === 'flashCustom') patch.flashColor = 'custom';
     // Turning Immerse mode on doesn't zoom in yet: it puts the button on the
     // page, out, and has it explain itself.
     if (input.name === 'immerse' && value) Object.assign(patch, { immerseView: false, immerseHint: true });

@@ -661,7 +661,7 @@ html.sc-enabled.sc-layout-classic #controls > div[data-sc-video-wrap]:not(#contr
 }
 html.sc-enabled.sc-layout-classic #controls > div[data-sc-video-wrap]:not(#controls-panel-handle) > [class*="_panel"] {
   box-sizing: border-box;
-  max-height: calc(100vh - var(--sc-classic-h) - 24px);
+  max-height: calc(100vh - var(--sc-classic-h) - var(--sc-top-inset, 0px) - 24px);
   padding-top: 12px;
   overflow: auto;
   border-top: 1px solid var(--sc-border);

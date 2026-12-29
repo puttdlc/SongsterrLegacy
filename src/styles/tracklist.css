@@ -219,8 +219,9 @@ html.sc-enabled [class*="_mixerDiff"] [class*="_item"]:is([class$="_item"], [cla
 html.sc-enabled [class*="_mixerDiff"] [class*="_item"]:is([class$="_item"], [class*="_item "]):hover {
   background: var(--sc-row-hover);
 }
-html.sc-enabled [class*="_mixerDiff"] [class*="_itemActive"],
-html.sc-enabled [class*="_mixerDiff"] [class*="_itemActive"]:hover {
+/* (rows are both `_item` and `_itemActive`: [class] keeps up with the rule above) */
+html.sc-enabled [class*="_mixerDiff"] [class][class*="_itemActive"],
+html.sc-enabled [class*="_mixerDiff"] [class][class*="_itemActive"]:hover {
   background: var(--sc-selected-bg);
   box-shadow: inset 3px 0 0 var(--sc-accent);
   color: var(--sc-selected-fg);

@@ -1748,7 +1748,7 @@
 
   /** Shows the current settings on the card. */
   function updateWelcome() {
-    for (const btn of welcomeEl.querySelectorAll('.sc-wl-option')) {
+    for (const btn of welcomeEl.querySelectorAll('.sc-wl-option[data-key]')) {
       const on = welcomeCurrent(btn.dataset.key) === btn.dataset.value;
       setAttr(btn, 'aria-checked', String(on));
       btn.tabIndex = on ? 0 : -1;

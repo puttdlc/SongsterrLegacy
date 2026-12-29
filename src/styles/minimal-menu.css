@@ -209,14 +209,14 @@ html.sc-enabled.sc-menu-minimal #tablist #menu-plus [class*="_text"] {
 }
 
 /* Current page: accent label + icon and an accent bar on the left edge. */
-html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"][aria-active="true"] {
+html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"]:is([aria-current="page"], [aria-active="true"]) {
   background: var(--sc-selected-bg);
   box-shadow: inset 3px 0 0 var(--sc-accent);
 }
-html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"][aria-active="true"] [class*="_icon"] {
+html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"]:is([aria-current="page"], [aria-active="true"]) [class*="_icon"] {
   fill: var(--sc-selected-fg);
 }
-html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"][aria-active="true"] [class*="_text"] {
+html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"]:is([aria-current="page"], [aria-active="true"]) [class*="_text"] {
   color: var(--sc-selected-fg);
 }
 
