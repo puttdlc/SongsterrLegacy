@@ -56,8 +56,7 @@ html.sc-enabled [id^="mixer-item-"] {
 html.sc-enabled [id^="mixer-item-"]:hover {
   background: var(--sc-row-hover);
 }
-html.sc-enabled [id^="mixer-item-"][data-active="true"],
-html.sc-enabled [id^="mixer-item-"][data-active="true"]:hover {
+html.sc-enabled [id^="mixer-item-"][data-active="true"] {
   background: var(--sc-selected-bg);
   box-shadow: inset 3px 0 0 var(--sc-accent);
 }
@@ -243,13 +242,13 @@ html.sc-enabled [class*="_mixerDiff"] [class*="_name"] {
 
 /* The green dot beside playing tracks (--mixer-indication-active), in both mixers. */
 html.sc-enabled [class*="_indicationActive"] {
-  background: var(--sc-accent-fill, var(--sc-accent));
+  background: var(--sc-accent-fill);
 }
 /* While playing, the dot of the sounding track pulses (_indicationAnimated):
    its keyframes fade the background to --mixer-chosen-text, so that is the
    variable to set; a background rule can't beat an animation. */
 html.sc-enabled [class*="_indicationAnimated"] {
-  --mixer-chosen-text: var(--sc-accent-fill, var(--sc-accent));
+  --mixer-chosen-text: var(--sc-accent-fill);
 }
 /* Color theme Off: that fill is a surface, the same as the row's. */
 html.sc-enabled.sc-accent-off :is([class*="_indicationActive"], [class*="_indicationAnimated"]) {

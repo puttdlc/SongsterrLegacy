@@ -67,7 +67,7 @@
   --sc-selected-fg: color-mix(in srgb, var(--sc-accent-base) 55%, var(--sc-text));
   --sc-focus:       color-mix(in srgb, var(--sc-accent-base) 70%, var(--sc-text));
 }
-:root:root[data-accent="off"] {
+:root[data-accent="off"] {
   --sc-selected-bg: var(--sc-btn-pressed);
   --sc-selected-fg: var(--sc-text);
   --sc-focus:       var(--sc-text-muted);
@@ -263,8 +263,7 @@ body {
   position: relative;
   z-index: 1;
 }
-.seg input:disabled + span,
-.btn:disabled {
+.seg input:disabled + span {
   opacity: 0.5;
   cursor: default;
 }

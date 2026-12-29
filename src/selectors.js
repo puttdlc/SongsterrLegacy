@@ -6,7 +6,7 @@
  * (for example "toolbar.buttons"), so when Songsterr ships an update, fix the
  * selector here, then grep the CSS for the region key and fix it there too.
  *
- * How Songsterr names things (as of the 2026-10 build):
+ * How Songsterr names things (as of the 2026-12 build):
  *   - Stable ids:      #controls, #control-play, #c-speed, #header, #tablist ...
  *   - State attrs:     aria-pressed, aria-haspopup, disabled, data-active
  *   - CSS modules:     class="<6-char hash>_<readableStem>", e.g. "_8e144G_button".
@@ -21,8 +21,8 @@
  * Nothing in here hides content. If a selector stops matching, the rules that
  * use it simply stop applying and Songsterr's own styling shows through.
  *
- * Status: "styled" means CSS for the region ships now; "planned" means it was
- * mapped from the site source but its CSS has not landed yet.
+ * Status (shown by the popup's "Check selectors"): "styled" means we have CSS
+ * for the region; "planned" regions are listed for reference.
  */
 (() => {
   'use strict';
@@ -77,15 +77,15 @@
 
     classicMenu: {
       status: 'styled (Classic quick menu only)',
-      bar:    { sel: 'html.sc-menu-classic [class*="_bottomBarWide"]', tier: 'stem', note: 'Nav bar docked top-right (classic-menu.css). #tablist switched to row; _bottomBarRight reversed for the old order.' },
-      groups: { sel: '#tablist > [class*="_bottomBar"]', tier: 'stem', note: '_bottomBarLeft (Plus) / _bottomBarCenter / _bottomBarRight (account, inbox, help).' }
+      bar:    { sel: 'html.sc-menu-classic [class*="_bottomBarWide"]', tier: 'stem', note: 'Nav bar as a menu bar along the top (classic-menu.css). Items re-ordered by id with `order`.' },
+      groups: { sel: '#tablist > [class*="_bottomBar"]', tier: 'stem', note: '_bottomBarLeft / _bottomBarCenter / _bottomBarRight. Songsterr moves items between them, so no rule goes by group.' }
     },
 
     nav: {
       status: 'styled',
       bar:    { sel: '[class*="_bottomBarWide"]', tier: 'stem', note: 'Fixed bottom nav container (was a floating 30px pill). Site hides it <880px, for data-plus="true", and until data-ready="true".' },
       list:   { sel: '#tablist', tier: 'id', note: 'The <nav> inside the bar (flex row-reverse).' },
-      items:  { sel: '#tablist a[id^="menu-"]', tier: 'id', note: 'Entries: menu-search, menu-favorites, menu-newtab, menu-help, menu-signin, menu-plus ... aria-active="true" = current page.' },
+      items:  { sel: '#tablist a[id^="menu-"]', tier: 'id', note: 'Entries: menu-search, menu-favorites, menu-newtab, menu-help, menu-signin, menu-plus ... Current page: aria-current="page" and _itemActive (aria-active="true" in older builds).' },
       toggle: { sel: '#sc-nav-toggle', tier: 'id', note: "Ours: collapse tab appended to <body> by content.js." }
     },
 
@@ -106,7 +106,7 @@
       dialog:   { sel: '#default-mixer', tier: 'id', note: 'Mixer dialog (role="dialog"), lazy-loaded when the track list opens.' },
       scroller: { sel: '#mixer-items-scroller', tier: 'id', note: 'Scrollable track list.' },
       rows:     { sel: '[id^="mixer-item-"]', tier: 'id', note: 'One row per track; data-active="true" on the current track.' },
-      rowLink:  { sel: '[id^="mixer-item-"] a[aria-current], [id^="mixer-item-"] a', tier: 'aria', note: 'Clickable track name area.' },
+      rowLink:  { sel: '[id^="mixer-item-"] a', tier: 'id', note: 'Clickable track name area.' },
       soloMute: { sel: '[id^="mixer-item-"] button[aria-pressed]', tier: 'aria', note: 'Per-track solo/mute buttons (pill-shaped originally).' },
       volume:   { sel: '#mixer-sound-value', tier: 'id', note: 'Master volume row in the mixer header.' }
     },
@@ -127,7 +127,7 @@
       status: 'styled (color remap, base.css)',
       panels:  { sel: 'main[id^="panel-"]', tier: 'id', note: 'Side panels: panel-search, panel-favorites, panel-help, panel-account ...' },
       dialogs: { sel: '[role="dialog"]', tier: 'aria', note: 'Mixer, settings, speed/feature popups, help popup, inbox.' },
-      menus:   { sel: '[role="menu"]', tier: 'aria', note: 'Profile menu.' },
+      menus:   { sel: '[role="menu"]', tier: 'aria', note: 'Contents list of the Help panel; the profile menu in older builds.' },
       lists:   { sel: '[role="listbox"]', tier: 'aria', note: 'Dropdown option lists.' }
     },
 
@@ -137,7 +137,7 @@
       title:    { sel: 'main[id^="panel-"] h1', tier: 'id', note: '"Search tabs" / "My tabs" heading.' },
       field:    { sel: 'main[id^="panel-"] input[placeholder]', tier: 'id', note: 'Search / filter text field.' },
       tunings:  { sel: '#filterByTuningSelect-suggestions', tier: 'id', note: 'Open tuning filter list (ul of li[role=option]; a li[role=separator] heading). content.js puts #sc-tuning-filter before it.' },
-      rows:     { sel: 'main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"])', tier: 'aria', note: 'Song rows; aria-selected="true" = current song.' },
+      rows:     { sel: 'main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"])', tier: 'aria', note: 'Song rows; aria-selected="true" = current song. The 2026-12 build has no such links: its rows are a[data-id][data-active].' },
       segments: { sel: '[class*="_group"]:has(> [class*="_groupItem"])', tier: 'stem', note: 'Segmented groups (Favorites / Contributions / Playlists).' }
     },
 
@@ -146,7 +146,7 @@
       settings: { sel: '#settings-popup', tier: 'id', note: 'Settings dialog, docked bottom-right.' },
       header:   { sel: '[role="dialog"] [class*="_popupHeader"]', tier: 'stem', note: 'Title bars of Mixer / Settings.' },
       inbox:    { sel: '#inbox-popup', tier: 'id', note: 'Inbox popup (logged in).' },
-      profile:  { sel: '#profile-popup-desktop', tier: 'id', note: 'Account / Sign out menu (logged in; #profile-popup-mobile on phones).' },
+      profile:  { sel: '#profile-popup-desktop', tier: 'id', note: 'Account / Sign out menu of older builds (#profile-popup-mobile on phones). Account now opens #panel-account.' },
       switches: { sel: '[class*="_switchSlider"]', tier: 'stem', note: 'Toggle switches (role="switch" inputs).' },
       popupsLayer: { sel: ':is(#tab-controls, #chord-controls) [class*="_popupsLayer"]', tier: 'stem', note: 'Layer holding the toolbar popovers (speed, metronome, settings).' },
       sidebar:     { sel: '[class*="_sidebar"]', tier: 'stem', note: 'History (revisions) card, fixed top-right; moved below the menu bar / beside the Legacy column.' }

@@ -100,13 +100,12 @@ html.sc-enabled.sc-menu-fusion #tablist [class*="_text"] {
   letter-spacing: 0;
 }
 
-/* Hover: slight lighten. Site rules paint a colored pill behind the icon on
-   hover/active; flatten those too. */
+/* Hover: slight lighten. (Songsterr's colored pill behind the icon stays off:
+   the icon rule above out-ranks it in every state.) */
 html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:hover {
   background: var(--sc-btn-bg-hover);
 }
 html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:hover [class*="_icon"] {
-  background: none;
   fill: var(--sc-text);
 }
 html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:hover [class*="_text"] {
@@ -119,7 +118,6 @@ html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:active {
   box-shadow: var(--sc-bevel-pressed);
 }
 html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"]:active [class*="_icon"] {
-  background: none;
   fill: var(--sc-text);
 }
 
@@ -131,7 +129,6 @@ html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"][aria-active="true"]:hover
   box-shadow: var(--sc-bevel-pressed), inset 0 -2px 0 var(--sc-accent);
 }
 html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"][aria-active="true"] [class*="_icon"] {
-  background: none;
   fill: var(--sc-selected-fg);
 }
 html.sc-enabled.sc-menu-fusion #tablist a[id^="menu-"][aria-active="true"] [class*="_text"] {
@@ -331,7 +328,7 @@ html.sc-enabled:not(#sc-specificity).sc-logo-dark #logo {
 }
 /* The box follows the color theme: Blue keeps Songsterr's own gradient
    (light to brand blue), Green / Red / Custom sweep into the accent color,
-   Off is a neutral slate. The sweep starts dark in the dark theme and light
+   Off is a neutral slate. The stops are those of Songsterr's gradient. The sweep starts dark in the dark theme and light
    in the light one (--sc-logo-from / --sc-logo-mix in tokens.css). Gradient
    Off fills it with the theme color itself. */
 html.sc-enabled:is(.sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {

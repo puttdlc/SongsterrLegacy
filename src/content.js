@@ -7,14 +7,18 @@
  *   2. keeps them in sync with chrome.storage.sync (live, no reload),
  *   3. re-adds them if the page ever strips them (SPA safety net),
  *   4. adds a collapse toggle for the bottom nav bar (outside Songsterr's app
- *      root) and one for the floating video panel (beside #controls), a minimise toggle for the player pane (appended to the favourite /
- *      display-mode / editor strip), and Immerse mode's on/off button,
+ *      root) and one for the floating video panel (beside #controls), a
+ *      minimise toggle for the player pane (appended to the favourite /
+ *      display-mode / editor strip), and Immerse mode's buttons,
  *   5. shows the tab author as "Last edited by <name>" under the song title,
  *   6. in the Classic layout, feeds the track name to the track selector and
  *      measures the right-hand strip so the bar can make room for it,
  *   7. keeps Songsterr's player panel open once the user opens it (Fusion),
  *   8. answers the popup's "Check selectors" request,
- *   9. has Songsterr re-measure the tab width when our page margins change.
+ *   9. has Songsterr re-measure the tab width when our page margins change,
+ *  10. adds a search field to Songsterr's tuning list,
+ *  11. opens popups beside their button (Classic and Legacy),
+ *  12. shows new users the welcome card.
  * It never changes Songsterr's own state, requests or feature logic.
  */
 (() => {
@@ -59,6 +63,8 @@
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
   const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse', 'immerseView', 'immerseHint'];
+  const COLORS = ['accentCustom', 'flashCustom'];
+  const HEX_COLOR = /^#[0-9a-f]{6}$/i;
   // Mirror of the last-known settings in the page's localStorage. It is read
   // synchronously at document_start so the right theme paints on the first
   // frame; chrome.storage stays the source of truth.
@@ -74,22 +80,76 @@
   let settings = { ...DEFAULTS };
   let wanted = [];
 
+  // ---------------------------------------------------------------------------
+  // Small helpers. The two setters write only what changed, as they
+  // run on every pass and a write can cost a restyle.
+  // ---------------------------------------------------------------------------
+  function setAttr(el, name, value) {
+    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  }
+
+  /** Inline custom property on `el`; an empty value removes it. */
+  function setVar(el, name, value) {
+    if (el.style.getPropertyValue(name) === value) return;
+    if (value) el.style.setProperty(name, value);
+    else el.style.removeProperty(name);
+  }
+
+  /** Whether el has a Songsterr class with this stem (SVG's className is no string). */
+  function hasStem(el, stem) {
+    return String(el.className).includes(stem);
+  }
+
+  /** `min` wins when there is no room for both. */
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(value, max));
+  }
+
+  function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (tag === 'button') el.type = 'button';
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+
+  /** Adds an SVG element to `parent` (null for the <svg> itself). */
+  function draw(parent, name, attrs, text) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', name);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.append(el);
+    return el;
+  }
+
+  /** Small stroked icon; `d` is the path, w/h the viewBox size. */
+  function chevron(d, w, h) {
+    const svg = draw(null, 'svg', { viewBox: `0 0 ${w} ${h}`, width: w, height: h, 'aria-hidden': 'true' });
+    draw(svg, 'path', { d });
+    return svg;
+  }
+
+  function iconButton(id, icon, onClick) {
+    const btn = make('button');
+    btn.id = id;
+    btn.append(icon);
+    btn.addEventListener('click', onClick);
+    return btn;
+  }
+
+  function labelCollapse(btn, collapsed, showLabel, hideLabel) {
+    const label = collapsed ? showLabel : hideLabel;
+    btn.setAttribute('aria-expanded', String(!collapsed));
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  }
+
   function normalize(raw) {
     const s = { ...DEFAULTS, ...(raw || {}) };
     s.enabled = s.enabled !== false;
     for (const key of BOOLEANS) s[key] = typeof s[key] === 'boolean' ? s[key] : DEFAULTS[key];
-    if (!VALID.layout.includes(s.layout)) s.layout = DEFAULTS.layout;
-    if (!VALID.navLayout.includes(s.navLayout)) s.navLayout = DEFAULTS.navLayout;
-    if (!VALID.classicBar.includes(s.classicBar)) s.classicBar = DEFAULTS.classicBar;
-    if (!VALID.accent.includes(s.accent)) s.accent = DEFAULTS.accent;
-    if (!/^#[0-9a-f]{6}$/i.test(String(s.accentCustom))) s.accentCustom = DEFAULTS.accentCustom;
-    if (!VALID.logo.includes(s.logo)) s.logo = DEFAULTS.logo;
-    if (!VALID.theme.includes(s.theme)) s.theme = DEFAULTS.theme;
-    if (!VALID.density.includes(s.density)) s.density = DEFAULTS.density;
-    if (!VALID.tabLines.includes(s.tabLines)) s.tabLines = DEFAULTS.tabLines;
-    if (!VALID.immerseStyle.includes(s.immerseStyle)) s.immerseStyle = DEFAULTS.immerseStyle;
-    if (!VALID.flashColor.includes(s.flashColor)) s.flashColor = DEFAULTS.flashColor;
-    if (!/^#[0-9a-f]{6}$/i.test(String(s.flashCustom))) s.flashCustom = DEFAULTS.flashCustom;
+    for (const [key, allowed] of Object.entries(VALID)) if (!allowed.includes(s[key])) s[key] = DEFAULTS[key];
+    for (const key of COLORS) if (!HEX_COLOR.test(String(s[key]))) s[key] = DEFAULTS[key];
     return s;
   }
 
@@ -108,20 +168,18 @@
   // on <html> as an inline custom property (tokens.css derives the rest).
   function syncAccentColor() {
     const value = settings.enabled && accentFor(settings) === 'custom' ? preview.accentCustom || settings.accentCustom : '';
-    if (root.style.getPropertyValue('--sc-accent-base') === value) return;
-    if (value) root.style.setProperty('--sc-accent-base', value);
-    else root.style.removeProperty('--sc-accent-base');
+    setVar(root, '--sc-accent-base', value);
   }
 
   // Note flash color, the same way (base.css notes.flash). "theme" sets
   // nothing, so the flash falls back to the accent.
   const FLASH_COLORS = { orange: '#f76707', pink: '#e64980' };
   function syncFlashColor() {
-    const value = !settings.enabled || !settings.noteFlash ? ''
-      : settings.flashColor === 'custom' ? preview.flashCustom || settings.flashCustom : FLASH_COLORS[settings.flashColor] || '';
-    if (root.style.getPropertyValue('--sc-flash-color') === value) return;
-    if (value) root.style.setProperty('--sc-flash-color', value);
-    else root.style.removeProperty('--sc-flash-color');
+    let value = '';
+    if (settings.enabled && settings.noteFlash) {
+      value = settings.flashColor === 'custom' ? preview.flashCustom || settings.flashCustom : FLASH_COLORS[settings.flashColor] || '';
+    }
+    setVar(root, '--sc-flash-color', value);
   }
 
   // Songsterr measures the space left above its bottom bar as
@@ -150,9 +208,11 @@
     if (!s.gradients) list.push('sc-flat');
     if (s.logo !== 'auto') list.push(`sc-logo-${s.logo}`);
     if (s.noteFlash) list.push('sc-note-flash');
-    if (s.immerse) list.push('sc-immerse-button');
-    if (s.immerse && s.immerseView) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);
-    if (s.immerse && s.immerseView && fullView) list.push('sc-immerse-full');
+    if (s.immerse) {
+      list.push('sc-immerse-button');
+      if (s.immerseView) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);
+      if (s.immerseView && fullView) list.push('sc-immerse-full');
+    }
     if (s.tabLines !== 'default') list.push(`sc-tab-lines-${s.tabLines}`);
     // Collapsing only exists for the Fusion quick menu (bottom-left dock).
     if (s.navCollapsed && s.navLayout === 'fusion') list.push('sc-nav-collapsed');
@@ -161,7 +221,7 @@
     if (s.paneMinimized && s.layout === 'fusion' && paneToggle && paneToggle.isConnected) list.push('sc-pane-min');
     // Fusion keeps the video panel inside its pane (minimised with it).
     if (s.videoCollapsed && s.layout !== 'fusion') list.push('sc-video-collapsed');
-    if (videoOpen) list.push('sc-video-open');
+    if (videoWrap) list.push('sc-video-open');
     if (s.layout === 'classic') list.push(`sc-bar-${s.classicBar}`, ...CLASSIC_LEVELS[classicLevel]);
     return list;
   }
@@ -220,42 +280,15 @@
   const NAV_SELECTOR = '[class*="_bottomBarWide"]';
   let navToggle = null;
 
-  /** Small stroked chevron; `d` is the path, w/h the viewBox size. */
-  function chevron(d, w, h) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    svg.setAttribute('width', String(w));
-    svg.setAttribute('height', String(h));
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    svg.append(path);
-    return svg;
-  }
-
-  function buildNavToggle() {
-    const btn = document.createElement('button');
-    btn.id = 'sc-nav-toggle';
-    btn.type = 'button';
-    btn.hidden = true;
-    btn.append(chevron('M6 1 1.5 6 6 11', 8, 12));
-    btn.addEventListener('click', () => save({ navCollapsed: !settings.navCollapsed }));
-    return btn;
-  }
-
   function updateNavToggle() {
-    if (!navToggle) return;
-    const collapsed = settings.navCollapsed;
-    const label = collapsed ? 'Show navigation bar' : 'Hide navigation bar';
-    navToggle.setAttribute('aria-expanded', String(!collapsed));
-    navToggle.setAttribute('aria-label', label);
-    navToggle.title = label;
+    if (navToggle) labelCollapse(navToggle, settings.navCollapsed, 'Show navigation bar', 'Hide navigation bar');
   }
 
   function syncNavToggle() {
     if (!document.body) return;
     if (!navToggle) {
-      navToggle = buildNavToggle();
+      navToggle = iconButton('sc-nav-toggle', chevron('M6 1 1.5 6 6 11', 8, 12), () => save({ navCollapsed: !settings.navCollapsed }));
+      navToggle.hidden = true;
       updateNavToggle();
     }
     // Lives outside Songsterr's #root so the app's renderer never touches it.
@@ -265,7 +298,7 @@
       nav.getAttribute('data-ready') !== 'false' &&
       getComputedStyle(nav).display !== 'none';
     // Only offer the toggle while the nav bar itself can be shown.
-    if (navToggle.hidden === navShown) navToggle.hidden = !navShown;
+    navToggle.toggleAttribute('hidden', !navShown);
   }
 
   // ---------------------------------------------------------------------------
@@ -280,31 +313,22 @@
   let paneToggle = null;
 
   function buildPaneToggle() {
-    const btn = document.createElement('button');
-    btn.id = 'sc-pane-toggle';
-    btn.type = 'button';
-    btn.setAttribute('aria-controls', 'controls');
-    btn.append(chevron('M1 1.5 6 6.5 11 1.5', 12, 8));
-    btn.addEventListener('click', (event) => {
+    const btn = iconButton('sc-pane-toggle', chevron('M1 1.5 6 6.5 11 1.5', 12, 8), (event) => {
       event.stopPropagation();
       save({ paneMinimized: !settings.paneMinimized });
     });
+    btn.setAttribute('aria-controls', 'controls');
     return btn;
   }
 
   function updatePaneToggle() {
-    if (!paneToggle) return;
-    const min = settings.paneMinimized;
-    const label = min ? 'Show player controls' : 'Minimise player controls';
-    paneToggle.setAttribute('aria-expanded', String(!min));
-    paneToggle.setAttribute('aria-label', label);
-    paneToggle.title = label;
+    if (paneToggle) labelCollapse(paneToggle, settings.paneMinimized, 'Show player controls', 'Minimise player controls');
   }
 
   function syncPaneToggle() {
     const strip = document.querySelector(TOP_STRIP);
     if (!strip || !settings.enabled || settings.layout !== 'fusion') {
-      if (paneToggle && paneToggle.isConnected) paneToggle.remove();
+      paneToggle?.remove();
       refreshClasses();
       return;
     }
@@ -322,7 +346,8 @@
   // the page (classic.video, minimal.video), where it can cover the tab. This
   // tab slides it away and back (Classic: on its top edge, down behind the
   // player bar; Legacy: on its left edge, off to the right); the video keeps
-  // playing. Its height is published as --sc-video-h for the Classic tab. It lives beside #controls (see syncVideoToggle). CSS shows it
+  // playing. The panel's height is published as --sc-video-h for the Classic
+  // tab. The tab lives beside #controls (see syncVideoToggle). CSS shows it
   // while the panel is open and only hides the panel while it is in the page
   // (base.css video.toggle), so the two change together and the panel can
   // never get stuck hidden.
@@ -332,55 +357,36 @@
   // _panel child that isn't _panelHidden. Marked data-sc-video-wrap for CSS
   // (no :has(): see "Marks" below) and published as html.sc-video-open.
   let videoToggle = null;
-  let videoOpen = false;
+  let videoWrap = null;
 
   function findVideoPanel() {
     const controls = document.getElementById('controls');
     if (!controls) return null;
     for (const child of controls.children) {
-      if (child.tagName !== 'DIV' || child.id === 'controls-panel-handle' || String(child.className).includes('_controlsCard')) continue;
+      if (child.tagName !== 'DIV' || child.id === 'controls-panel-handle' || hasStem(child, '_controlsCard')) continue;
       for (const inner of child.children) {
-        const name = String(inner.className);
-        if (name.includes('_panel') && !name.includes('_panelHidden')) return child;
+        if (hasStem(inner, '_panel') && !hasStem(inner, '_panelHidden')) return child;
       }
     }
     return null;
   }
 
-  let videoWrap = null;
   function syncVideoMarks(panel) {
+    const wasOpen = !!videoWrap;
     if (videoWrap && videoWrap !== panel) videoWrap.removeAttribute('data-sc-video-wrap');
     videoWrap = panel;
     if (panel) setAttr(panel, 'data-sc-video-wrap', '');
-    const open = !!panel;
-    if (open !== videoOpen) {
-      videoOpen = open;
-      refreshClasses();
-    }
-  }
-
-  function buildVideoToggle() {
-    const btn = document.createElement('button');
-    btn.id = 'sc-video-toggle';
-    btn.type = 'button';
-    btn.append(chevron('M2 1 6.5 6 2 11', 8, 12));
-    btn.addEventListener('click', () => save({ videoCollapsed: !settings.videoCollapsed }));
-    return btn;
+    if (wasOpen !== !!panel) refreshClasses();
   }
 
   function updateVideoToggle() {
-    if (!videoToggle) return;
-    const collapsed = settings.videoCollapsed;
-    const label = collapsed ? 'Show video panel' : 'Hide video panel';
-    videoToggle.setAttribute('aria-expanded', String(!collapsed));
-    videoToggle.setAttribute('aria-label', label);
-    videoToggle.title = label;
+    if (videoToggle) labelCollapse(videoToggle, settings.videoCollapsed, 'Show video panel', 'Hide video panel');
   }
 
   function syncVideoToggle() {
     if (!document.body) return;
     if (!videoToggle) {
-      videoToggle = buildVideoToggle();
+      videoToggle = iconButton('sc-video-toggle', chevron('M2 1 6.5 6 2 11', 8, 12), () => save({ videoCollapsed: !settings.videoCollapsed }));
       updateVideoToggle();
     }
     // Beside #controls, in Songsterr's #apptab stacking context: from <body>
@@ -402,10 +408,7 @@
     // shadow. Not affected while slid away (translate doesn't change layout).
     const inner = panel && panel.querySelector(':scope > [class*="_panel"]');
     const height = inner ? `${Math.ceil(inner.getBoundingClientRect().height)}px` : '';
-    if (root.style.getPropertyValue('--sc-video-h') !== height) {
-      if (height) root.style.setProperty('--sc-video-h', height);
-      else root.style.removeProperty('--sc-video-h');
-    }
+    setVar(root, '--sc-video-h', height);
   }
 
   // ---------------------------------------------------------------------------
@@ -417,17 +420,10 @@
   let immerseToggle = null;
 
   function buildImmerseToggle() {
-    const btn = document.createElement('button');
-    btn.id = 'sc-immerse-toggle';
-    btn.type = 'button';
     // A viewfinder closing in on a fret number on its strings (thinner).
     const icon = chevron('M1 5.5V1H5.5M14.5 1H19V5.5M19 14.5V19H14.5M5.5 19H1V14.5M8 6H12V14H8M8.8 10H12', 20, 20);
-    const strings = icon.firstElementChild.cloneNode();
-    strings.setAttribute('d', 'M4 6H6.4M13.6 6H16M4 10H6.4M13.6 10H16M4 14H6.4M13.6 14H16');
-    strings.setAttribute('stroke-width', '1.3');
-    icon.append(strings);
-    btn.append(icon);
-    btn.addEventListener('click', (event) => {
+    draw(icon, 'path', { d: 'M4 6H6.4M13.6 6H16M4 10H6.4M13.6 10H16M4 14H6.4M13.6 14H16', 'stroke-width': '1.3' });
+    const btn = iconButton('sc-immerse-toggle', icon, (event) => {
       save({ immerseView: !settings.immerseView, ...(settings.immerseHint && { immerseHint: false }) });
       // (don't wait for page-immerse.js's next idle check)
       document.dispatchEvent(new Event('sc-classic:immerse'));
@@ -487,8 +483,8 @@
     const controls = document.getElementById('controls');
     const host = tab && tab.getAttribute('data-editor') !== 'on' && controls ? controls.parentElement : null;
     if (!host) {
-      if (immerseToggle && immerseToggle.isConnected) immerseToggle.remove();
-      if (fullToggle && fullToggle.isConnected) fullToggle.remove();
+      immerseToggle?.remove();
+      fullToggle?.remove();
       leaveFullView();
       syncImmerseHint();
       return;
@@ -508,10 +504,10 @@
   // ---------------------------------------------------------------------------
   // Immerse mode's fullscreen button (selectors.js: immerse.full)
   // Beside the button above while zoomed in. The browser goes fullscreen and
-  // only the tab is left (base.css immerse.full). Moving the mouse, tapping or a key
-  // brings the player back over it, until AWAKE_MS without movement.
-  // Esc is the browser's own way out. Not stored: browsers only go fullscreen on a
-  // click, so a page can't start that way.
+  // only the tab is left (base.css immerse.full). Moving the mouse, tapping or
+  // a key brings the player back over it, until AWAKE_MS without movement.
+  // Esc is the browser's own way out. Not stored: browsers only go fullscreen
+  // on a click, so a page can't start that way.
   // ---------------------------------------------------------------------------
   const AWAKE_MS = 2000;
   const TAP_MS = 400;       // a tap's click comes within this of the finger going up
@@ -526,18 +522,10 @@
   let tapTimer = 0;
 
   function buildFullToggle() {
-    const btn = document.createElement('button');
-    btn.id = 'sc-immerse-full';
-    btn.type = 'button';
-    btn.append(chevron('M12 2H18V8M18 2 12 8M8 18H2V12M2 18 8 12', 20, 20));
-    btn.addEventListener('click', (event) => {
+    const btn = iconButton('sc-immerse-full', chevron('', 20, 20), (event) => {   // (labelFullToggle draws the arrows)
       if (event.detail) btn.blur();
-      if (fullView) {
-        leaveFullView();
-      } else {
-        const entered = root.requestFullscreen();
-        if (entered) entered.then(() => setFullView(true), () => {});
-      }
+      if (fullView) leaveFullView();
+      else root.requestFullscreen().then(() => setFullView(true), () => {});
     });
     labelFullToggle(btn);
     return btn;
@@ -641,10 +629,16 @@
     ['#settings-popup', 'control-settings', 'layout'],
     ['#metronome-popup', 'c-metronome', 'layout']
   ];
-  const POPUP_MARGIN = 8;
+  const POPUP_MARGIN = 8;   // px kept free at the window's edges
 
   function insetPx(name) {
     return parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
+  }
+
+  /** The popup's top when level with its button, pushed up to stay on screen. */
+  function levelTop(popup, button, highest) {
+    const lowest = window.innerHeight - insetPx('--sc-bottom-inset') - POPUP_MARGIN - popup.offsetHeight;
+    return `${Math.round(clamp(button.getBoundingClientRect().top, highest, lowest))}px`;
   }
 
   function placeLegacyPopups() {
@@ -657,10 +651,7 @@
       // The sidebar spans the window (minus the Classic player bar); the
       // column starts below the Classic menu bar.
       const highest = key === 'layout' ? insetPx('--sc-top-inset') : POPUP_MARGIN;
-      const lowest = window.innerHeight - insetPx('--sc-bottom-inset') - POPUP_MARGIN - popup.offsetHeight;
-      const top = `${Math.round(Math.max(highest, Math.min(button.getBoundingClientRect().top, lowest)))}px`;
-      const name = `--sc-pop-${buttonId}`;
-      if (root.style.getPropertyValue(name) !== top) root.style.setProperty(name, top);
+      setVar(root, `--sc-pop-${buttonId}`, levelTop(popup, button, highest));
     }
   }
 
@@ -695,24 +686,44 @@
     }
   }, true);
 
+  /** The toolbar button clicked a moment ago, as an id, or ''. */
+  function clickedButtonId() {
+    const recent = lastControl && lastControl.isConnected && Date.now() - lastControlAt < ANCHOR_WINDOW_MS;
+    return recent ? lastControl.id : '';
+  }
+
+  /** Songsterr's toolbar popups: in the popups layer, or one wrapper deeper. */
+  function toolbarPopups() {
+    const layer = document.querySelector(':is(#tab-controls, #chord-controls) [class*="_popupsLayer"]');
+    return layer ? layer.querySelectorAll(':scope > *, :scope > * > *') : [];
+  }
+
+  /** Visible, pinned to the window, and not a full-screen overlay. */
+  function isFloating(el) {
+    if (getComputedStyle(el).position !== 'fixed') return false;
+    const width = el.offsetWidth;
+    return width > 0 && width <= window.innerWidth * 0.9;
+  }
+
+  /** The button this popup was opened from, if known and still there. */
+  function anchorOf(el) {
+    const id = anchors.get(el);
+    return id ? document.getElementById(id) : null;
+  }
+
   function placeClassicPopups() {
     if (!settings.enabled || settings.layout !== 'classic') return;
-    const layer = document.querySelector(':is(#tab-controls, #chord-controls) [class*="_popupsLayer"]');
-    if (!layer || !layer.firstElementChild) return;
-    const fresh = lastControl && lastControl.isConnected && Date.now() - lastControlAt < ANCHOR_WINDOW_MS;
-    for (const el of layer.querySelectorAll(':scope > *, :scope > * > *')) {
+    const clickedId = clickedButtonId();
+    for (const el of toolbarPopups()) {
       if (el.id === 'default-mixer') continue;   // mixer: classic.mixer
       if (!el.hasAttribute('data-sc-pop')) {
-        if (getComputedStyle(el).position !== 'fixed') continue;
-        const width = el.offsetWidth;
-        if (!width || width > window.innerWidth * 0.9) continue;                    // full-screen overlays
+        if (!isFloating(el)) continue;
         el.setAttribute('data-sc-pop', '');   // sits on the bar (classic.popups)
-        if (!fresh || !lastControl.id) continue;
-        anchors.set(el, lastControl.id);
+        if (!clickedId) continue;
+        anchors.set(el, clickedId);
         el.setAttribute('data-sc-anchored', '');
       }
-      const buttonId = anchors.get(el);
-      const button = buttonId && document.getElementById(buttonId);
+      const button = anchorOf(el);
       if (button) anchorOver(el, button);
     }
   }
@@ -732,37 +743,25 @@
 
   function placeLegacyLevelled() {
     if (!settings.enabled || settings.layout !== 'minimal') return;
-    const layer = document.querySelector(':is(#tab-controls, #chord-controls) [class*="_popupsLayer"]');
-    if (!layer || !layer.firstElementChild) return;
-    const fresh = lastControl && lastControl.isConnected && Date.now() - lastControlAt < ANCHOR_WINDOW_MS;
-    for (const el of layer.querySelectorAll(':scope > *, :scope > * > *')) {
+    const clickedId = clickedButtonId();
+    for (const el of toolbarPopups()) {
       if (!el.hasAttribute('data-sc-level')) {
-        if (!fresh || !lastControl.id) continue;
-        if (el.closest(LEGACY_PLACED)) continue;
-        if (getComputedStyle(el).position !== 'fixed') continue;
-        const width = el.offsetWidth;
-        if (!width || width > window.innerWidth * 0.9) continue;                    // full-screen overlays
-        anchors.set(el, lastControl.id);
+        if (!clickedId || el.closest(LEGACY_PLACED) || !isFloating(el)) continue;
+        anchors.set(el, clickedId);
         el.setAttribute('data-sc-level', '');
       }
-      const buttonId = anchors.get(el);
-      const button = buttonId && document.getElementById(buttonId);
-      if (button) levelWith(el, button);
+      const button = anchorOf(el);
+      if (button) setVar(el, '--sc-pop-y', levelTop(el, button, insetPx('--sc-top-inset')));
     }
   }
 
-  function levelWith(el, button) {
-    const lowest = window.innerHeight - insetPx('--sc-bottom-inset') - POPUP_MARGIN - el.offsetHeight;
-    const y = `${Math.round(Math.max(insetPx('--sc-top-inset'), Math.min(button.getBoundingClientRect().top, lowest)))}px`;
-    if (el.style.getPropertyValue('--sc-pop-y') !== y) el.style.setProperty('--sc-pop-y', y);
-  }
-
+  /** Centred over its button, kept inside the window. */
   function anchorOver(el, button) {
     const width = el.offsetWidth;
     if (!width) return;
     const b = button.getBoundingClientRect();
-    const x = `${Math.round(Math.max(POPUP_MARGIN, Math.min(b.left + b.width / 2 - width / 2, window.innerWidth - width - POPUP_MARGIN)))}px`;
-    if (el.style.getPropertyValue('--sc-pop-x') !== x) el.style.setProperty('--sc-pop-x', x);
+    const x = clamp(b.left + b.width / 2 - width / 2, POPUP_MARGIN, window.innerWidth - width - POPUP_MARGIN);
+    setVar(el, '--sc-pop-x', `${Math.round(x)}px`);
   }
 
   // ---------------------------------------------------------------------------
@@ -780,7 +779,7 @@
   // document and only run after a node was added or removed, or a segment
   // item's class changed (marksDirty, set by the observer).
   // ---------------------------------------------------------------------------
-  const NAV_NAMES = { favorites: 'favorites', mytabs: 'favorites', signin: 'account', account: 'account' };
+  const NAV_NAMES = { mytabs: 'favorites', signin: 'account' };   // the others are marked with their own name
   let marksDirty = true;
 
   function syncNavMarks() {
@@ -790,23 +789,19 @@
       if (group.tagName !== 'DIV') continue;
       for (const item of group.children) {
         const link = item.querySelector('a[id^="menu-"]');
-        const raw = link ? link.id.slice(5) : '';
-        const name = raw ? (NAV_NAMES[raw] || raw) : '';
-        if (name) setAttr(item, 'data-sc-nav', name);
-        else if (item.hasAttribute('data-sc-nav')) item.removeAttribute('data-sc-nav');
+        const id = link ? link.id.slice('menu-'.length) : '';
+        if (id) setAttr(item, 'data-sc-nav', NAV_NAMES[id] || id);
+        else item.removeAttribute('data-sc-nav');
       }
     }
-    if (document.getElementById('menu-inbox')) setAttr(list, 'data-sc-inbox', '');
-    else if (list.hasAttribute('data-sc-inbox')) list.removeAttribute('data-sc-inbox');
+    list.toggleAttribute('data-sc-inbox', !!document.getElementById('menu-inbox'));
   }
 
   // Play button joined with the source toggle / source menu.
   function syncPlayMarks() {
     const item = document.getElementById('item-play-button');
     if (!item) return;
-    const joined = !!item.querySelector('#control-source, [class*="_sourceWrapper"]');
-    if (joined) setAttr(item, 'data-sc-source', '');
-    else if (item.hasAttribute('data-sc-source')) item.removeAttribute('data-sc-source');
+    item.toggleAttribute('data-sc-source', !!item.querySelector('#control-source, [class*="_sourceWrapper"]'));
   }
 
   // Set `attr` on exactly `wanted` (a Set of elements), clearing it elsewhere.
@@ -822,7 +817,7 @@
     const profile = new Set();
     for (const info of document.querySelectorAll('[class*="_profileInfo"]')) {
       const head = info.parentElement;
-      if (!head || !String(head.className).includes('_header')) continue;
+      if (!head || !hasStem(head, '_header')) continue;
       profileHead.add(head);
       if (head.parentElement) profile.add(head.parentElement);
     }
@@ -833,10 +828,10 @@
     const dividers = new Set();
     for (const item of document.querySelectorAll('[class*="_groupItemActive"]')) {
       const group = item.parentElement;
-      if (!group || !String(group.className).includes('_group') || !item.closest('main[id^="panel-"], [role="dialog"]')) continue;
+      if (!group || !hasStem(group, '_group') || !item.closest('main[id^="panel-"], [role="dialog"]')) continue;
       groups.add(group);
       const before = item.previousElementSibling;
-      if (before && String(before.className).includes('_divider')) dividers.add(before);
+      if (before && hasStem(before, '_divider')) dividers.add(before);
     }
     markOnly('data-sc-group-active', groups);
     markOnly('data-sc-div-active', dividers);
@@ -859,7 +854,7 @@
     }
   }
 
-  // Both placements read layout, so DOM changes (constant during playback)
+  // These read layout, so DOM changes (constant during playback)
   // are coalesced to one pass per frame. Animation frames run before paint.
   // The video panel's height is published here too, so the Classic tab sits
   // on a newly opened panel's edge in its first frame, not 250ms later.
@@ -891,6 +886,8 @@
   let tuningActive = null;   // row the arrow keys are on
   let tuningSeen = '';       // query + list contents of the last pass
 
+  const TUNING_SIGNS = { '\u266f': '#', '\u266d': 'b', '(': '|' };
+
   // Letters, digits and # only, so "dadgbe" finds "D A D G B E". A bracket
   // stays as a wall: the name's last letter must not join up with the notes.
   // at[i] = where character i sits in the text.
@@ -900,7 +897,7 @@
     const starts = new Set();   // positions in `out` that begin a word
     let inWord = false;
     for (let i = 0; i < text.length; i++) {
-      const c = text[i] === '\u266f' ? '#' : text[i] === '\u266d' ? 'b' : text[i] === '(' ? '|' : text[i].toLowerCase()[0];
+      const c = TUNING_SIGNS[text[i]] || text[i].toLowerCase()[0];
       const letter = /[\p{L}\p{N}#]/u.test(c);
       if (letter && !inWord) starts.add(out.length);
       inWord = letter;
@@ -911,6 +908,7 @@
     return { out, at, starts };
   }
 
+  // Where `needle` occurs in a folded row, as [from, to] in the row's text.
   function tuningHits(row, needle, wordStart, nameOnly) {
     const hits = [];
     if (!needle) return hits;
@@ -925,9 +923,10 @@
   // One list of [from, to] per text. The first way of matching that finds
   // anything wins: a word of the name ("c" = the C tunings, not every tuning
   // with a C string), a word or note anywhere, any letters, then every typed
-  // word on its own, name first ("standard d"). Songsterr names tunings with sharps, so where
-  // the typed letters find nothing, flats are looked up as sharps ("drop db" =
-  // Drop C#). Not both at once: the "gb" in "dadgb" is two notes.
+  // word on its own, name first ("standard d"). Songsterr names tunings with
+  // sharps, so where the typed letters find nothing, flats are looked up as
+  // sharps ("drop db" = Drop C#). Not both at once: the "gb" in "dadgb" is
+  // two notes.
   function matchTunings(texts, query) {
     const rows = texts.map(foldTuning);
     const typed = foldTuning(query).out;
@@ -959,8 +958,6 @@
     return found;
   }
 
-  const tuningRows = (list) => [...list.querySelectorAll('[role="option"]:not([data-sc-hidden])')];
-
   function setTuningActive(row) {
     if (tuningActive && tuningActive !== row) tuningActive.removeAttribute('data-sc-active');
     tuningActive = row || null;
@@ -991,10 +988,10 @@
     if (event.isComposing || !list) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
-      const rows = tuningRows(list);
+      const rows = [...list.querySelectorAll('[role="option"]:not([data-sc-hidden])')];
       const from = rows.indexOf(tuningActive || list.querySelector('[role="option"][aria-selected="true"]'));
       const to = from + (event.key === 'ArrowDown' ? 1 : -1);
-      setTuningActive(rows[Math.max(0, Math.min(rows.length - 1, to))]);
+      setTuningActive(rows[clamp(to, 0, rows.length - 1)]);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (!tuningActive || !tuningActive.isConnected) return;
@@ -1024,24 +1021,58 @@
     input.setAttribute('aria-expanded', 'true');
     input.setAttribute('aria-controls', TUNING_LIST);
     input.addEventListener('keydown', onTuningKey);
-    input.addEventListener('input', () => syncTuningFilter());
+    input.addEventListener('input', syncTuningFilter);
     tuningBox.append(input);
     tuningNone = document.createElement('div');
     tuningNone.id = 'sc-tuning-none';
     tuningNone.setAttribute('role', 'status');
   }
 
+  function closeTuningFilter(list) {
+    tuningBox.remove();
+    tuningNone.remove();
+    if (list) for (const row of list.children) row.removeAttribute('data-sc-hidden');
+    setTuningActive(null);
+    tuningBox = tuningNone = null;
+    tuningSeen = '';
+    if (typeof Highlight === 'function') CSS.highlights.delete('sc-tuning');
+  }
+
+  /** Hides the rows that don't match and paints the matched letters.
+   *  Returns the first matching row. */
+  function filterTunings(list, query) {
+    const rows = [...list.children];
+    // The first row ("Create custom tuning") always stays; it is no tuning.
+    const tunings = rows.filter((row) => row.matches('[role="option"]') && !row.querySelector('[class*="_itemAdd"]'));
+    const texts = tunings.map((row) => document.createTreeWalker(row, NodeFilter.SHOW_TEXT).nextNode());
+    const found = query ? matchTunings(texts.map((text) => text?.data || ''), query) : [];
+    const ranges = [];
+    let first = null;
+    tunings.forEach((row, i) => {
+      const hits = found[i] || [];
+      row.toggleAttribute('data-sc-hidden', !!query && !hits.length);
+      if (hits.length) first = first || row;
+      for (const [from, to] of hits) {
+        const range = document.createRange();
+        range.setStart(texts[i], from);
+        range.setEnd(texts[i], to);
+        ranges.push(range);
+      }
+    });
+    // A heading goes when nothing under it is left.
+    const left = tunings.filter((row) => !row.hasAttribute('data-sc-hidden'));
+    rows.forEach((row, i) => {
+      if (row.matches('[role="separator"]')) row.toggleAttribute('data-sc-hidden', !rows.slice(i + 1).some((other) => left.includes(other)));
+    });
+    tuningNone.textContent = query && !first ? 'No tunings found' : '';
+    if (typeof Highlight === 'function') CSS.highlights.set('sc-tuning', new Highlight(...ranges));
+    return first;
+  }
+
   function syncTuningFilter() {
     const list = document.getElementById(TUNING_LIST);
     if (!list || !settings.enabled) {
-      if (!tuningBox) return;
-      tuningBox.remove();
-      tuningNone.remove();
-      if (list) for (const row of list.children) row.removeAttribute('data-sc-hidden');
-      setTuningActive(null);
-      tuningBox = tuningNone = null;
-      tuningSeen = '';
-      if (typeof Highlight === 'function') CSS.highlights.delete('sc-tuning');
+      if (tuningBox) closeTuningFilter(list);
       return;
     }
     if (!tuningBox) buildTuningFilter();
@@ -1067,32 +1098,7 @@
     const box = list.parentElement;
     if (query && !box.style.minWidth) box.style.minWidth = `${box.offsetWidth}px`;
 
-    const rows = [...list.children];
-    // The first row ("Create custom tuning") always stays; it is no tuning.
-    const tunings = rows.filter((row) => row.matches('[role="option"]') && !row.querySelector('[class*="_itemAdd"]'));
-    const texts = tunings.map((row) => document.createTreeWalker(row, NodeFilter.SHOW_TEXT).nextNode());
-    const found = query ? matchTunings(texts.map((text) => text?.data || ''), query) : [];
-    const ranges = [];
-    let first = null;
-    tunings.forEach((row, i) => {
-      const hits = found[i] || [];
-      row.toggleAttribute('data-sc-hidden', !!query && !hits.length);
-      if (hits.length) first = first || row;
-      for (const [from, to] of hits) {
-        const range = document.createRange();
-        range.setStart(texts[i], from);
-        range.setEnd(texts[i], to);
-        ranges.push(range);
-      }
-    });
-    // A heading goes when nothing under it is left.
-    rows.forEach((row, i) => {
-      if (!row.matches('[role="separator"]')) return;
-      const under = rows.slice(i + 1).filter((other) => tunings.includes(other));
-      row.toggleAttribute('data-sc-hidden', !under.some((other) => !other.hasAttribute('data-sc-hidden')));
-    });
-    tuningNone.textContent = query && !first ? 'No tunings found' : '';
-    if (typeof Highlight === 'function') CSS.highlights.set('sc-tuning', new Highlight(...ranges));
+    const first = filterTunings(list, query);
     if (typed) {
       if (query) list.scrollTop = 0;
       setTuningActive(first);
@@ -1113,18 +1119,16 @@
   // (or a diff) put its author on the current tab until Songsterr happened
   // to download the current version's details again.
   // ---------------------------------------------------------------------------
-  const authors = new Map(); // "s<songId>" (current version) | "r<revisionId>" -> { name, profileName }
+  const authors = new Map(); // "s<songId>" (current version) | "r<revisionId>" -> name
   let stateRead = false;
   let authorEl = null;
 
   function rememberAuthor({ songId, revisionId, latest }, author) {
     if (!author) return;
     const name = String(author.name || author.profileName || '').trim().slice(0, 80);
-    const profileName = String(author.profileName || '').trim().slice(0, 80);
     if (!name) return;
-    const info = { name, profileName };
-    if (revisionId != null) authors.set(`r${revisionId}`, info);
-    if (latest && songId != null) authors.set(`s${songId}`, info);
+    if (revisionId != null) authors.set(`r${revisionId}`, name);
+    if (latest && songId != null) authors.set(`s${songId}`, name);
   }
 
   function readEmbeddedState() {
@@ -1134,16 +1138,14 @@
     // While the page is loading, the script may still be half written: try
     // again on the next pass instead of giving up.
     const loading = document.readyState === 'loading';
-    const text = el.textContent;
-    if (!text && loading) return;
     try {
-      const current = JSON.parse(text || '{}')?.meta?.current;
+      const current = JSON.parse(el.textContent)?.meta?.current;
       stateRead = true;
       // The page was loaded for this URL: the current version unless the URL
       // names a revision.
       if (current) {
-        const page = pageFromUrl();
-        rememberAuthor({ songId: current.songId, revisionId: current.revisionId, latest: !page?.revisionId }, current.author);
+        const { songId, revisionId, author } = current;
+        rememberAuthor({ songId, revisionId, latest: !pageFromUrl()?.revisionId }, author);
       }
     } catch (_) {
       if (!loading) stateRead = true;   /* malformed or changed format: no author shown */
@@ -1153,7 +1155,7 @@
   document.addEventListener('sc-classic:meta', (event) => {
     try {
       const data = JSON.parse(event.detail);
-      rememberAuthor({ songId: data.songId, revisionId: data.revisionId, latest: data.latest === true }, data.author);
+      rememberAuthor(data, data.author);
       schedule();
     } catch (_) { /* ignore */ }
   });
@@ -1175,17 +1177,15 @@
   }
 
   function buildAuthor() {
-    const el = document.createElement('div');
+    const el = make('div');
     el.id = 'sc-author';
-    el.append('Last edited by ');
-    const name = document.createElement('button');
-    name.type = 'button';
+    const name = make('button');
     name.title = 'Show edit history';
     name.addEventListener('click', (event) => {
       event.stopPropagation();   /* not an outside click for the list */
       openHistory();
     });
-    el.append(name);
+    el.append('Last edited by ', name);
     return el;
   }
 
@@ -1193,14 +1193,14 @@
     readEmbeddedState();
     const header = document.getElementById('header');
     const page = pageFromUrl();
-    const info = page ? authors.get(page.revisionId ? `r${page.revisionId}` : `s${page.songId}`) : undefined;
-    if (!header || !info || !settings.enabled || !settings.showAuthor) {
-      if (authorEl && authorEl.isConnected) authorEl.remove();
+    const author = page ? authors.get(page.revisionId ? `r${page.revisionId}` : `s${page.songId}`) : undefined;
+    if (!header || !author || !settings.enabled || !settings.showAuthor) {
+      authorEl?.remove();
       return;
     }
     if (!authorEl) authorEl = buildAuthor();
     const name = authorEl.lastChild;
-    if (name.textContent !== info.name) name.textContent = info.name;
+    if (name.textContent !== author) name.textContent = author;
     // Prefer the header's empty, centred "info" slot under the title; fall back
     // to the end of #header if a future build drops it.
     const slot = header.querySelector(':scope > [class*="_wrap"] > [class*="_info"]') || header;
@@ -1221,15 +1221,14 @@
   // the bar; its width is published as --sc-classic-strip-w so the button
   // row stops short of it.
   // ---------------------------------------------------------------------------
-  const TRACK_ATTRS = ['data-sc-instrument', 'data-sc-track'];
-
   // Compact levels for when the buttons don't fit on one row (classic.css,
   // classic.compact). The row's items never shrink, so overflow means the
   // last item's right edge passes the row's content edge (its right padding
   // is reserved for the favourite / display-mode / editor strip). scrollWidth
-  // can't be used: overflow into that padding doesn't count. Hysteresis: going back a level needs the row
-  // to have room for the width it needed at that level, or fewer buttons
-  // (e.g. the editor was closed); otherwise it would flip back and forth.
+  // can't be used: overflow into that padding doesn't count. Hysteresis:
+  // going back a level needs the row to have room for the width it needed at
+  // that level, or fewer buttons (e.g. the editor was closed); otherwise it
+  // would flip back and forth.
   const CLASSIC_LEVELS = [
     [],
     ['sc-classic-small'],
@@ -1255,9 +1254,8 @@
     } else {
       const items = row.childElementCount;
       const limit = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
-      let right = -Infinity;
-      for (const child of row.children) right = Math.max(right, child.getBoundingClientRect().right);
-      const overflow = right > limit + 1;
+      const right = Math.max(...[...row.children].map((item) => item.getBoundingClientRect().right));
+      const overflow = right > limit + 1;   // (1px: rounding)
       if (overflow && level < CLASSIC_LEVELS.length - 1) {
         levelNeed[level] = row.clientWidth + (right - limit);
         levelItems[level] = items;
@@ -1269,8 +1267,7 @@
     }
     if (level === classicLevel) return;
     classicLevel = level;
-    wanted = classesFor(settings);
-    syncClasses();
+    refreshClasses();
   }
 
   function trackFromHeader() {
@@ -1287,24 +1284,20 @@
     return { instrument: parts[parts.length - 1].trim(), track: parts[parts.length - 2].trim() };
   }
 
-  function setAttr(el, name, value) {
-    if (el.getAttribute(name) !== value) el.setAttribute(name, value);
-  }
-
   function syncClassic() {
     const classic = settings.enabled && settings.layout === 'classic';
     syncStripWidth(classic);   // before the fit: the row's room depends on it
     fitClassicRow(classic);
     const mixer = document.getElementById('control-mixer');
-    if (mixer) {
-      const info = classic ? (trackFromHeader() || trackFromTitle()) : null;
-      if (classic) {
-        setAttr(mixer, 'data-sc-instrument', info ? info.instrument.slice(0, 80) : 'Tracks');
-        setAttr(mixer, 'data-sc-track', info ? info.track.slice(0, 80) : '');
-      } else {
-        for (const name of TRACK_ATTRS) if (mixer.hasAttribute(name)) mixer.removeAttribute(name);
-      }
+    if (!mixer) return;
+    if (!classic) {
+      mixer.removeAttribute('data-sc-instrument');
+      mixer.removeAttribute('data-sc-track');
+      return;
     }
+    const { instrument, track } = trackFromHeader() || trackFromTitle() || { instrument: 'Tracks', track: '' };
+    setAttr(mixer, 'data-sc-instrument', instrument.slice(0, 80));
+    setAttr(mixer, 'data-sc-track', track.slice(0, 80));
   }
 
   function syncStripWidth(classic) {
@@ -1321,10 +1314,7 @@
       }
       width = `${Math.ceil(right - from)}px`;
     }
-    if (root.style.getPropertyValue('--sc-classic-strip-w') !== width) {
-      if (width) root.style.setProperty('--sc-classic-strip-w', width);
-      else root.style.removeProperty('--sc-classic-strip-w');
-    }
+    setVar(root, '--sc-classic-strip-w', width);
   }
 
   // ---------------------------------------------------------------------------
@@ -1334,14 +1324,16 @@
   // playback starts, and when Tab/Sheet/Chords changes. Its handle bar loses
   // the _panelHandleBarOpen class the moment that happens (the fold animation
   // only starts on the next frame), so an observer on that class re-opens it
-  // straight away by clicking Songsterr's own handle, which is the same
-  // toggle the user would click (after a short delay, see reopen()). Folds the user asked for are left alone: a click or touch on the
-  // handle, or a drag on the panel (Songsterr lets you drag anywhere on it).
+  // by clicking Songsterr's own handle, which is the same
+  // toggle the user would click (after a short delay, see reopen()). Folds the
+  // user asked for are left alone: a click or touch on the handle, or a drag
+  // on the panel (Songsterr lets you drag anywhere on it).
   // The extension never closes the panel and never opens it first; it only
   // keeps it open once the user has opened it.
   // ---------------------------------------------------------------------------
   const HANDLE = '#controls-panel-handle';
   const USER_FOLD_MS = 1000;   // a fold this soon after the user touched the handle/dragged is theirs
+  const DRAG_PX = 6;           // less movement than this is a click
   let lastUserFold = 0;
   let dragStart = null;
   let observedBar = null;
@@ -1355,7 +1347,7 @@
     dragStart = target.closest('#controls') ? event.clientY : null;
   }, true);
   document.addEventListener('pointermove', (event) => {
-    if (dragStart !== null && event.buttons && Math.abs(event.clientY - dragStart) > 6) lastUserFold = Date.now();
+    if (dragStart !== null && event.buttons && Math.abs(event.clientY - dragStart) > DRAG_PX) lastUserFold = Date.now();
   }, true);
   document.addEventListener('pointerup', () => {
     if (dragStart !== null && Date.now() - lastUserFold < 50) lastUserFold = Date.now();
@@ -1363,7 +1355,7 @@
   }, true);
 
   function barIsOpen(bar) {
-    return /_panelHandleBarOpen/.test(bar.className);
+    return hasStem(bar, '_panelHandleBarOpen');
   }
 
   // Re-open a moment later, not synchronously: on Play, Songsterr folds twice
@@ -1432,8 +1424,7 @@
   // tile with a moving preview (welcomePreview), name, hint and Off / On.
   // choice = swatch or name in one line, under the row it belongs to (`under`)
   // and only while that one is on.
-  // Rows with the same `section` sit side by side under that heading, with
-  // the section's note below them (base.css welcome).
+  // The features sit side by side in a section of their own (buildWelcome).
   const WELCOME_ROWS = [
     { key: 'layout', title: 'Controls', kind: 'pic', options: [
       ['fusion', 'Fusion', 'Compact, bottom right'],
@@ -1449,21 +1440,17 @@
       ['auto', 'Auto', "Follows Songsterr's theme"]] },
     { key: 'accent', title: 'Color theme', kind: 'swatch', options: [
       ['blue', 'Blue'], ['green', 'Green'], ['red', 'Red'], ['off', 'Off']] },
-    { key: 'noteFlash', title: 'Note flash', kind: 'feature', section: 'Extras for playing along', hint: 'Notes light up as they play' },
+    { key: 'noteFlash', title: 'Note flash', kind: 'feature', hint: 'Notes light up as they play' },
     { key: 'flashColor', title: 'Flash color', kind: 'choice', under: 'noteFlash', options: [
       ['orange', 'Orange'], ['pink', 'Pink'], ['theme', 'Theme'], ['custom', 'Custom']] },   // (custom opens the picker, welcomePicker)
-    { key: 'immerse', title: 'Immerse mode', kind: 'feature', section: 'Extras for playing along', hint: 'Zooms in on what you play' },
+    { key: 'immerse', title: 'Immerse mode', kind: 'feature', hint: 'Zooms in on what you play' },
     { key: 'immerseStyle', title: 'Immerse mode style', kind: 'choice', under: 'immerse', options: [
       ['pages', 'Pages'], ['scroll', 'Side scroll']] }
   ];
-  const WELCOME_NOTES = {
-    'Extras for playing along': 'Both may stop working with future Songsterr updates. You can turn them off any time.'
-  };
   const WELCOME_FADE_MS = 300;
   let welcomePending = false;
   let welcomeEl = null;
-  let welcomeLeaving = 0;
-  let welcomeFinish = null;
+  let welcomeFinish = null;   // while fading out: ends the fade (true = keep the card)
 
   /** What the card shows as chosen ("auto" accent = the color it means). */
   function welcomeCurrent(key) {
@@ -1476,13 +1463,6 @@
   // it the same bars filling the window; both go on to the next two together.
   const PREVIEW_NOTES = [[2, 5], [1, 7], [0, 8], [1, 7], [2, 5], [3, 3], [2, 5], [1, 8]];   // string, fret
   function welcomePreview(key) {
-    const draw = (parent, name, attrs, text) => {
-      const el = document.createElementNS('http://www.w3.org/2000/svg', name);
-      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-      if (text !== undefined) el.textContent = text;
-      if (parent) parent.append(el);
-      return el;
-    };
     const svg = draw(null, 'svg', { class: `sc-wl-preview sc-wl-preview-${key}`, viewBox: '0 0 182 50', 'aria-hidden': 'true' });
     const strings = (parent, x, y, width, gap, bars) => draw(parent, 'path', {
       class: 'sc-wl-strings', d: [0, 1, 2, 3].map((n) => `M${x} ${y + n * gap}h${width}`).join('') + bars.map((at) => `M${at} ${y}v${3 * gap}`).join('')
@@ -1517,82 +1497,62 @@
     return svg;
   }
 
+  function welcomeOption(key, value, text) {
+    const btn = make('button', 'sc-wl-option', text);
+    btn.setAttribute('role', 'radio');
+    btn.dataset.key = key;
+    btn.dataset.value = value;
+    return btn;
+  }
+
   // Preview, name and hint, with Off / On as in the popup. A click on the
   // rest of the tile switches it too.
   function buildWelcomeFeature({ key, title, hint }) {
-    const group = document.createElement('div');
-    group.className = 'sc-wl-row sc-wl-kind-feature';
-    const text = document.createElement('b');
-    text.textContent = title;
-    const sub = document.createElement('small');
-    sub.textContent = hint;
     const set = (on) => {
       if (on === settings[key]) return;
       // As in the popup: turning it on only adds the button, and explains it.
       save({ [key]: on, ...(on && key === 'immerse' && { immerseView: false, immerseHint: true }) });
     };
-    const options = document.createElement('div');
-    options.className = 'sc-wl-options';
+    const options = make('div', 'sc-wl-options');
     options.setAttribute('role', 'radiogroup');
     options.setAttribute('aria-label', `${title}: ${hint}`);
     for (const on of [false, true]) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sc-wl-option';
-      btn.setAttribute('role', 'radio');
-      btn.dataset.key = key;
-      btn.dataset.value = String(on);
-      btn.textContent = on ? 'On' : 'Off';
+      const btn = welcomeOption(key, on, on ? 'On' : 'Off');
       btn.addEventListener('click', () => set(on));
       options.append(btn);
     }
+    const group = make('div', 'sc-wl-row sc-wl-kind-feature');
     group.addEventListener('click', (event) => {
       if (!options.contains(event.target)) set(!settings[key]);
     });
-    group.append(welcomePreview(key), text, sub, options);
+    group.append(welcomePreview(key), make('b', '', title), make('small', '', hint), options);
     return group;
   }
 
   function buildWelcomeRow(row) {
-    if (row.kind === 'feature') return buildWelcomeFeature(row);
-    const group = document.createElement('div');
-    group.className = `sc-wl-row sc-wl-kind-${row.kind}`;
+    const group = make('div', `sc-wl-row sc-wl-kind-${row.kind}`);
     group.setAttribute('role', 'radiogroup');
     group.setAttribute('aria-label', row.title);
-    const label = document.createElement('div');
-    label.className = 'sc-wl-label';
-    label.textContent = row.title;
-    const options = document.createElement('div');
-    options.className = 'sc-wl-options';
+    const options = make('div', 'sc-wl-options');
     options.style.setProperty('--sc-wl-cols', row.options.length);
     for (const [value, name, hint] of row.options) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sc-wl-option';
-      btn.setAttribute('role', 'radio');
-      btn.dataset.key = row.key;
-      btn.dataset.value = value;
-      if (row.key !== 'immerseStyle') {
-        const pic = document.createElement('span');
-        pic.className = `sc-wl-pic sc-wl-pic-${row.key}-${value}`;
-        pic.append(document.createElement('i'));
+      const btn = welcomeOption(row.key, value);
+      if (row.key !== 'immerseStyle') {   // (names only)
+        const pic = make('span', `sc-wl-pic sc-wl-pic-${row.key}-${value}`);
+        pic.append(make('i'));
         btn.append(pic);
       }
-      const text = document.createElement('b');
-      text.textContent = name;
-      btn.append(text);
-      if (hint) {
-        const sub = document.createElement('small');
-        sub.textContent = hint;
-        btn.append(sub);
-      }
+      btn.append(make('b', '', name));
+      if (hint) btn.append(make('small', '', hint));
       btn.addEventListener('click', () => {
         save({ [row.key]: value });
-        if (row.key === 'flashColor') toggleWelcomePicker(value === 'custom' && !welcomePicker, btn);
+        if (row.key !== 'flashColor') return;
+        if (value === 'custom' && !welcomePicker) openWelcomePicker(btn);
+        else closeWelcomePicker();
       });
       options.append(btn);
     }
-    if (row.kind !== 'choice') group.append(label);
+    if (row.kind !== 'choice') group.append(make('div', 'sc-wl-label', row.title));
     group.append(options);
     return group;
   }
@@ -1601,39 +1561,23 @@
   // the card, which has no room left for it. Where the window is too narrow for
   // that it lies over the Immerse mode tile, so the flash preview stays in sight.
   let welcomePicker = null;   // { el, picker, button }
-  function toggleWelcomePicker(open, button) {
-    if (!open) {
-      if (welcomePicker) welcomePicker.el.remove();
-      welcomePicker = null;
-      return;
-    }
-    const el = document.createElement('div');
-    el.className = 'sc-wl-picker';
+
+  function openWelcomePicker(button) {
+    const el = make('div', 'sc-wl-picker');
     el.setAttribute('role', 'group');
     el.setAttribute('aria-label', 'Custom flash color');
-    const head = document.createElement('div');
-    head.className = 'sc-wl-label';
-    head.textContent = 'Custom flash color';
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'sc-wl-option';
-    close.textContent = 'Done';
-    close.addEventListener('click', () => {
-      toggleWelcomePicker(false);
-      button.focus();
-    });
+    const head = make('div', 'sc-wl-label', 'Custom flash color');
+    const close = make('button', 'sc-wl-option', 'Done');
+    close.addEventListener('click', leaveWelcomePicker);
     head.append(close);
-    const host = document.createElement('div');
+    const host = make('div');
     el.append(head, host);
-    const show = (hex) => {
-      syncFlashColor();
-      welcomeEl.style.setProperty('--sc-wl-custom', hex);
-    };
     const picker = globalThis.scColorPicker(host, {
       label: 'Custom flash color',
       onPreview: (hex) => {
         preview.flashCustom = hex;
-        show(hex);
+        syncFlashColor();
+        welcomeEl.style.setProperty('--sc-wl-custom', hex);
       },
       onPick: (hex) => {
         delete preview.flashCustom;
@@ -1647,82 +1591,72 @@
     picker.focus();
   }
 
+  function closeWelcomePicker() {
+    if (welcomePicker) welcomePicker.el.remove();
+    welcomePicker = null;
+  }
+
+  // Closed from the keyboard or with "Done": the focus goes back to "Custom".
+  function leaveWelcomePicker() {
+    const { button } = welcomePicker;
+    closeWelcomePicker();
+    button.focus();
+  }
+
   function placeWelcomePicker() {
     if (!welcomePicker) return;
     const { el, button } = welcomePicker;
     const GAP = 10;
     const card = welcomeEl.querySelector('.sc-wl-card').getBoundingClientRect();
-    const col = button.closest('.sc-wl-col').getBoundingClientRect();
+    const custom = button.getBoundingClientRect();
     const { width, height } = el.getBoundingClientRect();
-    const beside = card.left - GAP - width;
-    const left = beside >= GAP ? beside : Math.max(GAP, Math.min(col.right + GAP, window.innerWidth - width - GAP));
-    // Stacked tiles (narrow window): above the row, or it would cover its own button.
-    const stacked = left < col.right && beside < GAP;
-    const top = stacked ? button.getBoundingClientRect().top - GAP - height : button.getBoundingClientRect().bottom - height;
+    // Beside the card, its bottom level with the button's.
+    let left = card.left - GAP - width;
+    let top = custom.bottom - height;
+    if (left < GAP) {
+      // No room there: beside the Note flash tile. With the tiles stacked
+      // (narrow window) above the row, or it would cover its own button.
+      const col = button.closest('.sc-wl-col').getBoundingClientRect();
+      left = clamp(col.right + GAP, GAP, window.innerWidth - width - GAP);
+      if (left < col.right) top = custom.top - GAP - height;
+    }
     el.style.left = `${Math.round(left)}px`;
-    el.style.top = `${Math.round(Math.max(GAP, Math.min(top, window.innerHeight - height - GAP)))}px`;
+    el.style.top = `${Math.round(clamp(top, GAP, window.innerHeight - height - GAP))}px`;
   }
   window.addEventListener('resize', placeWelcomePicker, { passive: true });
 
   function buildWelcome() {
-    const el = document.createElement('div');
+    const el = make('div');
     el.id = 'sc-welcome';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'sc-welcome-title');
     el.tabIndex = -1;   // takes the focus, so keys don't reach the page behind
-    const card = document.createElement('div');
-    card.className = 'sc-wl-card';
-    const title = document.createElement('h2');
+    const card = make('div', 'sc-wl-card');
+    const title = make('h2', '', 'Welcome to Classic Skin!');
     title.id = 'sc-welcome-title';
-    title.textContent = 'Welcome to Classic Skin!';
-    const intro = document.createElement('p');
-    intro.className = 'sc-wl-intro';
-    intro.textContent = 'Pick the look you like. Each choice applies right away, so try them all.';
-    card.append(title, intro);
-    const pairs = {};
+    card.append(title, make('p', 'sc-wl-intro', 'Pick the look you like. Each choice applies right away, so try them all.'));
+
+    const extras = make('div', 'sc-wl-section');
+    const heading = make('div', 'sc-wl-label', 'Extras for playing along');
+    heading.append(make('span', 'sc-wl-tag', 'Experimental'));
+    const pair = make('div', 'sc-wl-pair');
+    extras.append(heading, pair, make('p', 'sc-wl-note', 'Both may stop working with future Songsterr updates. You can turn them off any time.'));
     for (const row of WELCOME_ROWS) {
-      if (row.under) {
+      if (row.kind === 'feature') {
+        const col = make('div', 'sc-wl-col');
+        col.append(buildWelcomeFeature(row));
+        pair.append(col);
+      } else if (row.under) {
         const group = buildWelcomeRow(row);
         group.dataset.under = row.under;
-        card.querySelector(`.sc-wl-option[data-key="${row.under}"]`).closest('.sc-wl-col').append(group);
-        continue;
-      }
-      if (!row.section) {
+        pair.lastElementChild.append(group);   // (listed right after its feature)
+      } else {
         card.append(buildWelcomeRow(row));
-        continue;
       }
-      if (!pairs[row.section]) {
-        const section = document.createElement('div');
-        section.className = 'sc-wl-section';
-        const heading = document.createElement('div');
-        heading.className = 'sc-wl-label';
-        heading.textContent = row.section;
-        const tag = document.createElement('span');
-        tag.className = 'sc-wl-tag';
-        tag.textContent = 'Experimental';
-        heading.append(tag);
-        const pair = document.createElement('div');
-        pair.className = 'sc-wl-pair';
-        const note = document.createElement('p');
-        note.className = 'sc-wl-note';
-        note.textContent = WELCOME_NOTES[row.section];
-        section.append(heading, pair, note);
-        card.append(section);
-        pairs[row.section] = pair;
-      }
-      const col = document.createElement('div');
-      col.className = 'sc-wl-col';
-      col.append(buildWelcomeRow(row));
-      pairs[row.section].append(col);
     }
-    const more = document.createElement('p');
-    more.className = 'sc-wl-more';
-    more.textContent = 'More settings: the Classic Skin icon in your browser toolbar, or under the puzzle piece.';
-    const done = document.createElement('button');
-    done.type = 'button';
-    done.className = 'sc-wl-done';
-    done.textContent = 'Got it.';
+
+    const done = make('button', 'sc-wl-done', 'Got it.');
     done.addEventListener('click', () => {
       welcomePending = false;
       syncWelcome();
@@ -1730,56 +1664,54 @@
         chrome.storage.sync.set({ [WELCOME_KEY]: true });
       } catch (_) { /* extension reloaded */ }
     });
-    card.append(more, done);
+    card.append(extras, make('p', 'sc-wl-more', 'More settings: the Classic Skin icon in your browser toolbar, or under the puzzle piece.'), done);
     el.append(card);
     // A press beside the picker closes it ("Custom" itself toggles it).
     el.addEventListener('pointerdown', (event) => {
-      if (welcomePicker && !welcomePicker.el.contains(event.target) && !welcomePicker.button.contains(event.target)) toggleWelcomePicker(false);
+      if (welcomePicker && !welcomePicker.el.contains(event.target) && !welcomePicker.button.contains(event.target)) closeWelcomePicker();
     });
+    el.addEventListener('keydown', onWelcomeKey);
+    return el;
+  }
+
+  function onWelcomeKey(event) {
     // Keys typed in the card (arrows, space) must not reach Songsterr's
     // shortcuts (seek, play).
-    el.addEventListener('keydown', (event) => {
-      event.stopPropagation();
-      if (!(event.target instanceof Element)) return;
-      // Arrow keys move the choice within a row, as in any radio group.
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-      const row = event.target.closest('.sc-wl-options');
-      if (step && row) {
-        event.preventDefault();
-        const all = [...row.children];
-        const next = all[(all.indexOf(event.target.closest('.sc-wl-option')) + step + all.length) % all.length];
-        next.focus();
-        next.click();
-        return;
-      }
-      if (event.key === 'Escape' && welcomePicker) {
-        const { button } = welcomePicker;
-        toggleWelcomePicker(false);
-        button.focus();
-      }
-      if (event.key !== 'Tab') return;
+    event.stopPropagation();
+    if (!(event.target instanceof Element)) return;
+    // Arrow keys move the choice within a row, as in any radio group.
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const row = event.target.closest('.sc-wl-options');
+    if (step && row) {
+      event.preventDefault();
+      const all = [...row.children];
+      const next = all[(all.indexOf(event.target.closest('.sc-wl-option')) + step + all.length) % all.length];
+      next.focus();
+      next.click();
+    } else if (event.key === 'Escape' && welcomePicker) {
+      leaveWelcomePicker();
+    } else if (event.key === 'Tab') {
       // Tab goes round inside the card (and the picker, while open).
-      const stops = [...el.querySelectorAll('button, input, [role="slider"]')]
-        .filter((b) => b.tabIndex === 0 && b.checkVisibility() && (b.type !== 'radio' || b.checked));
-      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
-      if (event.target === edge || (event.shiftKey && event.target === el)) {
+      const stops = [...welcomeEl.querySelectorAll('button, input, [role="slider"]')]
+        .filter((el) => el.tabIndex === 0 && el.checkVisibility() && (el.type !== 'radio' || el.checked));
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      if (event.shiftKey ? event.target === first || event.target === welcomeEl : event.target === last) {
         event.preventDefault();
-        (event.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+        (event.shiftKey ? last : first).focus();
       }
-    });
-    return el;
+    }
   }
 
   /** Fades the card out (base.css welcome, a transition, so Animation: Off
    *  makes it instant), then removes it. The timer covers a missed
    *  transitionend. */
   function fadeWelcome() {
-    if (welcomeLeaving) return;
-    toggleWelcomePicker(false);
+    if (welcomeFinish) return;
+    closeWelcomePicker();
     const el = welcomeEl;
     const finish = (keep) => {
-      clearTimeout(welcomeLeaving);
-      welcomeLeaving = 0;
+      clearTimeout(timer);
       welcomeFinish = null;
       el.removeEventListener('transitionend', onEnd);
       el.classList.remove('sc-wl-leaving');
@@ -1791,7 +1723,7 @@
     };
     el.addEventListener('transitionend', onEnd);
     el.classList.add('sc-wl-leaving');
-    welcomeLeaving = setTimeout(finish, WELCOME_FADE_MS + 200);
+    const timer = setTimeout(finish, WELCOME_FADE_MS + 200);
   }
 
   function syncWelcome() {
@@ -1807,25 +1739,30 @@
       welcomeFinish(true);  /* asked for again while fading out: stay */
     }
     if (!welcomeEl) welcomeEl = buildWelcome();
+    updateWelcome();
+    if (!welcomeEl.isConnected) {
+      document.body.append(welcomeEl);
+      welcomeEl.focus({ preventScroll: true });
+    }
+  }
+
+  /** Shows the current settings on the card. */
+  function updateWelcome() {
     for (const btn of welcomeEl.querySelectorAll('.sc-wl-option')) {
       const on = welcomeCurrent(btn.dataset.key) === btn.dataset.value;
       setAttr(btn, 'aria-checked', String(on));
       btn.tabIndex = on ? 0 : -1;
     }
-    for (const group of welcomeEl.querySelectorAll('[data-under]')) group.hidden = !settings[group.dataset.under];
-    welcomeEl.style.setProperty('--sc-wl-custom', preview.flashCustom || settings.flashCustom);
-    if (welcomePicker) {
-      welcomePicker.picker.set(settings.flashCustom);
-      if (!settings.noteFlash || settings.flashColor !== 'custom') toggleWelcomePicker(false);
-    }
-    welcomeEl.dataset.flash = settings.flashColor;   // the preview's color
     for (const row of welcomeEl.querySelectorAll('.sc-wl-options')) {
       // (nothing chosen, e.g. a custom color: the row must stay reachable)
       if (!row.querySelector('[aria-checked="true"]')) row.firstElementChild.tabIndex = 0;
     }
-    if (!welcomeEl.isConnected) {
-      document.body.append(welcomeEl);
-      welcomeEl.focus({ preventScroll: true });
+    for (const group of welcomeEl.querySelectorAll('[data-under]')) group.hidden = !settings[group.dataset.under];
+    welcomeEl.dataset.flash = settings.flashColor;   // the preview's color
+    welcomeEl.style.setProperty('--sc-wl-custom', preview.flashCustom || settings.flashCustom);
+    if (welcomePicker) {
+      welcomePicker.picker.set(settings.flashCustom);
+      if (!settings.noteFlash || settings.flashColor !== 'custom') closeWelcomePicker();
     }
   }
 
@@ -1894,7 +1831,7 @@
   new MutationObserver((records) => {
     for (const r of records) {
       // (the notation's lazily loaded lines churn while scrolling and hold nothing we mark)
-      if (r.type === 'childList' ? !r.target.closest('#tablature') : String(r.target.className).includes('_groupItem')) {
+      if (r.type === 'childList' ? !r.target.closest('#tablature') : hasStem(r.target, '_groupItem')) {
         marksDirty = true;
         break;
       }
@@ -1924,7 +1861,7 @@
         ok: true,
         path: location.pathname,
         enabled: settings.enabled,
-        results: typeof globalThis.scDiagnose === 'function' ? globalThis.scDiagnose() : []
+        results: globalThis.scDiagnose()
       });
     });
 
@@ -1939,8 +1876,8 @@
         syncFlashColor();
       };
       port.onMessage.addListener((colors) => {
-        for (const key of ['accentCustom', 'flashCustom']) {
-          if (/^#[0-9a-f]{6}$/i.test(String(colors && colors[key]))) preview[key] = colors[key];
+        for (const key of COLORS) {
+          if (HEX_COLOR.test(String(colors && colors[key]))) preview[key] = colors[key];
         }
         if (!frame) frame = requestAnimationFrame(show);
       });

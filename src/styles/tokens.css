@@ -144,7 +144,8 @@ html.sc-enabled.sc-theme-auto[color-scheme="light"] {
   /* Chosen source (Orig. / Synth) beside the play button: a lighter tint, so
      it stays apart from the playing button (in the dark theme the play
      button is the darker one). Its text is white unless the tint is very
-     pale (a light custom color), then dark. */
+     pale (a light custom color), then dark: the huge factor makes the clamp
+     a hard switch between lightness 1 and 0.2. */
   --sc-source-on:            color-mix(in srgb, var(--sc-accent-bg) 78%, white);
   --sc-source-on-text:       oklch(from var(--sc-source-on) clamp(0.2, (0.85 - l) * 1000000, 1) 0 0);
 }
@@ -206,7 +207,6 @@ html.sc-enabled {
   --sc-btn-bg-hover:   linear-gradient(to bottom, var(--sc-btn-hover-top), var(--sc-btn-hover-bottom));
   --sc-toolbar-bg:     linear-gradient(to bottom, var(--sc-toolbar-top), var(--sc-toolbar-bottom));
   --sc-elev:           0 2px 6px rgba(0, 0, 0, 0.25);
-  --sc-focus-ring:     0 0 0 2px var(--sc-focus);
   /* Solid accent fills (play button, toggled-on buttons, the chosen source).
      The same as the accent, except with Color theme "Off" (below). */
   --sc-accent-bg:       var(--sc-accent);

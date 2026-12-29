@@ -24,8 +24,9 @@
  *                                 (older builds: multiPart.view.parts)
  * Fret numbers have no element of their own: each measure's are one merged
  * path (path[data-notes-measure = measure index + 1]; other voices' may be in
- * a second one with "o" appended, except in drums and standard notation), in the line's own
- * coordinates, digits centred on beat.layout.absoluteX, strings 12px apart).
+ * a second one with "o" appended, except in drums and standard notation),
+ * in the line's own coordinates: digits centred on beat.layout.absoluteX,
+ * strings 12px apart.
  * The flash is a copy of that path, clipped to the played notes and colored
  * by base.css (notes.flash); Songsterr's elements are never changed.
  *
@@ -66,20 +67,24 @@
 
   const root = document.documentElement;
   const SVG = 'http://www.w3.org/2000/svg';
-  const IDLE_MS = 250;
+  const IDLE_MS = 250;           // between two checks of the play state
+  const MIN_FADE_MS = 60;        // shorter than this can't be seen
   const MAX_FADE_MS = 60000;
-  const LATE_MS = 200;
+  const LATE_MS = 200;           // song ms a note still shows when playback starts near its end
+  const LAST_NOTE_MS = 500;      // song ms, for a last note without a duration
   const JUMP_MS = 150;           // song ms: a step back or ahead this far off is a seek
+  const RATE_SAMPLE_MS = 100;    // the clock's rate is measured over at least this long
+  const MIN_RATE = 0.1;          // song ms per real ms: slower is a stall,
+  const MAX_RATE = 4;            // faster a seek
   const MAX_TRACK_ERRORS = 20;   // per track, before it is left out
+  const MAX_NODES = 500;         // the store sits near the top of the Preact tree
 
   let store = null;
-  const cache = new WeakMap(); // part -> { ok, timestamps, entryAt, partId, errors }
+  const cache = new WeakMap(); // part -> { ok, errors, timestamps, entryAt, part, partId }
   const lastIndex = new Map(); // partId -> last flashed beat index
   let lastTracks = [];     // the tracks of the previous frame
   let lastStep = null;     // { cursor, at } of the previous frame
   let clock = null;        // { cursor, at, rate }: song ms per real ms, smoothed
-  let rafId = 0;
-  let idleId = 0;
   let clipSeq = 0;
 
   function enabled() {
@@ -99,7 +104,7 @@
     const el = document.getElementById('root');
     if (!el || !el.__k) return null;
     const queue = [el.__k];
-    for (let seen = 0; queue.length && seen < 500; seen++) {
+    for (let seen = 0; queue.length && seen < MAX_NODES; seen++) {
       const node = queue.shift();
       if (!node) continue;
       const found = storeIn(node.props);
@@ -184,13 +189,10 @@
       const multi = state.multiPart;
       if (multi && multi.enabled) tracks = viewParts(multi.view).map(trackData).filter(Boolean);
     } catch (_) { tracks = []; }
-    if (!tracks.length) {
-      try {
-        const data = state.part && state.part.current && trackData(state.part.current);
-        if (data) tracks = [data];
-      } catch (_) { /* none */ }
-    }
-    return tracks;
+    if (tracks.length) return tracks;
+    const current = state.part && state.part.current;
+    const data = current && trackData(current);
+    return data ? [data] : [];
   }
 
   // Last beat starting at or before t (binary search).
@@ -212,7 +214,8 @@
 
   // The onset a beat's note ends on: the first later one in the same
   // measure at or past its end, else the next measure played (which can be
-  // the same measure again, from its start, when it repeats).
+  // the same measure again, from its start, when it repeats). Tick lengths
+  // can be fractions (triplets), hence the 0.01.
   function endIndex(data, index, beat) {
     const ts = data.timestamps;
     const endTick = beat.startTick + beat.durationInTicks;
@@ -248,11 +251,12 @@
   function timeAt(data, i) {
     const ts = data.timestamps;
     if (i < ts.length) return ts[i];
-    const last = data.entryAt(ts[ts.length - 1]);
-    return ts[ts.length - 1] + (last && last.duration > 0 ? last.duration : 500);
+    const lastTs = ts[ts.length - 1];
+    const last = data.entryAt(lastTs);
+    return lastTs + (last && last.duration > 0 ? last.duration : LAST_NOTE_MS);
   }
 
-  function flash(data, index, cursor, speed, single) {
+  function flash(data, index, cursor, rate, single) {
     const ts = data.timestamps;
     const entry = data.entryAt(ts[index]);
     for (const beat of (entry && entry.beats) || []) {
@@ -275,7 +279,7 @@
           // (which then still shows for LATE_MS, or its whole length).
           const until = timeAt(data, end);
           const songMs = Math.max(until - Math.max(ts[index], cursor), Math.min(LATE_MS, until - ts[index]));
-          const ms = Math.max(60, Math.min(MAX_FADE_MS, songMs / speed));
+          const ms = Math.max(MIN_FADE_MS, Math.min(MAX_FADE_MS, songMs / rate));
           for (const [b, notes] of lit) flashNotes(data, b, notes, ms, single);
         }
       } catch (_) {
@@ -308,22 +312,23 @@
     });
   }
 
-  // Where a note is drawn, in the line's coordinates: { x, y, w, h }.
+  // Where a note is drawn, in the line's coordinates. `gap`: between two strings.
   function noteBox(part, beat, n, x, gap) {
     // Songsterr places notes by staff position where they have one.
     const row = n.notationSpace === 'staff' && Number.isFinite(n.staffPosition) ? n.staffPosition : n.string;
     const y = row * gap - gap / 2;
     if (part.isStdNotationOn || (part.drumMap && part.isDrumStdOn)) {
       // Note heads: 15 wide (whole notes 19), left or right of the stem.
-      const w = beat.type === 1 ? 19 : 15;
+      const head = beat.type === 1 ? 19 : 15;
       const left = x + (Number(beat.stdXShift) || 0) + (n.stemSide === 'left' ? -14.5 : -0.5);
-      return { x: left - 1, y, w: w + 2, h: gap };
+      return { x: left - 1, y, width: head + 2, height: gap };   // 1px to spare on each side
     }
     // Digits are ~7px each; a ghost or tied note's brackets reach ~9px (one
     // digit) or ~12px (two) out from the centre.
     const digits = String(Math.abs(Number(n.fret) || 0)).length;
-    const w = n.ghost || n.tie ? (digits > 1 ? 26 : 20) : 4 + digits * 8;
-    return { x: x - w / 2, y, w, h: gap };
+    const bracketed = n.ghost || n.tie;
+    const width = bracketed ? (digits > 1 ? 26 : 20) : 4 + digits * 8;
+    return { x: x - width / 2, y, width, height: gap };
   }
 
   function flashNotes(data, beat, notes, ms, single) {
@@ -333,18 +338,12 @@
     const line = beat.layout.measureLayout && beat.layout.measureLayout.line;
     const gap = (line && Number(line.intervalSize)) || 12;
     for (const path of pathsFor(data, beat, line, single)) {
-      const parent = path.parentNode;
-      if (!parent) continue;
       const clip = document.createElementNS(SVG, 'clipPath');
       clip.id = `sc-flash-clip-${++clipSeq}`;
       for (const n of notes) {
-        const box = noteBox(data.part, beat, n, x, gap);
-        const r = document.createElementNS(SVG, 'rect');
-        r.setAttribute('x', String(box.x));
-        r.setAttribute('y', String(box.y));
-        r.setAttribute('width', String(box.w));
-        r.setAttribute('height', String(box.h));
-        clip.appendChild(r);
+        const rect = document.createElementNS(SVG, 'rect');
+        for (const [name, value] of Object.entries(noteBox(data.part, beat, n, x, gap))) rect.setAttribute(name, value);
+        clip.appendChild(rect);
       }
       const copy = path.cloneNode(false);
       copy.removeAttribute('data-notes-measure');
@@ -355,8 +354,7 @@
       const done = () => { copy.remove(); clip.remove(); };
       copy.addEventListener('animationend', done, { once: true });
       setTimeout(done, ms + 500);   // in case no animation ran (style missing)
-      parent.insertBefore(clip, path.nextSibling);
-      parent.insertBefore(copy, clip.nextSibling);
+      path.after(clip, copy);
     }
   }
 
@@ -383,32 +381,35 @@
       const p = rt && typeof rt.getPlayer === 'function' ? rt.getPlayer('tab') : null;
       if (p && typeof p.getCursor === 'function') return p;
     } catch (_) { /* fall back */ }
-    const old = state.player && state.player.instance;
+    const old = state.player.instance;
     return old && typeof old.getCursor === 'function' ? old : null;
   }
 
-  // Returns the player state when a flash should run this frame, else null.
+  // The player and the tracks to flash this frame, or null if none should.
   function activePlayer() {
     if (!enabled()) return null;
     const state = readState();
-    const player = state && state.player;
-    if (!player || !player.shouldPlay) return null;
+    if (!state || !state.player.shouldPlay) return null;
     const instance = playerInstance(state);
     if (!instance) return null;
     const tracks = shownTracks(state);
-    return tracks.length ? { player, instance, tracks } : null;
+    return tracks.length ? { instance, tracks } : null;
   }
 
   // Song ms per real ms. Starts from the speed setting (else 1), then
   // follows the clock itself (the video's real tempo with Orig.). Jumps
   // (seeks, loops) and stalls (buffering, count-in) are left out (step).
-  function clockRate(player, cursor, now) {
-    const setting = Number(player.speed) > 0 ? Number(player.speed) / 100 : 1;   // the instance's speed
-    if (!clock) { clock = { cursor, at: now, rate: setting }; return setting; }
+  function clockRate(instance, cursor, now) {
+    if (!clock) {
+      const percent = Number(instance.speed);
+      clock = { cursor, at: now, rate: percent > 0 ? percent / 100 : 1 };
+      return clock.rate;
+    }
     const dt = now - clock.at;
-    if (dt >= 100) {
-      const r = (cursor - clock.cursor) / dt;
-      if (r > 0.1 && r < 4) clock.rate += (r - clock.rate) * 0.3;
+    if (dt >= RATE_SAMPLE_MS) {
+      const measured = (cursor - clock.cursor) / dt;
+      // (a third of the way each time, so one uneven sample doesn't show)
+      if (measured > MIN_RATE && measured < MAX_RATE) clock.rate += (measured - clock.rate) * 0.3;
       clock.cursor = cursor;
       clock.at = now;
     }
@@ -429,7 +430,7 @@
     lastStep = { cursor, at: now };
     const moved = last ? cursor - last.cursor : 0;
     // A seek or a loop going back: what was still ringing has stopped.
-    const jumped = last && (moved < -JUMP_MS || moved > (now - last.at) * 4 + JUMP_MS);
+    const jumped = last && (moved < -JUMP_MS || moved > (now - last.at) * MAX_RATE + JUMP_MS);
     if (jumped) {
       clearAll();
       lastIndex.clear();
@@ -456,14 +457,14 @@
     }
   }
 
+  // Either frame() or idle() is scheduled at any time, never both.
   function frame() {
-    rafId = 0;
     let active = null;
     try {
       active = activePlayer();
       if (active) step(active);
     } catch (_) { /* this frame only */ }
-    if (active) rafId = requestAnimationFrame(frame);
+    if (active) requestAnimationFrame(frame);
     else {   // paused, stopped or turned off: a long (tied) fade ends too
       clearAll();
       lastIndex.clear();
@@ -475,12 +476,10 @@
   }
 
   function idle() {
-    if (idleId) return;
-    idleId = setTimeout(() => {
-      idleId = 0;
+    setTimeout(() => {
       let active = null;
       try { active = activePlayer(); } catch (_) { /* try again next tick */ }
-      if (active) rafId = rafId || requestAnimationFrame(frame);
+      if (active) requestAnimationFrame(frame);
       else idle();
     }, IDLE_MS);
   }

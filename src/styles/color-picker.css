@@ -170,7 +170,6 @@
   text-align: right;
   cursor: inherit;
   appearance: textfield;
-  -moz-appearance: textfield;
 }
 .sc-cp .sc-cp-num input:focus { cursor: text; }
 .sc-cp-num input::-webkit-inner-spin-button,

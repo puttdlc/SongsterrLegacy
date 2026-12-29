@@ -17,6 +17,11 @@
  *   #profile-popup-desktop[role=menu] > [role=menuitem]   Account / Sign out
  */
 
+/* The plain x of every window, toast and hint: a mask over the icon color. */
+html.sc-enabled {
+  --sc-close-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
 /* ---------------------------------------------------------------------------
  * panels.main: the big floating cards become a full-height window (top edge
  * down to the nav bar), centred horizontally on screen. It never goes left of
@@ -75,14 +80,11 @@ html.sc-enabled main[id^="panel-"] input[placeholder]:is([type="text"], :not([ty
   height: var(--sc-panel-field-h);
   font-size: var(--sc-font-size);
 }
-/* Clear button (X): Songsterr sizes it for its 44px field, so in the 32px
-   one it hung low. Fit it to the field and shrink the icon to match.
-   The field's height, not the wrapper's: the wrapper is a flex item that
-   stretches to the tallest thing beside it (in My tabs, the 42px title),
-   so filling it put the X 5px low there. The X keeps the same gap to the
-   right edge as above and below it (10px): Songsterr's right: 30px left a
-   wide gap, and its icon's viewBox (0 -2 16 16) draws the glyph 1px low,
-   hence the nudge up. Measured on the rendered pixels, not the boxes. */
+/* Clear button (X): Songsterr sizes it for its own 44px field. It takes our
+   field's height, not the wrapper's: the wrapper stretches to the tallest
+   thing beside it (in My tabs, the 42px title). right: 3px gives the X the
+   same 10px gap at the right as above and below. The icon's viewBox
+   (0 -2 16 16) draws the glyph 1px low, hence the nudge up. */
 html.sc-enabled main[id^="panel-"] #icon-reset {
   --search-header-on-color: var(--sc-icon);   /* phones: white, for Songsterr's colored header */
   top: 0;
@@ -146,37 +148,28 @@ html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wr
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
-}
-html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled, [aria-pressed="true"]):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
-}
-html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"])[aria-pressed="true"] {
-  border-color: var(--sc-accent-border);
-  background: var(--sc-accent-fill);
-  box-shadow: var(--sc-accent-pressed-shade);
-  color: var(--sc-on-accent);
-}
-html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"]):disabled {
-  opacity: 0.5;
-}
+  &:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--sc-accent-border);
+    background: var(--sc-accent-fill);
+    box-shadow: var(--sc-accent-pressed-shade);
+    color: var(--sc-on-accent);
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
 
-/* Buttons Songsterr turns red on hover keep that warning. */
-html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) *, [class*="_buttonThin"]):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_buttonGroup"], [class*="_buttonDelete"])[class*="_buttonNegative"]:not(:disabled):is(:hover, :active) {
-  background: var(--moderation-button-negative);
-  color: var(--white-color, #fff);
-}
-
-/* Status tags: "Not published", the private mark, the editor's "Saved" ...
-   were pills -> square tags like "Approved". Amber, green and red stay:
-   they carry the meaning. */
-html.sc-enabled main[id^="panel-"] :is([class*="_notPublished"], span[class$="_mark"]),
-html.sc-enabled #header [class*="_titleBadge"] [class*="_badge"],
-html.sc-enabled [class*="_editedBadge"] {
-  border-radius: 2px;
+  /* Buttons Songsterr turns red on hover keep that warning. */
+  &[class*="_buttonNegative"]:not(:disabled):is(:hover, :active) {
+    background: var(--moderation-button-negative);
+    color: var(--white-color, #fff);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -225,15 +218,17 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItem"] {
   border-radius: 0;
   transition: background-color var(--sc-ease), color var(--sc-ease);
 }
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItem"]:not([class*="_groupItemActive"]):hover {
-  background: var(--sc-row-hover);
-}
-/* Songsterr colors an unchosen item's text with the chosen fill color on
-   hover, press and focus (it stays focused after a click), which read as a
-   dark accent. Keep the normal text color; the row tint marks hover. */
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItem"]:not([class*="_groupItemActive"]):is(:hover, :active, :focus) {
-  color: var(--sc-text);
-  fill: var(--sc-text);
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItem"]:not([class*="_groupItemActive"]) {
+  &:hover {
+    background: var(--sc-row-hover);
+  }
+  /* Songsterr colors an unchosen item's text with the chosen fill color on
+     hover, press and focus (it stays focused after a click), which read as a
+     dark accent. Keep the normal text color; the row tint marks hover. */
+  &:is(:hover, :active, :focus) {
+    color: var(--sc-text);
+    fill: var(--sc-text);
+  }
 }
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_groupItemActive"] {
   background: var(--sc-accent-fill);
@@ -271,11 +266,6 @@ html.sc-enabled [class*="_switchSlider"]::before {
   border-radius: 1px;
   top: 2px;
   box-shadow: inset 0 1px 0 var(--sc-highlight), 0 1px 1px rgba(0, 0, 0, 0.3);
-}
-
-/* Help "?" bubbles, small round icon buttons inside chrome. */
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_tooltipButton"] {
-  border-radius: 2px;
 }
 
 /* Colored icon tiles in Settings / Account rows. */
@@ -329,27 +319,27 @@ html.sc-enabled [class*="_popupHeader"] > [class*="_popupCloseButton"] {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-html.sc-enabled [class*="_popupHeader"] > [class*="_popupCloseButton"] > svg {
-  display: none;
-}
-html.sc-enabled [class*="_popupHeader"] > [class*="_popupCloseButton"]::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-html.sc-enabled [class*="_popupHeader"] > [class*="_popupCloseButton"]:hover {
-  border-color: var(--sc-border);
-  background: var(--sc-btn-bg-hover);
-  box-shadow: var(--sc-bevel);
-  color: var(--sc-text);
-}
-html.sc-enabled [class*="_popupHeader"] > [class*="_popupCloseButton"]:active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
+  & > svg {
+    display: none;
+  }
+  &::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: var(--sc-close-mark);
+    mask: var(--sc-close-mark);
+  }
+  &:hover {
+    border-color: var(--sc-border);
+    background: var(--sc-btn-bg-hover);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-text);
+  }
+  &:active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -363,16 +353,16 @@ html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) > button {
   height: 20px;
   border: 1px solid var(--sc-border);
   border-radius: 2px;
-}
-html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) > button:not([class*="_muteSoundButtonMuted"]) {
-  background: var(--sc-btn-bg);
-  box-shadow: var(--sc-bevel);
-}
-html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) > button:not([class*="_muteSoundButtonMuted"]):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled :is(#metronome-sound-value, #mixer-sound-value) > button:not([class*="_muteSoundButtonMuted"]) svg {
-  fill: var(--sc-icon);
+  &:not([class*="_muteSoundButtonMuted"]) {
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+  }
+  &:not([class*="_muteSoundButtonMuted"]):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not([class*="_muteSoundButtonMuted"]) svg {
+    fill: var(--sc-icon);
+  }
 }
 /* Every slider (master and per-track volume, metronome, speed, fermata,
    settings) is Songsterr's one range component, so they are styled together.
@@ -440,18 +430,31 @@ html.sc-enabled input[type="range"]::-moz-range-thumb {
 
 /* Metronome volume: its row hugged the header, and the green pill on the
    left is only a decorative speaker (not a mute button, unlike the Mixer's),
-   so it becomes a plain icon. */
+   so it becomes a plain icon. The flex layout is restated for the reason
+   given in menus.metronomeBox. */
 html.sc-enabled #metronome-sound-value {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 12px 15px 4px;
 }
 html.sc-enabled #metronome-sound-value > [class*="_iconContainer"] {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
   width: auto;
   height: auto;
+  padding: 0;
   border-radius: 0;
   background: none;
 }
 html.sc-enabled #metronome-sound-value > [class*="_iconContainer"] svg {
+  display: block;
+  width: 16px;
+  height: 12px;
   fill: var(--sc-icon);
 }
 
@@ -462,33 +465,33 @@ html.sc-enabled #metronome-popup [class*="_wrapper"] > button {
   border-radius: var(--sc-radius);
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
-}
-html.sc-enabled #metronome-popup [class*="_wrapper"] > button span {
-  color: var(--sc-text-muted);
-  font: 600 var(--sc-font-size-small) / 1 var(--sc-font);
-  letter-spacing: 0.06em;
-}
-html.sc-enabled #metronome-popup [class*="_wrapper"] > button svg {
-  fill: var(--sc-icon);
-}
-html.sc-enabled #metronome-popup [class*="_wrapper"] > button:not(:disabled, [aria-pressed="true"]):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #metronome-popup [class*="_wrapper"] > button:not(:disabled, [aria-pressed="true"]):hover :is(span, svg) {
-  color: var(--sc-text);
-  fill: var(--sc-text);
-}
-html.sc-enabled #metronome-popup [class*="_wrapper"] > button[aria-pressed="true"] {
-  border-color: var(--sc-toggle-pressed-bg, var(--sc-accent-fill));
-  background: var(--sc-toggle-pressed-bg, var(--sc-accent-fill));
-  box-shadow: var(--sc-accent-pressed-shade);
-}
-html.sc-enabled #metronome-popup [class*="_wrapper"] > button[aria-pressed="true"] :is(span, svg) {
-  color: var(--sc-on-accent);
-  fill: var(--sc-on-accent);
-}
-html.sc-enabled #metronome-popup [class*="_wrapper"] > button:disabled {
-  opacity: 0.5;
+  & span {
+    color: var(--sc-text-muted);
+    font: 600 var(--sc-font-size-small) / 1 var(--sc-font);
+    letter-spacing: 0.06em;
+  }
+  & svg {
+    fill: var(--sc-icon);
+  }
+  &:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not(:disabled, [aria-pressed="true"]):hover :is(span, svg) {
+    color: var(--sc-text);
+    fill: var(--sc-text);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--sc-toggle-pressed-bg, var(--sc-accent-fill));
+    background: var(--sc-toggle-pressed-bg, var(--sc-accent-fill));
+    box-shadow: var(--sc-accent-pressed-shade);
+  }
+  &[aria-pressed="true"] :is(span, svg) {
+    color: var(--sc-on-accent);
+    fill: var(--sc-on-accent);
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
 }
 
 /* Step buttons (- / +) in Print, Transpose, Pitch shift and the fine speed
@@ -514,22 +517,24 @@ html.sc-enabled button:has(> svg[class*="_icon "]:is([class*="_iconMinus"], [cla
 /* Plain action buttons in the player's windows (Download formats, History
    "Comment" ...): flat dark pills -> bevelled buttons. Submit buttons
    (Print) keep the accent fill. */
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button[class*="_actionsButton"]:not([class*="_buttonSubmit"]) {
-  border: 1px solid var(--sc-border);
-  border-radius: var(--sc-radius);
-  background: var(--sc-btn-bg);
-  box-shadow: var(--sc-bevel);
-  color: var(--sc-text);
-}
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button[class*="_actionsButton"]:not([class*="_buttonSubmit"]):not(:disabled):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button[class*="_actionsButton"]:not([class*="_buttonSubmit"]):not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
-}
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button[class*="_actionsButton"]:disabled {
-  opacity: 0.5;
+html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button[class*="_actionsButton"] {
+  &:not([class*="_buttonSubmit"]) {
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-text);
+  }
+  &:not([class*="_buttonSubmit"]):not(:disabled):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not([class*="_buttonSubmit"]):not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+  &:disabled {
+    opacity: 0.5;
+  }
 }
 
 /* Transpose window: "Reset transposition" (same look as the - / + above it) */
@@ -539,16 +544,16 @@ html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"] {
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
-}
-html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:not(:disabled):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
-}
-html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:disabled {
-  opacity: 0.45;
+  &:not(:disabled):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+  &:disabled {
+    opacity: 0.45;
+  }
 }
 
 /* Download window: the picture over "Choose file format" (sound bars, a note
@@ -558,33 +563,34 @@ html.sc-enabled [class*="_transposeNotation"] button[class*="_resetButton"]:disa
    as a mask filled with the accent (::after). */
 html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"] {
   position: relative;
-}
-html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"] img {
-  opacity: 0;
-}
-html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::before {
-  content: "";
-  position: absolute;
-  top: 12px;
-  left: calc(50% - 24px);
-  box-sizing: border-box;
-  width: 48px;
-  height: 48px;
-  border: 1px solid var(--sc-border);
-  border-radius: var(--sc-radius);
-  background: var(--sc-btn-bg);
-  box-shadow: var(--sc-bevel);
-}
-html.sc-enabled [class*="_illustrationGroup"] > [class*="_illustration"]::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: calc(50% - 73px);
-  width: 146px;
-  height: 80px;
-  background: var(--sc-accent);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80'%3E%3Cpath d='M1 32h3v8h-3zM142 32h3v8h-3zM7 28h3v16h-3zM136 28h3v16h-3zM13 23h3v26h-3zM130 23h3v26h-3zM19 29h3v14h-3zM124 29h3v14h-3zM25 20h3v32h-3zM118 20h3v32h-3zM31 26h3v20h-3zM112 26h3v20h-3zM37 31h3v10h-3zM106 31h3v10h-3z'/%3E%3Cg transform='translate(2 1)'%3E%3Cpath d='M65.5 25l18.5-4v20h-2.5V27.5l-13.5 3V45h-2.5z'/%3E%3Cellipse cx='63.5' cy='45' rx='4.5' ry='3.5'/%3E%3Cellipse cx='79.5' cy='41' rx='4.5' ry='3.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80'%3E%3Cpath d='M1 32h3v8h-3zM142 32h3v8h-3zM7 28h3v16h-3zM136 28h3v16h-3zM13 23h3v26h-3zM130 23h3v26h-3zM19 29h3v14h-3zM124 29h3v14h-3zM25 20h3v32h-3zM118 20h3v32h-3zM31 26h3v20h-3zM112 26h3v20h-3zM37 31h3v10h-3zM106 31h3v10h-3z'/%3E%3Cg transform='translate(2 1)'%3E%3Cpath d='M65.5 25l18.5-4v20h-2.5V27.5l-13.5 3V45h-2.5z'/%3E%3Cellipse cx='63.5' cy='45' rx='4.5' ry='3.5'/%3E%3Cellipse cx='79.5' cy='41' rx='4.5' ry='3.5'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+  & img {
+    opacity: 0;
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    left: calc(50% - 24px);
+    box-sizing: border-box;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(50% - 73px);
+    width: 146px;
+    height: 80px;
+    background: var(--sc-accent);
+    --sc-picture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 146 80'%3E%3Cpath d='M1 32h3v8h-3zM142 32h3v8h-3zM7 28h3v16h-3zM136 28h3v16h-3zM13 23h3v26h-3zM130 23h3v26h-3zM19 29h3v14h-3zM124 29h3v14h-3zM25 20h3v32h-3zM118 20h3v32h-3zM31 26h3v20h-3zM112 26h3v20h-3zM37 31h3v10h-3zM106 31h3v10h-3z'/%3E%3Cg transform='translate(2 1)'%3E%3Cpath d='M65.5 25l18.5-4v20h-2.5V27.5l-13.5 3V45h-2.5z'/%3E%3Cellipse cx='63.5' cy='45' rx='4.5' ry='3.5'/%3E%3Cellipse cx='79.5' cy='41' rx='4.5' ry='3.5'/%3E%3C/g%3E%3C/svg%3E");
+    -webkit-mask: var(--sc-picture) center / contain no-repeat;
+    mask: var(--sc-picture) center / contain no-repeat;
+  }
 }
 
 /* Any other button of Songsterr's: on hover it takes --button-hover (our plain
@@ -605,13 +611,13 @@ html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
-}
-html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="_separator"] ~ *, [class*="_separator"] ~ * *):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_processing"]):not(:disabled):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="_separator"] ~ *, [class*="_separator"] ~ * *):not([class*="_buttonSubmit"], [class*="_buttonLink"], [class*="_processing"]):not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
+  &:not(:disabled):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
 }
 
 /* Submit buttons (Print, the mixer's "Add track" link in the editor ...):
@@ -622,40 +628,40 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal
   background: var(--sc-accent-shine);
   box-shadow: var(--sc-bevel);
   color: var(--sc-on-accent);
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:not(:disabled):hover {
-  background: var(--sc-accent-shine-hover);
-  color: var(--sc-on-accent);
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:not(:disabled):active {
-  box-shadow: var(--sc-accent-pressed-shade);
-}
-/* Disabled ("All caught up" ...): a muted neutral button, not a faded
-   accent one (Songsterr swaps the fill, which left a lone accent outline). */
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"]:disabled {
-  border-color: var(--sc-border);
-  background: var(--sc-btn-bg);
-  box-shadow: none;
-  color: var(--sc-text-muted);
-  opacity: 0.7;
+  &:not(:disabled):hover {
+    background: var(--sc-accent-shine-hover);
+    color: var(--sc-on-accent);
+  }
+  &:not(:disabled):active {
+    box-shadow: var(--sc-accent-pressed-shade);
+  }
+  /* Disabled ("All caught up" ...): a muted neutral button, not a faded
+     accent one (Songsterr swaps the fill, which left a lone accent outline). */
+  &:disabled {
+    border-color: var(--sc-border);
+    background: var(--sc-btn-bg);
+    box-shadow: none;
+    color: var(--sc-text-muted);
+    opacity: 0.7;
+  }
 }
 
 /* Delete, Disconnect and other red ones: the same bevelled button, still red. */
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"] {
   border: 1px solid color-mix(in srgb, var(--button-delete) 70%, black);
   border-radius: var(--sc-radius);
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"]:not([class*="_processing"]) {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--button-delete) 88%, white), var(--button-delete));
-  box-shadow: var(--sc-bevel);
-  color: #fff;
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"]:not(:disabled, [class*="_processing"]):hover {
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--button-delete) 78%, white), color-mix(in srgb, var(--button-delete) 92%, white));
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonDelete"]:not(:disabled, [class*="_processing"]):active {
-  background: var(--button-delete-hover);
-  box-shadow: var(--sc-bevel-pressed);
+  &:not([class*="_processing"]) {
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--button-delete) 88%, white), var(--button-delete));
+    box-shadow: var(--sc-bevel);
+    color: #fff;
+  }
+  &:not(:disabled, [class*="_processing"]):hover {
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--button-delete) 78%, white), color-mix(in srgb, var(--button-delete) 92%, white));
+  }
+  &:not(:disabled, [class*="_processing"]):active {
+    background: var(--button-delete-hover);
+    box-shadow: var(--sc-bevel-pressed);
+  }
 }
 
 /* Clear button of the tall fields (Help's "Ask AI Assistant" ...): Songsterr's
@@ -685,18 +691,18 @@ html.sc-enabled #controls [data-testid="controls-panel-arrange-bar"] button {
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
-}
-html.sc-enabled #controls [data-testid="controls-panel-arrange-bar"] button:not(:disabled):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #controls [data-testid="controls-panel-arrange-bar"] button:not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
-}
-html.sc-enabled #controls [data-testid="controls-panel-arrange-bar"] button:disabled {
-  box-shadow: none;
-  color: var(--sc-text-muted);
-  opacity: 0.5;
+  &:not(:disabled):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+  &:disabled {
+    box-shadow: none;
+    color: var(--sc-text-muted);
+    opacity: 0.5;
+  }
 }
 html.sc-enabled #controls [data-testid="controls-panel-arrange-bar"] button#controls-panel-arrange-done {
   border-color: var(--sc-accent-border);
@@ -750,23 +756,23 @@ html.sc-enabled [class*="_sidebar"] [class*="_backToTabIconClose"] {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-html.sc-enabled [class*="_sidebar"] [class*="_backToTabIconClose"] > svg {
-  display: none;
-}
-html.sc-enabled [class*="_sidebar"] [class*="_backToTabIconClose"]::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-html.sc-enabled [class*="_sidebar"] [class*="_backToTabIconClose"]:hover {
-  border-color: var(--sc-border);
-  background: var(--sc-btn-bg-hover);
-  box-shadow: var(--sc-bevel);
-  color: var(--sc-text);
+  & > svg {
+    display: none;
+  }
+  &::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: var(--sc-close-mark);
+    mask: var(--sc-close-mark);
+  }
+  &:hover {
+    border-color: var(--sc-border);
+    background: var(--sc-btn-bg-hover);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-text);
+  }
 }
 html.sc-enabled [class*="_sidebar"] [class*="_helpButton"] :is(button, [role="button"]) {
   border-radius: 2px;
@@ -976,6 +982,10 @@ html.sc-enabled #help-menu [class*="_hotkeytextbtn"] {
   box-shadow: var(--sc-bevel);
   color: var(--sc-text-muted);
   font: 600 11px / 1.3 var(--sc-font);
+  height: 18px;
+  padding: 0 6px;
+  align-content: center;
+  text-box: trim-both cap alphabetic;   /* centred on the capitals (tags.look) */
 }
 /* Command / question lists */
 html.sc-enabled #help-menu [class*="_section"] {
@@ -1012,13 +1022,13 @@ html.sc-enabled #help-menu [class*="_defaultOutput"] a[class*="_link"] {
   color: var(--sc-text);
   font: var(--sc-font-size) / 24px var(--sc-font);
   text-decoration: none;
-}
-html.sc-enabled #help-menu [class*="_defaultOutput"] a[class*="_link"]:hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #help-menu [class*="_defaultOutput"] a[class*="_link"]:active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
+  &:hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1093,61 +1103,62 @@ html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) {
   color: var(--sc-text);
   box-shadow: inset 4px 0 0 var(--sc-note), inset 0 1px 0 var(--sc-highlight), 0 3px 10px var(--sc-shade-strong);
   font-family: var(--sc-font);
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_success"] { --sc-note: var(--notification-success); }
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_warn"] { --sc-note: var(--notification-warn); }
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_error"] { --sc-note: var(--notification-error); }
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) > svg[class*="_iconType"] {
-  width: 24px;
-  height: 26px;
-  margin: 0 12px 0 2px;
-  fill: var(--sc-note);
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_spinnerBadge"] circle {
-  stroke: var(--sc-note);
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_message"] {
-  font-size: var(--sc-font-size);
-  font-weight: 600;
-  line-height: 1.35;
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_message"] > span:not([class*="_textWithLinks"]) {
-  margin-top: 3px;
-  font-size: var(--sc-font-size-small);
-  font-weight: 400;
-  color: var(--sc-text-muted);
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_reasons"] {
-  font-size: var(--sc-font-size-small);
-  font-weight: 400;
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) :is([class*="_primaryAction"], [class*="_buttons"] > button) {
-  border: 1px solid var(--sc-accent-border);
-  border-radius: 2px;
-  background: var(--sc-accent-bg);
-  color: var(--sc-on-accent);
-  box-shadow: var(--sc-bevel);
-  padding: 5px 12px;
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) :is([class*="_primaryAction"], [class*="_buttons"] > button):hover {
-  background: var(--sc-accent-bg-hover);
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) :is([class*="_secondaryAction"], a[class*="_link"]) {
-  color: var(--sc-accent);
-}
-/* Kinds with an x ("Your part starts at bar 5", upload progress): room for it
-   beside the text; the rows below reach back under it to the card's edge. */
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_closable"] {
-  padding-right: 39px;
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"])[class*="_closable"] > :is([class*="_progress"], [class*="_buttons"]) {
-  box-sizing: border-box;
-  width: calc(100% + 25px);
-  margin-right: -25px;
-}
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_progressTrack"]::before,
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) [class*="_progressTrack"]::after {
-  background: var(--sc-note);
+  &[class*="_success"] { --sc-note: var(--notification-success); }
+  &[class*="_warn"] { --sc-note: var(--notification-warn); }
+  &[class*="_error"] { --sc-note: var(--notification-error); }
+  & > svg[class*="_iconType"] {
+    width: 24px;
+    height: 26px;
+    margin: 0 12px 0 2px;
+    fill: var(--sc-note);
+  }
+  & [class*="_spinnerBadge"] circle {
+    stroke: var(--sc-note);
+  }
+  & [class*="_message"] {
+    font-size: var(--sc-font-size);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  & [class*="_message"] > span:not([class*="_textWithLinks"]) {
+    margin-top: 3px;
+    font-size: var(--sc-font-size-small);
+    font-weight: 400;
+    color: var(--sc-text-muted);
+  }
+  & [class*="_reasons"] {
+    font-size: var(--sc-font-size-small);
+    font-weight: 400;
+  }
+  & [class*="_buttons"] > button {
+    border: 1px solid var(--sc-accent-border);
+    border-radius: 2px;
+    background: var(--sc-accent-bg);
+    color: var(--sc-on-accent);
+    box-shadow: var(--sc-bevel);
+    padding: 5px 12px;
+  }
+  & [class*="_buttons"] > button:hover {
+    background: var(--sc-accent-bg-hover);
+  }
+  & a[class*="_link"] {
+    color: var(--sc-accent);
+  }
+  /* Kinds with an x ("Your part starts at bar 5", upload progress): room for
+     it beside the text (39px = the card's 14px + 25px); the rows below reach
+     back under it, those 25px. */
+  &[class*="_closable"] {
+    padding-right: 39px;
+  }
+  &[class*="_closable"] > :is([class*="_progress"], [class*="_buttons"]) {
+    box-sizing: border-box;
+    width: calc(100% + 25px);
+    margin-right: -25px;
+  }
+  & [class*="_progressTrack"]::before,
+  & [class*="_progressTrack"]::after {
+    background: var(--sc-note);
+  }
 }
 /* The draft banner's Close does nothing to the draft: plain, not accent. */
 html.sc-enabled [data-id="stale-draft-banner"] [class*="_buttons"] > button#stale-draft-close {
@@ -1232,20 +1243,20 @@ html.sc-enabled :is([class*="_toastCloseBtn"], .tooltip[class*="_hint"] > [class
   color: var(--sc-icon);
   font-size: 0;   /* the text x gives way to the dialogs' */
   opacity: 1;
-}
-html.sc-enabled :is([class*="_toastCloseBtn"], .tooltip[class*="_hint"] > [class*="_close"], [data-id="notification"] > [class*="_closeButton"])::before {
-  content: "";
-  width: 9px;
-  height: 9px;
-  background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-html.sc-enabled :is([class*="_toastCloseBtn"], .tooltip[class*="_hint"] > [class*="_close"], [data-id="notification"] > [class*="_closeButton"]):hover {
-  border-color: var(--sc-border);
-  background: var(--sc-btn-bg-hover);
-  box-shadow: var(--sc-bevel);
-  color: var(--sc-text);
+  &::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    background: currentColor;
+    -webkit-mask: var(--sc-close-mark);
+    mask: var(--sc-close-mark);
+  }
+  &:hover {
+    border-color: var(--sc-border);
+    background: var(--sc-btn-bg-hover);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-text);
+  }
 }
 
 html.sc-enabled [data-id="notification"] > [class*="_closeButton"] {
@@ -1296,177 +1307,165 @@ html.sc-enabled #controls [class*="_panel"] > [role="dialog"] {
   color: var(--sc-text);
   font-family: var(--sc-font);
   text-wrap: pretty;
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] > [class*="_popupHeader"] {
-  flex: none;
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] > :not([class*="_popupHeader"]) {
-  min-height: 0;
-  overflow: hidden auto;
-}
-/* Songsterr's 55px header brought the space above the text; ours is a strip. */
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_form"]:not([class*="_formContainer"], [class*="_formNote"]), [class*="_sent"]:not(svg, p)) {
-  padding: 14px 16px;
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_info"] {
-  padding: 14px 16px 0;
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_actions"]:not(button) {
-  padding: 12px 16px 14px;
-}
-/* One size of text, the question bold (Songsterr's hint was the larger). */
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_form"] > [class*="_label"], [class*="_title"]:not([role="alert"])) {
-  margin: 0 0 4px;
-  font: 600 14px / 1.35 var(--sc-font);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_hint"], [class*="_info"] > [class*="_text"], [class*="_sentNote"]) {
-  margin: 0 0 12px;
-  color: var(--sc-text-muted);
-  font: 400 13px / 1.4 var(--sc-font);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_formNote"] {
-  margin: 0;
-  color: var(--sc-text-muted);
-  font: 400 11px / 1.4 var(--sc-font);
-  text-wrap: balance;
-}
-/* The field: the sunken look on the wrapper, as in the History comment box. */
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_field"]:has(> [class*="_wrapper"]) {
-  margin: 0 0 12px;
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"]:has(> textarea) {
-  border: 1px solid var(--sc-border);
-  border-radius: 2px;
-  background: var(--sc-surface-sunken);
-  box-shadow: inset 0 1px 2px var(--sc-shade);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"]:has(> textarea:focus) {
-  border-color: var(--sc-focus);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"] > textarea {
-  padding: 0 10px 6px;
-  color: var(--sc-text);
-  font: 400 14px / 20px var(--sc-font);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] [class*="_wrapper"] > textarea + [class*="_label"] {
-  margin: 6px 10px 2px;
-  color: var(--sc-text-muted);
-  font: 400 12px / 1.3 var(--sc-font);
-}
-/* Report, Continue, Suggest: the window's one action, the accent button. */
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"] {
-  box-sizing: border-box;
-  height: 32px;
-  min-height: 0;
-  margin: 0 0 10px;
-  padding: 0 14px;
-  border: 1px solid var(--sc-accent-border);
-  border-radius: var(--sc-radius);
-  background: var(--sc-accent-shine);
-  box-shadow: var(--sc-bevel);
-  color: var(--sc-on-accent);
-  font: 600 13px / 1 var(--sc-font);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_sent"], [class*="_actions"], [class*="_privateNotice"]) > button[class*="_button"] {
-  margin-bottom: 0;
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"]:not(:disabled):hover {
-  background: var(--sc-accent-shine-hover);
-  color: var(--sc-on-accent);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"]:not(:disabled):active {
-  box-shadow: var(--sc-accent-pressed-shade);
-}
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] button[class*="_button"]:disabled {
-  border-color: var(--sc-border);
-  background: var(--sc-btn-bg);
-  box-shadow: none;
-  color: var(--sc-text-muted);
-  opacity: 0.6;
-}
-/* The notes over a blurred form: Plus only, private tab. */
-html.sc-enabled #controls [class*="_panel"] > [role="dialog"] :is([class*="_plusLink"], [class*="_privateNotice"]) {
-  border-radius: var(--sc-radius);
-  background: var(--sc-surface-raised);
-  box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
+  & > [class*="_popupHeader"] {
+    flex: none;
+  }
+  & > :not([class*="_popupHeader"]) {
+    min-height: 0;
+    overflow: hidden auto;
+  }
+  /* Songsterr's 55px header brought the space above the text; ours is a strip. */
+  & :is([class*="_form"]:not([class*="_formContainer"], [class*="_formNote"]), [class*="_sent"]:not(svg, p)) {
+    padding: 14px 16px;
+  }
+  & [class*="_info"] {
+    padding: 14px 16px 0;
+  }
+  & [class*="_actions"]:not(button) {
+    padding: 12px 16px 14px;
+  }
+  /* One size of text, the question bold (Songsterr's hint was the larger). */
+  & :is([class*="_form"] > [class*="_label"], [class*="_title"]:not([role="alert"])) {
+    margin: 0 0 4px;
+    font: 600 14px / 1.35 var(--sc-font);
+  }
+  & :is([class*="_hint"], [class*="_info"] > [class*="_text"], [class*="_sentNote"]) {
+    margin: 0 0 12px;
+    color: var(--sc-text-muted);
+    font: 400 13px / 1.4 var(--sc-font);
+  }
+  & [class*="_formNote"] {
+    margin: 0;
+    color: var(--sc-text-muted);
+    font: 400 11px / 1.4 var(--sc-font);
+    text-wrap: balance;
+  }
+  /* The field: the sunken look on the wrapper, as in the History comment box. */
+  & [class*="_field"]:has(> [class*="_wrapper"]) {
+    margin: 0 0 12px;
+  }
+  & [class*="_wrapper"]:has(> textarea) {
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-surface-sunken);
+    box-shadow: inset 0 1px 2px var(--sc-shade);
+  }
+  & [class*="_wrapper"]:has(> textarea:focus) {
+    border-color: var(--sc-focus);
+  }
+  & [class*="_wrapper"] > textarea {
+    padding: 0 10px 6px;
+    color: var(--sc-text);
+    font: 400 14px / 20px var(--sc-font);
+  }
+  & [class*="_wrapper"] > textarea + [class*="_label"] {
+    margin: 6px 10px 2px;
+    color: var(--sc-text-muted);
+    font: 400 12px / 1.3 var(--sc-font);
+  }
+  /* Report, Continue, Suggest: the window's one action, the accent button. */
+  & button[class*="_button"] {
+    box-sizing: border-box;
+    height: 32px;
+    min-height: 0;
+    margin: 0 0 10px;
+    padding: 0 14px;
+    border: 1px solid var(--sc-accent-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-accent-shine);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-on-accent);
+    font: 600 13px / 1 var(--sc-font);
+  }
+  & :is([class*="_sent"], [class*="_actions"], [class*="_privateNotice"]) > button[class*="_button"] {
+    margin-bottom: 0;
+  }
+  & button[class*="_button"]:not(:disabled):hover {
+    background: var(--sc-accent-shine-hover);
+    color: var(--sc-on-accent);
+  }
+  & button[class*="_button"]:not(:disabled):active {
+    box-shadow: var(--sc-accent-pressed-shade);
+  }
+  & button[class*="_button"]:disabled {
+    border-color: var(--sc-border);
+    background: var(--sc-btn-bg);
+    box-shadow: none;
+    color: var(--sc-text-muted);
+    opacity: 0.6;
+  }
+  /* The notes over a blurred form: Plus only, private tab. */
+  & :is([class*="_plusLink"], [class*="_privateNotice"]) {
+    border-radius: var(--sc-radius);
+    background: var(--sc-surface-raised);
+    box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
+  }
 }
 
 /* ---------------------------------------------------------------------------
- * menus.videoPane: the original-audio box above the player bar. Since the
- * Nov 2026 Songsterr update it is a row on top ("Full mix" select, then the
- * upload / report / editor buttons, `_actions`) over a full-width video or
- * cover (`_video`). Before, the buttons sat beside the cover in `_sidePanel`
- * with connector lines; those selectors are kept in the :is() lists in case
- * the old markup comes back for some users.
- * Songsterr's 10px rounded tiles become square bevelled controls; the
- * cover gets a hairline frame.
+ * menus.videoPane: the original-audio box above the player bar: a row on top
+ * ("Full mix" select, then the upload / report / editor buttons, `_actions`)
+ * over a full-width video or cover (`_video`). Songsterr's 10px rounded tiles
+ * become square bevelled controls; the cover gets a hairline frame.
  * ------------------------------------------------------------------------- */
 html.sc-enabled #controls [class*="_panel"] > [class*="_video"] {
   border-radius: var(--sc-radius);
   box-shadow: 0 0 0 1px var(--sc-border);
 }
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]) {
-  box-sizing: border-box;
-  border: 1px solid var(--sc-border);
-  border-radius: 2px;
-  background: var(--sc-btn-bg);
-  box-shadow: var(--sc-bevel);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]) :is([class*="_buttonIcon"], [class*="_sideButtonIcon"]) {
-  fill: var(--sc-icon);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled, [aria-pressed="true"]):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled, [aria-pressed="true"]):hover :is([class*="_buttonIcon"], [class*="_sideButtonIcon"]) {
-  fill: var(--sc-text);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
-}
-/* Report stays disabled until the video is ready; Songsterr shows it as is. */
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_button"], [class*="_sidePanel"] button[class*="_sideButton"]):disabled {
-  cursor: default;
-}
-/* As tall as the select (32px with its border) instead of 30px. */
-html.sc-enabled #controls [class*="_panel"] > [class*="_actions"] > button[class*="_button"] {
-  align-self: stretch;
-  height: auto;
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_buttonActive"], [class*="_sidePanel"] button[class*="_sideButtonActive"]) {
-  border-color: var(--sc-accent-border);
-  background: var(--sc-accent-bg);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_buttonActive"], [class*="_sidePanel"] button[class*="_sideButtonActive"]) :is([class*="_buttonIcon"], [class*="_sideButtonIcon"]) {
-  fill: var(--sc-on-accent);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > button[class*="_buttonActive"], [class*="_sidePanel"] button[class*="_sideButtonActive"]):not(:disabled):hover {
-  background: var(--sc-accent-bg-hover);
-}
-/* "Full mix" select: a bevelled drop-down button, as tall as the buttons. */
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > [class*="_select"], [class*="_sideSelect"]) [class*="_chosenValue"] {
-  border: 1px solid var(--sc-border);
-  border-radius: 2px;
-  background: var(--sc-btn-bg);
-  box-shadow: var(--sc-bevel);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > [class*="_select"], [class*="_sideSelect"]) [class*="_chosenValue"]:hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > [class*="_select"], [class*="_sideSelect"]) [class*="_placeholder"] {
-  font: 600 var(--sc-font-size) / 20px var(--sc-font);
-  color: var(--sc-text);
-}
-html.sc-enabled #controls :is([class*="_panel"] > [class*="_actions"] > [class*="_select"], [class*="_sideSelect"]) [class*="_arrow"] {
-  fill: var(--sc-icon);
-}
-/* Old layout only: connector lines from the cover to the select / buttons. */
-html.sc-enabled #controls [class*="_connectors"] [class*="_active"] {
-  stroke: var(--sc-accent);
-}
-html.sc-enabled #controls [class*="_connectors"] [class*="_inactive"] {
-  stroke: var(--sc-divider);
+html.sc-enabled #controls [class*="_panel"] > [class*="_actions"] {
+  & > button[class*="_button"] {
+    box-sizing: border-box;
+    align-self: stretch;   /* as tall as the select (32px with its border), not 30px */
+    height: auto;
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+  }
+  & > button[class*="_button"] [class*="_buttonIcon"] {
+    fill: var(--sc-icon);
+  }
+  & > button[class*="_button"]:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  & > button[class*="_button"]:not(:disabled, [aria-pressed="true"]):hover [class*="_buttonIcon"] {
+    fill: var(--sc-text);
+  }
+  & > button[class*="_button"]:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+  /* Report stays disabled until the video is ready; Songsterr shows it as is. */
+  & > button[class*="_button"]:disabled {
+    cursor: default;
+  }
+  & > button[class*="_buttonActive"] {
+    border-color: var(--sc-accent-border);
+    background: var(--sc-accent-bg);
+  }
+  & > button[class*="_buttonActive"] [class*="_buttonIcon"] {
+    fill: var(--sc-on-accent);
+  }
+  & > button[class*="_buttonActive"]:not(:disabled):hover {
+    background: var(--sc-accent-bg-hover);
+  }
+  /* "Full mix" select: a bevelled drop-down button, as tall as the buttons. */
+  & > [class*="_select"] [class*="_chosenValue"] {
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+  }
+  & > [class*="_select"] [class*="_chosenValue"]:hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  & > [class*="_select"] [class*="_placeholder"] {
+    font: 600 var(--sc-font-size) / 20px var(--sc-font);
+    color: var(--sc-text);
+  }
+  & > [class*="_select"] [class*="_arrow"] {
+    fill: var(--sc-icon);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1544,11 +1543,9 @@ html.sc-enabled :is([class*="_presetSpeed"], [class*="_fineTuning"]) button[clas
 html.sc-enabled [class*="_bpmValue"] {
   font-family: var(--sc-font);
 }
-html.sc-enabled [class*="_speedSliderBubble"] {
-  border-radius: 2px;
+html.sc-enabled [class*="_speedSliderBubble"] {   /* the rest of its look: tags.look */
   background: var(--sc-accent-fill);
   color: var(--sc-on-accent);
-  font-family: var(--sc-font);
 }
 html.sc-enabled [class*="_speedSliderPointer"] {
   background-color: var(--sc-accent-fill);
@@ -1569,153 +1566,153 @@ html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [ro
   width: min(var(--controls-panel-width, 360px), 100vw);
   user-select: none;
   touch-action: manipulation;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_popup"]:not([class*="_popupContent"], [class*="_popupHeader"], [class*="_popupClose"]) {
-  box-sizing: border-box;
-  border-radius: var(--controls-popup-border-radius, 0);
-  background: var(--popup-surface, var(--sc-bg));
-  box-shadow: var(--popup-shadow, var(--sc-elev));
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_popupContent"] {
-  display: flex;
-  flex-direction: column;
-}
-/* Tempo strip: - 120 bpm + */
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmStrip"] {
-  padding: 6px 0;
-  background: var(--speed-bpm-strip, var(--sc-surface-sunken));
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmControls"] {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 24px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) button[class*="_bpmButton"] {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  width: 40px;
-  min-width: 0;
-  height: 28px;
-  padding: 0;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmIcon"] {
-  display: block;
-  fill: currentColor;
-  pointer-events: none;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmIconMinus"] {
-  width: 12px;
-  height: 1px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmIconPlus"] {
-  width: 11px;
-  height: 11px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_bpmValue"] {
-  min-width: 90px;
-  color: var(--text);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 24px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-/* Slider, its end labels, and the value bubble riding above the thumb */
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSlider"]:not([class*="_speedSliderTrack"] *, [class*="_speedSliderTrack"], [class*="_speedSliderLabels"]) {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 10px 15px 13px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderLabels"] {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 4px 2px 0;
-  color: var(--text-second, var(--sc-text-muted));
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
-  font-variant-numeric: tabular-nums;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderTrack"] {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderInput"] {
-  /* The bubble follows a 14px thumb, ours is 10px: 2px in on each side
-     keeps the two centred on each other. */
-  width: calc(100% - 4px);
-  margin: 4px 2px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) :is([class*="_speedSliderBubble"], [class*="_speedSliderPointer"]) {
-  position: absolute;
-  transform: translate(-50%);
-  pointer-events: none;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderBubble"] {
-  bottom: calc(100% + 7px);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_speedSliderPointer"] {
-  bottom: calc(100% + 3px);
-  width: 18px;
-  height: 4px;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-/* Preset tiles */
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_presetSpeed"] {
-  padding: 10px 15px 20px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_grid"] {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 15px 10px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) button[class*="_preset"] {
-  width: 100%;
-  min-width: 0;
-  max-width: 58px;
-  height: 44px;
-  padding: 0;
-  overflow: hidden;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: normal;
-  text-overflow: clip;
-}
-/* Fine tuning view ("- | +") */
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineTuning"] {
-  padding: 0 15px 20px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineControls"] {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineValue"]:not([class*="_fineValuePercent"]) {
-  display: flex;
-  flex: auto;
-  justify-content: center;
-  align-items: center;
-  min-width: 0;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) [class*="_fineValuePercent"] {
-  color: var(--text);
-  font-size: 60px;
-  font-weight: 600;
-  line-height: normal;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) button[class*="_backButton"] {
-  width: 100%;
-  margin-top: 10px;
+  & [class*="_popup"]:not([class*="_popupContent"], [class*="_popupHeader"], [class*="_popupClose"]) {
+    box-sizing: border-box;
+    border-radius: var(--controls-popup-border-radius, 0);
+    background: var(--popup-surface, var(--sc-bg));
+    box-shadow: var(--popup-shadow, var(--sc-elev));
+  }
+  & [class*="_popupContent"] {
+    display: flex;
+    flex-direction: column;
+  }
+  /* Tempo strip: - 120 bpm + */
+  & [class*="_bpmStrip"] {
+    padding: 6px 0;
+    background: var(--speed-bpm-strip, var(--sc-surface-sunken));
+  }
+  & [class*="_bpmControls"] {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 24px;
+  }
+  & button[class*="_bpmButton"] {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 40px;
+    min-width: 0;
+    height: 28px;
+    padding: 0;
+  }
+  & [class*="_bpmIcon"] {
+    display: block;
+    fill: currentColor;
+    pointer-events: none;
+  }
+  & [class*="_bpmIconMinus"] {
+    width: 12px;
+    height: 1px;
+  }
+  & [class*="_bpmIconPlus"] {
+    width: 11px;
+    height: 11px;
+  }
+  & [class*="_bpmValue"] {
+    min-width: 90px;
+    color: var(--text);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 24px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Slider, its end labels, and the value bubble riding above the thumb */
+  & [class*="_speedSlider"]:not([class*="_speedSliderTrack"] *, [class*="_speedSliderTrack"], [class*="_speedSliderLabels"]) {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px 15px 13px;
+  }
+  & [class*="_speedSliderLabels"] {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px 2px 0;
+    color: var(--text-second, var(--sc-text-muted));
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  & [class*="_speedSliderTrack"] {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  & [class*="_speedSliderInput"] {
+    /* The bubble follows a 14px thumb, ours is 10px: 2px in on each side
+       keeps the two centred on each other. */
+    width: calc(100% - 4px);
+    margin: 4px 2px;
+  }
+  & :is([class*="_speedSliderBubble"], [class*="_speedSliderPointer"]) {
+    position: absolute;
+    transform: translate(-50%);
+    pointer-events: none;
+  }
+  & [class*="_speedSliderBubble"] {
+    bottom: calc(100% + 7px);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  & [class*="_speedSliderPointer"] {
+    bottom: calc(100% + 3px);
+    width: 18px;
+    height: 4px;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  /* Preset tiles */
+  & [class*="_presetSpeed"] {
+    padding: 10px 15px 20px;
+  }
+  & [class*="_grid"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px 10px;
+  }
+  & button[class*="_preset"] {
+    width: 100%;
+    min-width: 0;
+    max-width: 58px;
+    height: 44px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: normal;
+    text-overflow: clip;
+  }
+  /* Fine tuning view ("- | +") */
+  & [class*="_fineTuning"] {
+    padding: 0 15px 20px;
+  }
+  & [class*="_fineControls"] {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+  & [class*="_fineValue"]:not([class*="_fineValuePercent"]) {
+    display: flex;
+    flex: auto;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+  }
+  & [class*="_fineValuePercent"] {
+    color: var(--text);
+    font-size: 60px;
+    font-weight: 600;
+    line-height: normal;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  & button[class*="_backButton"] {
+    width: 100%;
+    margin-top: 10px;
+  }
 }
 @media (width < 480px) and (height < 990px) and (orientation: portrait) {
   html.sc-enabled :is([role="dialog"][data-tab-control="speed"], #tab-controls [role="dialog"][class*="_speed"]) {
@@ -1740,25 +1737,7 @@ html.sc-enabled #metronome-popup {
   user-select: none;
   touch-action: manipulation;
 }
-/* Volume row: speaker, slider, value */
-html.sc-enabled #metronome-sound-value {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-html.sc-enabled #metronome-sound-value > [class*="_iconContainer"] {
-  display: flex;
-  flex-shrink: 0;
-  justify-content: center;
-  align-items: center;
-  padding: 0;
-}
-html.sc-enabled #metronome-sound-value > [class*="_iconContainer"] svg {
-  display: block;
-  width: 16px;
-  height: 12px;
-}
+/* Volume row: slider and value (the row and its speaker: menus.playerPopups) */
 html.sc-enabled #metronome-sound-value > input[type="range"] {
   flex: 1;
 }
@@ -1779,29 +1758,29 @@ html.sc-enabled #metronome-popup > [class*="_wrapper"] {
   width: var(--controls-panel-width, 360px);
   max-width: 100vw;
   padding: 16px 15px 20px;
-}
-html.sc-enabled #metronome-popup > [class*="_wrapper"] > button {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  width: 90px;
-  height: 60px;
-  padding: 0;
-  cursor: pointer;
-  transition: background-color 0.25s;
-}
-html.sc-enabled #metronome-popup > [class*="_wrapper"] > button:disabled {
-  cursor: unset;
-}
-html.sc-enabled #metronome-popup > [class*="_wrapper"] > button span {
-  display: block;
-  text-transform: uppercase;
-  transition: color 0.25s;
-}
-html.sc-enabled #metronome-popup > [class*="_wrapper"] > button svg {
-  margin-bottom: 6px;
-  transition: fill 0.25s;
+  & > button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 90px;
+    height: 60px;
+    padding: 0;
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  & > button:disabled {
+    cursor: unset;
+  }
+  & > button span {
+    display: block;
+    text-transform: uppercase;
+    transition: color 0.25s;
+  }
+  & > button svg {
+    margin-bottom: 6px;
+    transition: fill 0.25s;
+  }
 }
 @media (width < 480px) and (height < 990px) and (orientation: portrait) {
   html.sc-enabled #metronome-popup {
@@ -1824,10 +1803,10 @@ html.sc-enabled [id^="mixer-item-"] :is(button, a)[class*="_button"]:not([class*
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-icon);
-}
-html.sc-enabled [id^="mixer-item-"] :is(button, a)[class*="_button"]:not([class*="_soloMute"] *):not(:disabled, [aria-pressed="true"]):hover {
-  background: var(--sc-btn-bg-hover);
-  color: var(--sc-text);
+  &:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--sc-btn-bg-hover);
+    color: var(--sc-text);
+  }
 }
 html.sc-enabled [id^="mixer-item-"] :is(button[aria-pressed="true"], a[class*="_active"])[class*="_button"],
 html.sc-enabled [id^="mixer-item-"] a[class*="_active"]:not([class*="_soloMute"] *) {
@@ -1887,7 +1866,7 @@ html.sc-enabled #sc-tuning-filter > input::placeholder {
 }
 html.sc-enabled #sc-tuning-filter + ul {
   min-height: 0;
-  max-height: max(50px, calc(var(--listbox-max-height) - 38px));
+  max-height: max(50px, calc(var(--listbox-max-height) - 38px));   /* 38px: the field above */
 }
 html.sc-enabled #sc-tuning-filter + ul > [data-sc-hidden] {
   display: none;
@@ -1948,13 +1927,9 @@ html.sc-enabled [class*="_checkboxInput"]:focus-visible + [class*="_markerWrappe
 }
 
 /* ---------------------------------------------------------------------------
- * menus.misc: chords "capo auto" badge, sign-in provider buttons, My tabs
+ * menus.misc: sign-in provider buttons, My tabs
  * playlists, "How to read tab" highlight, small leftovers with big radii.
  * ------------------------------------------------------------------------- */
-html.sc-enabled [class*="_capoAutoBadge"] {
-  border-radius: 2px;
-  padding: 2px 4px;
-}
 html.sc-enabled main[id^="panel-"] button[class*="_btn"] {
   border-color: var(--sc-border);
   border-radius: 2px;
@@ -1977,7 +1952,7 @@ html.sc-enabled main[id^="panel-"] [class*="_playlist"] > [class*="_header"] {
   border-radius: 0;
   padding: 12px 14px;
 }
-html.sc-enabled main[id^="panel-"] :is([class*="_feature"], [class*="_featureHeader"], [class*="_featureContainer"]) {
+html.sc-enabled main[id^="panel-"] [class*="_feature"] {
   border-radius: 0;
 }
 html.sc-enabled :is([class*="_fab"], [class*="_sheet"] [class*="_submit"]) {
@@ -1987,14 +1962,6 @@ html.sc-enabled :is([class*="_fab"], [class*="_sheet"] [class*="_submit"]) {
 /* ---------------------------------------------------------------------------
  * menus.editor: editor-only pieces with hard-coded round shapes.
  * ------------------------------------------------------------------------- */
-/* "Edited / Saving / Saved / Error" status tag: 10px pill -> square tag
-   (keeps Songsterr's orange / green / red meaning). */
-html.sc-enabled [class*="_editedBadge"] {
-  border-radius: 2px;
-  padding: 3px 6px;
-  font-family: var(--sc-font);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
 /* Publish: 16px outlined pill -> square outlined button (same colors). */
 html.sc-enabled button[class*="_publishButton"] {
   border-width: 1px;
@@ -2050,7 +2017,7 @@ html.sc-enabled [class*="_helpMenuActionIcon"][class*="_focused"]::after {
   border-radius: 3px;
 }
 /* Onboarding pulse rings: follow the square buttons they circle. */
-html.sc-enabled :is([class*="_pulseCircle"], [class*="_pulseRect"], [class*="_pulsePropagate"]) {
+html.sc-enabled :is([class*="_pulseCircle"], [class*="_pulseRect"], [class*="_pulsePropagate"], [class*="_controlsTargetPulse"]) {
   border-radius: var(--sc-radius);
 }
 /* AI / instrument settings groups: 8px tinted cards -> framed squares. */
@@ -2148,6 +2115,9 @@ html.sc-enabled #chatbot:not([class*="_chatBoxPhone"]) {
   min-height: min(300px, var(--sc-chat-room));
   max-height: var(--sc-chat-room);
 }
+/* Past the Immerse button (12px in, 36px wide, 9px gap), and past the
+   fullscreen button beside it (54px in, 36px wide, 9px gap). base.css
+   immerse.toggle / immerse.full place them. */
 html.sc-enabled.sc-immerse-button #chatbot:not([class*="_chatBoxPhone"]) {
   left: calc(var(--sc-left-inset, 0px) + 57px);
   max-width: calc(100vw - var(--sc-left-inset, 0px) - 72px);
@@ -2203,8 +2173,8 @@ html.sc-enabled #chatbot #ai-chat-close::before {
   width: 10px;
   height: 10px;
   background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--sc-close-mark);
+  mask: var(--sc-close-mark);
 }
 html.sc-enabled #chatbot [class*="_chatHeaderIconBox"]:has(> svg):hover {
   border-color: var(--sc-border);
@@ -2283,19 +2253,21 @@ html.sc-enabled #chatbot button[class*="_dislike"],
 html.sc-enabled #chatbot button[aria-pressed] ~ button[aria-pressed] {
   border-radius: 0 2px 2px 0;
 }
-html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"]):is(::before, ::after) {
-  border-radius: inherit;
-}
-html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"]):not(:disabled, [aria-pressed="true"]):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"])[aria-pressed="true"] {
-  border-color: var(--sc-accent-border);
-  background: var(--sc-accent-bg);
-  box-shadow: var(--sc-accent-pressed-shade);
-}
-html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"])[aria-pressed="true"] svg {
-  fill: var(--sc-on-accent);
+html.sc-enabled #chatbot button:is([aria-pressed], [class*="_like"], [class*="_dislike"]) {
+  &:is(::before, ::after) {
+    border-radius: inherit;
+  }
+  &:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &[aria-pressed="true"] {
+    border-color: var(--sc-accent-border);
+    background: var(--sc-accent-bg);
+    box-shadow: var(--sc-accent-pressed-shade);
+  }
+  &[aria-pressed="true"] svg {
+    fill: var(--sc-on-accent);
+  }
 }
 
 /* Suggested questions on first open: pills -> bevelled buttons, with the
@@ -2311,16 +2283,16 @@ html.sc-enabled #chatbot button[class*="_suggestedQuestion"] {
   color: var(--sc-text);
   font: 400 14px / 20px var(--sc-font);
   text-align: left;
-}
-html.sc-enabled #chatbot button[class*="_suggestedQuestion"]:not(:disabled):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #chatbot button[class*="_suggestedQuestion"]:not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
-}
-html.sc-enabled #chatbot button[class*="_suggestedQuestion"]:disabled {
-  color: var(--sc-text-disabled);
+  &:not(:disabled):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+  &:disabled {
+    color: var(--sc-text-disabled);
+  }
 }
 
 /* Answers with a lesson in them (a selected note, a tied note): flat grey
@@ -2419,7 +2391,7 @@ html.sc-enabled [class*="_priceBoxRight"],
 html.sc-enabled [class*="_priceBoxRight"] :is([class*="_priceBoxTitle"], [class*="_price"]) {
   color: var(--sc-on-accent);
 }
-html.sc-enabled :is([class*="_words"]:not([class*="_words"] *), [class*="_appStoreLink"], [class*="_descriptionRight"]) {
+html.sc-enabled :is([class*="_words"]:not([class*="_words"] *), [class*="_descriptionRight"]) {
   border-radius: var(--sc-radius);
 }
 html.sc-enabled :is([class*="_tableFootPrice"], [class*="_buttonFooter"], [class*="_playVideo"]) {
@@ -2429,13 +2401,13 @@ html.sc-enabled :is([class*="_tableFootPrice"], [class*="_buttonFooter"], [class
   background: var(--sc-accent-shine);
   box-shadow: var(--sc-bevel);
   color: var(--sc-on-accent);
-}
-html.sc-enabled :is([class*="_tableFootPrice"], [class*="_buttonFooter"], [class*="_playVideo"]):hover {
-  background: var(--sc-accent-shine-hover);
-  color: var(--sc-on-accent);
-}
-html.sc-enabled :is([class*="_tableFootPrice"], [class*="_buttonFooter"], [class*="_playVideo"]):active {
-  box-shadow: var(--sc-accent-pressed-shade);
+  &:hover {
+    background: var(--sc-accent-shine-hover);
+    color: var(--sc-on-accent);
+  }
+  &:active {
+    box-shadow: var(--sc-accent-pressed-shade);
+  }
 }
 html.sc-enabled [class*="_playVideo"] svg {
   fill: var(--sc-on-accent);
@@ -2447,14 +2419,14 @@ html.sc-enabled :is([class*="_buttonVideo"], [class*="_buttonTeachers"], [class*
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
-}
-html.sc-enabled :is([class*="_buttonVideo"], [class*="_buttonTeachers"], [class*="_wordsButtons"] > button, [class*="_closePlus"]):hover {
-  background: var(--sc-btn-bg-hover);
-  color: var(--sc-text);
-}
-html.sc-enabled :is([class*="_buttonVideo"], [class*="_buttonTeachers"], [class*="_wordsButtons"] > button, [class*="_closePlus"]):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
+  &:hover {
+    background: var(--sc-btn-bg-hover);
+    color: var(--sc-text);
+  }
+  &:active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
 }
 html.sc-enabled [class*="_closePlus"] {
   width: 44px;
@@ -2471,7 +2443,7 @@ html.sc-enabled [class*="_closePlus"]:hover [class*="_closeIcon"] {
  * rings pulsing around what they point at take the accent. The gold "Tutorial
  * mode" tag uses the same variable and keeps it (tags.look).
  * ------------------------------------------------------------------------- */
-html.sc-enabled :is([class*="_onboarding"], [class*="_onboardingFixed"], [class*="_drumToolbarOnboarding"]) {
+html.sc-enabled :is([class*="_onboarding"], [class*="_drumToolbarOnboarding"]) {
   --onboarding-surface: var(--sc-surface-raised);
   --onboarding-text: var(--sc-text);
   --onboarding-hotkey-shadow: 0 1px 0 0 var(--sc-border);
@@ -2479,7 +2451,7 @@ html.sc-enabled :is([class*="_onboarding"], [class*="_onboardingFixed"], [class*
   box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev), var(--sc-bevel);
   font-family: var(--sc-font);
 }
-html.sc-enabled :is([class*="_onboarding"], [class*="_onboardingFixed"], [class*="_drumToolbarOnboarding"]) [class*="_close"]:is(:hover, :focus, :active) {
+html.sc-enabled :is([class*="_onboarding"], [class*="_drumToolbarOnboarding"]) [class*="_close"]:is(:hover, :focus, :active) {
   stroke: var(--sc-accent);
 }
 html.sc-enabled :is([class*="_pulseCircle"], [class*="_pulseRect"], [class*="_pulsePropagate"], [class*="_pulseOverlay"], [class*="_controlsTargetPulse"]) {
@@ -2535,10 +2507,10 @@ html.sc-enabled [class*="_radioButtonDefault"] [class*="_radio"] {
 }
 
 /* ---------------------------------------------------------------------------
- * menus.fretboard: the Fretboard window (editor): a square window with a hairline, square board outline, theme font
- * on the labels, icon-colored gear (Songsterr's was always green; accent
- * on hover / open), the square x of the other windows, and the accent for
- * the sounding note. The board is a sunken field with quiet frets and
+ * menus.fretboard: the Fretboard window (editor): a square window with a
+ * hairline, square board outline, theme font on the labels, icon-colored gear
+ * (Songsterr's was always green; accent on hover / open), the square x of the
+ * other windows, and the accent for the sounding note. The board is a sunken field with quiet frets and
  * strings; the notes are small bevelled keys (Songsterr's: grey dots on a
  * light grid). Voices 2-4 and the current beat keep the editor's colors.
  * ------------------------------------------------------------------------- */
@@ -2551,7 +2523,17 @@ html.sc-enabled [data-sc-fretboard] {
   --fretboard-close: var(--sc-icon);
   --fretboard-close-hover: var(--sc-text);
   --fretboard-note-active: var(--sc-accent-fill);
+  /* The board */
+  --fretboard-surface: var(--sc-surface-sunken);
+  --fretboard-tuning: color-mix(in srgb, var(--sc-text-muted) 80%, var(--sc-surface-sunken));   /* the nut and the position dots */
+  --fretboard-fret: color-mix(in srgb, var(--sc-text-muted) 45%, var(--sc-surface-sunken));
+  --fretboard-string: color-mix(in srgb, var(--sc-text-muted) 65%, var(--sc-surface-sunken));
+  --fretboard-shadow-color: transparent;         /* under the strings: they looked off the notes' middle */
+  --fretboard-capo-bg: var(--sc-text-muted);
+  --fretboard-note-hover: var(--sc-focus);      /* the outline with note names off */
   border: 1px solid var(--sc-border);
+  padding-top: 6px;
+  padding-bottom: 12px;
   border-radius: 0;
   box-shadow: var(--sc-elev);
 }
@@ -2582,19 +2564,16 @@ html.sc-enabled [data-sc-fretboard] button[class*="_closeButton"]::before {
   width: 9px;
   height: 9px;
   background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1l-8 8' stroke='%23000' stroke-width='1.6' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--sc-close-mark);
+  mask: var(--sc-close-mark);
 }
 html.sc-enabled [data-sc-fretboard] button[class*="_closeButton"]:hover {
   border-color: var(--sc-border);
   background: var(--sc-btn-bg-hover);
   box-shadow: var(--sc-bevel);
 }
-/* Title strip behind the header row; the window keeps its height. */
-html.sc-enabled [data-sc-fretboard] {
-  padding-top: 6px;
-  padding-bottom: 12px;
-}
+/* Title strip behind the header row; the paddings above and the margin here
+   keep the window at its height. */
 html.sc-enabled [data-sc-fretboard] [class*="_fretAnnotations"] {
   margin-bottom: 14px;
 }
@@ -2608,16 +2587,6 @@ html.sc-enabled [data-sc-fretboard]::before {
   border-bottom: 1px solid var(--sc-border);
   background: var(--sc-toolbar-bg);
   box-shadow: inset 0 1px 0 var(--sc-highlight);
-}
-/* The board */
-html.sc-enabled [data-sc-fretboard] {
-  --fretboard-surface: var(--sc-surface-sunken);
-  --fretboard-tuning: color-mix(in srgb, var(--sc-text-muted) 80%, var(--sc-surface-sunken));   /* the nut and the position dots */
-  --fretboard-fret: color-mix(in srgb, var(--sc-text-muted) 45%, var(--sc-surface-sunken));
-  --fretboard-string: color-mix(in srgb, var(--sc-text-muted) 65%, var(--sc-surface-sunken));
-  --fretboard-shadow-color: transparent;         /* under the strings: they looked off the notes' middle */
-  --fretboard-capo-bg: var(--sc-text-muted);
-  --fretboard-note-hover: var(--sc-focus);      /* the outline with note names off */
 }
 html.sc-enabled [data-sc-fretboard] [class*="_fretAnnotationText"] {
   font: 600 11px / 16px var(--sc-font);
@@ -2679,14 +2648,6 @@ html.sc-enabled [class*="_embeddedContainer"] {
 /* Chords page chord / text tags: 5px -> 2px. */
 html.sc-enabled :is([class*="_blockChord"], [class*="_blockText"]) label {
   border-radius: 2px;
-}
-/* Added / changed / deleted badges in revision compare: 10px pill -> tag. */
-html.sc-enabled [class*="_statusBadge"] {
-  border-radius: 2px;
-}
-/* Onboarding ring around player controls: 14px -> square. */
-html.sc-enabled [class*="_controlsTargetPulse"] {
-  border-radius: var(--sc-radius);
 }
 /* "Duplicate song" dialog icon tile: 8px -> square. */
 html.sc-enabled [class*="_duplicateIcon"] {
@@ -2788,13 +2749,13 @@ html.sc-enabled main#panel-account [class*="_button"]:not([class*="_buttonLink"]
   background: var(--sc-btn-bg);
   box-shadow: var(--sc-bevel);
   color: var(--sc-text);
-}
-html.sc-enabled main#panel-account [class*="_button"]:not([class*="_buttonLink"], [class*="_buttonSubmit"], [class*="_buttonDelete"], [class*="_navLink"], [class*="_menu"]):is(button, a):not(:disabled):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled main#panel-account [class*="_button"]:not([class*="_buttonLink"], [class*="_buttonSubmit"], [class*="_buttonDelete"], [class*="_navLink"], [class*="_menu"]):is(button, a):not(:disabled):active {
-  background: var(--sc-btn-pressed);
-  box-shadow: var(--sc-bevel-pressed);
+  &:not(:disabled):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  &:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
 }
 html.sc-enabled main#panel-account button:disabled {
   opacity: 0.5;
@@ -2903,10 +2864,7 @@ html.sc-enabled main[id^="panel-"] span[class$="_mark"] {
   width: 16px;
   padding: 0;
 }
-html.sc-enabled #tablist :is([class$="_badge"], [class*="_badge "]) {
-  min-width: 16px;
-  padding: 0 3px;
-}
+html.sc-enabled #tablist :is([class$="_badge"], [class*="_badge "]),
 html.sc-enabled #controls [id^="control-"] :is([class$="_badge"], [class*="_badge "]):not([class*="_date"]) {
   min-width: 16px;
   padding: 0 3px;
@@ -2994,12 +2952,6 @@ html.sc-enabled :is([class*="_hotkeytextbtn"], [class$="_hotkey"]) {
   border-radius: 2px;
 }
 /* Buttons and readouts with a look of their own: only centered */
-html.sc-enabled #help-menu [class*="_hotkeytextbtn"] {
-  height: 18px;
-  padding: 0 6px;
-  align-content: center;
-  text-box: trim-both cap alphabetic;
-}
 html.sc-enabled a[class*="_showFullTab"] {
   display: inline-block;
   box-sizing: border-box;

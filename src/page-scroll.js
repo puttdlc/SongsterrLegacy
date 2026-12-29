@@ -1,6 +1,7 @@
 /*
- * Classic Skin: room above the editor's scroll target (runs in the page's MAIN world)
- * ===========================================================================
+ * Classic Skin: room above the editor's scroll target (runs in the page's MAIN
+ * world)
+ * ============================================================================
  * Songsterr scrolls a line to the window top with window.scrollBy({ top:
  * line.getBoundingClientRect().top }), assuming nothing is pinned there. Our
  * Classic quick menu bar and the Legacy favourite / display mode / editor
@@ -24,9 +25,6 @@
   const original = window.scrollBy;
   if (typeof original !== 'function' || original.__scClassic) return;
 
-  const GROUP = 'div[data-line-unit-index]';
-  const LINE = '[data-part-id][data-line]';
-
   function clearPx() {
     return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sc-tab-top-clear')) || 0;
   }
@@ -34,14 +32,12 @@
   // Is `top` (a scrollBy distance, i.e. a viewport y) the top of a track line?
   // The group's own top is left alone: its border already leaves the room.
   function isTrackLineTop(top) {
-    for (const group of document.querySelectorAll(GROUP)) {
+    const isAt = (box) => Math.abs(box.top - top) < 1;   // (rounding)
+    for (const group of document.querySelectorAll('div[data-line-unit-index]')) {
       const box = group.getBoundingClientRect();
       if (top < box.top - 1 || top > box.bottom) continue;
-      if (Math.abs(box.top - top) < 1) return false;
-      for (const line of group.querySelectorAll(LINE)) {
-        if (Math.abs(line.getBoundingClientRect().top - top) < 1) return true;
-      }
-      return false;
+      if (isAt(box)) return false;
+      return [...group.querySelectorAll('[data-part-id][data-line]')].some((line) => isAt(line.getBoundingClientRect()));
     }
     return false;
   }

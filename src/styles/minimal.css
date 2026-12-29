@@ -36,6 +36,12 @@ html.sc-enabled.sc-layout-minimal {
   --sc-rail-btn: 44px;
   --sc-right-inset: var(--sc-rail-w);   /* what the page keeps clear of */
   --controls-panel-right: var(--sc-rail-w);
+
+  /* Multitrack groups scroll to below the strip (base.css multitrack.clear):
+     its 10px offset, the 36px buttons and a 6px gap. */
+  --sc-tab-top-clear: calc(var(--sc-top-inset, 0px) + 52px);
+  /* Width of the floating video panel (minimal.video): the Fusion pane's. */
+  --sc-video-w: min(var(--controls-panel-width, 360px), 100vw - var(--sc-rail-w) - 16px);
 }
 html.sc-enabled.sc-layout-minimal.sc-density-comfortable {
   --sc-rail-w: 64px;
@@ -125,7 +131,7 @@ html.sc-enabled.sc-layout-minimal #controls [class*="_controlsCard"] > div > * {
   gap: 0;
   order: 3;
 }
-html.sc-enabled.sc-layout-minimal #controls :is(#c-play, [class*="_itemPlayButtonInChords"])       { order: 1; margin-bottom: 6px; }
+html.sc-enabled.sc-layout-minimal #controls :is(#c-play, [class*="_itemPlayButtonInChords"]) { order: 1; margin-bottom: 6px; }
 html.sc-enabled.sc-layout-minimal #controls #mixer-button { order: 2; }
 
 /* ---------------------------------------------------------------------------
@@ -411,15 +417,11 @@ html.sc-enabled.sc-layout-minimal [data-controls-top-panel] {
   width: auto;
   height: auto;
 }
-/* Room for Immerse mode's button (base.css immerse.toggle). Kept in the editor
+/* Room for Immerse mode's button (base.css immerse.toggle: 12px + 36px, and
+   the strip's 6px gap). Kept in the editor
    too, where the button goes away, so the editor toggle never moves. */
 html.sc-enabled.sc-layout-minimal.sc-immerse-button [data-controls-top-panel] {
   left: calc(var(--sc-left-inset, 0px) + 54px);
-}
-/* Multitrack groups scroll to below the strip (base.css multitrack.clear):
-   its 10px offset, the 36px buttons and a 6px gap. */
-html.sc-enabled.sc-layout-minimal {
-  --sc-tab-top-clear: calc(var(--sc-top-inset, 0px) + 52px);
 }
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel][data-hidden="true"] {
   opacity: 1;
@@ -478,7 +480,7 @@ html.sc-enabled.sc-layout-minimal [data-controls-top-panel] #display-mode-button
   color: var(--sc-text);
   font: var(--sc-font-size) / 1 var(--sc-font);
 }
-html.sc-enabled.sc-layout-minimal [data-controls-top-panel] #display-mode-button :is([class*="_placeholder"], [class*="_valueText"]) {
+html.sc-enabled.sc-layout-minimal [data-controls-top-panel] #display-mode-button [class*="_placeholder"] {
   color: var(--sc-text);
 }
 html.sc-enabled.sc-layout-minimal [data-controls-top-panel] #display-mode-button svg {
@@ -538,10 +540,6 @@ html.sc-enabled.sc-layout-minimal #controls > div[data-sc-video-wrap]:not(#contr
   bottom: var(--sc-bottom-inset, 0px);
   width: var(--sc-video-w);
   max-height: calc(100vh - var(--sc-bottom-inset, 0px) - var(--sc-top-inset, 0px));
-}
-
-html.sc-enabled.sc-layout-minimal {
-  --sc-video-w: min(var(--controls-panel-width, 360px), 100vw - var(--sc-rail-w) - 16px);
 }
 
 /* minimal.videoCollapse: the tab (content.js, #sc-video-toggle) sits on the

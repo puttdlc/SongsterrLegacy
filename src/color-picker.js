@@ -28,24 +28,33 @@
 
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
 
-  // h 0-360, everything else 0-1.
+  // The textbook conversions. h is 0-360, everything else 0-1.
   function hsvToRgb(h, s, v) {
-    const f = (n) => {
-      const k = (n + h / 60) % 6;
-      return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+    // Each channel is v at its own hue and v * (1 - s) opposite it. `offset`
+    // turns the wheel, in sixths, so that channel's dip starts at 0.
+    const channel = (offset) => {
+      const sixth = (offset + h / 60) % 6;
+      const dip = Math.max(0, Math.min(sixth, 4 - sixth, 1));
+      return v - v * s * dip;
     };
-    return [f(5), f(3), f(1)];
+    return [channel(5), channel(3), channel(1)];
   }
   function rgbToHsv(r, g, b) {
     const v = Math.max(r, g, b);
-    const c = v - Math.min(r, g, b);
-    const h = !c ? 0 : v === r ? ((g - b) / c + 6) % 6 : v === g ? (b - r) / c + 2 : (r - g) / c + 4;
-    return [h * 60, v ? c / v : 0, v];
+    const chroma = v - Math.min(r, g, b);
+    let sixth = 0;                    // hue in sixths of the wheel: red 0, green 2, blue 4
+    if (chroma) {
+      if (v === r) sixth = ((g - b) / chroma + 6) % 6;
+      else if (v === g) sixth = (b - r) / chroma + 2;
+      else sixth = (r - g) / chroma + 4;
+    }
+    return [sixth * 60, v ? chroma / v : 0, v];
   }
+  /** HSL has no saturation in black and white (give or take rounding). */
+  const isBlackOrWhite = (l) => l <= 1e-6 || l >= 1 - 1e-6;
   function hsvToHsl(h, s, v) {
     const l = v * (1 - s / 2);
-    const room = Math.min(l, 1 - l);
-    return [h, room > 1e-9 ? (v - l) / room : 0, l];
+    return [h, isBlackOrWhite(l) ? 0 : (v - l) / Math.min(l, 1 - l), l];
   }
   function hslToHsv(h, s, l) {
     const v = l + s * Math.min(l, 1 - l);
@@ -62,6 +71,10 @@
     return '#' + code.toLowerCase();
   }
 
+  // "rgb(" or "hsl(" if it's there, three or four numbers, the closing bracket.
+  const NUMBER = String.raw`\s*[\d.]+(?:%|°|deg)?\s*[,;/]?`;   // with its unit and separator
+  const COLOR = new RegExp(String.raw`^(?:(rgb|hsl)a?\s*)?[([]?((?:${NUMBER}){3,4})[)\]]?;?$`, 'i');
+
   /**
    * A whole color in one go: "47, 158, 68", "rgb(47 158 68)", "hsl(200, 50%, 40%)"
    * or a hex code. Bare numbers are read as `mode`. Null if it isn't one.
@@ -70,31 +83,40 @@
     // ("158" in a number field is a number, not a short code)
     const hex = mode !== 'hex' && /^\d{3}$/.test(text.trim()) ? '' : readHex(text);
     if (hex) return { mode: 'rgb', parts: fromHex(hex).map((n) => n * 255) };
-    const m = /^(?:(rgb|hsl)a?\s*)?[([]?((?:\s*[\d.]+(?:%|°|deg)?\s*[,;/]?){3,4})[)\]]?;?$/i.exec(text.trim());
-    const parts = m && m[2].match(/\d+(?:\.\d+)?|\.\d+/g);
-    if (!parts || !(parts.length === 3 || (m[1] && parts.length === 4))) return null;
-    const kind = m[1] ? m[1].toLowerCase() : mode === 'hsl' ? 'hsl' : 'rgb';
-    if (kind === 'rgb' && m[2].includes('%')) return null;
-    return { mode: kind, parts: parts.slice(0, 3).map((n, i) => clamp(Number(n), 0, MODES[kind].parts[i][2])) };
+    const m = COLOR.exec(text.trim());
+    if (!m) return null;
+    const [, name, list] = m;
+    const numbers = list.match(/\d+(?:\.\d+)?|\.\d+/g) || [];
+    // A fourth is the opacity, which only goes with a name; it is left out.
+    if (numbers.length !== 3 && !(name && numbers.length === 4)) return null;
+    const kind = name ? name.toLowerCase() : mode === 'hsl' ? 'hsl' : 'rgb';
+    if (kind === 'rgb' && list.includes('%')) return null;
+    const parts = MODES[kind].parts.map(([, , max], i) => clamp(Number(numbers[i]), 0, max));
+    return { mode: kind, parts };
   }
 
-  function make(tag, className, attrs) {
+  function make(tag, className, attrs = {}) {
     const el = document.createElement(tag);
     if (className) el.className = className;
-    for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
     return el;
+  }
+  function makeSpan(text) {
+    const span = document.createElement('span');
+    span.textContent = text;
+    return span;
   }
 
   let count = 0;
 
   globalThis.scColorPicker = (host, { label, onPreview, onPick }) => {
-    const id = `sc-cp-${++count}`;
+    const radioName = `sc-cp-${++count}-mode`;
     let h = 0, s = 0, v = 0;
     let slSat = 0;              // HSL's saturation, which white and black don't have
     let mode = 'rgb';
     let off = false;
-    let held = 0;               // presses in progress
-    let settle = 0;
+    let held = false;           // a press is in progress
+    let settle = 0;             // timer: a change is waiting to be picked
     let picked = '';            // what was last given to onPick, or set from outside
 
     const hexNow = () => toHex(hsvToRgb(h, s, v));
@@ -114,26 +136,18 @@
     const fields = [];
     for (const [key, { name, parts }] of Object.entries(MODES)) {
       const tab = make('label');
-      const radio = make('input', '', { type: 'radio', name: `${id}-mode`, value: key });
+      const radio = make('input', '', { type: 'radio', name: radioName, value: key });
       radio.checked = key === mode;
       radio.addEventListener('change', () => { mode = key; draw(); });
-      const text = make('span');
-      text.textContent = name;
-      tab.append(radio, text);
+      tab.append(radio, makeSpan(name));
       tabs.append(tab);
 
       const page = pages[key] = make('div', 'sc-cp-page');
       parts.forEach(([letter, full, max, unit], i) => {
         const field = make('label', 'sc-cp-num', { title: `${full}. Drag sideways, or click to type or paste (a whole color works too). Hold Shift while dragging for small steps.` });
-        const tag = make('span');
-        tag.textContent = letter;
         const input = make('input', '', { type: 'number', min: 0, max, step: 1, 'aria-label': `${label}: ${full.toLowerCase()}` });
-        field.append(tag, input);
-        if (unit) {
-          const end = make('span');
-          end.textContent = unit;
-          field.append(end);
-        }
+        field.append(makeSpan(letter), input);
+        if (unit) field.append(makeSpan(unit));
         page.append(field);
         fields.push({ mode: key, i, max, field, input });
       });
@@ -156,20 +170,35 @@
     }
 
     // ---------- Showing ----------
+    // The color in the numbers of the mode shown.
     const numbers = () => {
       if (mode === 'rgb') return hsvToRgb(h, s, v).map((n) => n * 255);
       const [, sat, light] = hsvToHsl(h, s, v);
-      return [h, (light < 1e-6 || light > 1 - 1e-6 ? slSat : sat) * 100, light * 100];
+      return [h, (isBlackOrWhite(light) ? slSat : sat) * 100, light * 100];
     };
 
-    const wholeNow = () => hsvToRgb(h, s, v).map((n) => Math.round(n * 255)).join(', ');
+    // Fills in the fields, except the one being typed in (unless `typedToo`).
+    function fillFields(typedToo) {
+      const free = (input) => typedToo || input !== document.activeElement;
+      if (mode !== 'hex') {
+        const now = numbers();
+        for (const f of fields) {
+          if (f.mode !== mode) continue;
+          f.field.style.setProperty('--fill', `${now[f.i] / f.max * 100}%`);
+          if (free(f.input) || f.dragging) f.input.value = Math.round(now[f.i]);
+        }
+      }
+      if (free(hexField)) hexField.value = hexNow();
+      if (free(whole)) whole.value = hsvToRgb(h, s, v).map((n) => Math.round(n * 255)).join(', ');
+    }
 
     function draw() {
-      const hex = hexNow();
-      const angle = h * Math.PI / 180;
-      host.style.setProperty('--sc-cp', hex);
+      host.style.setProperty('--sc-cp', hexNow());
       host.style.setProperty('--sc-cp-full', toHex(hsvToRgb(h, s, 1)));
       wheel.style.setProperty('--dark', String((1 - v) * 0.8));   // (never quite black: the hues stay findable)
+      // From the middle of the wheel (50%, 50%) towards the hue, 0 being up and
+      // turning clockwise, as far out as the color is saturated.
+      const angle = h * Math.PI / 180;
       dot.style.left = `${50 + 50 * s * Math.sin(angle)}%`;
       dot.style.top = `${50 - 50 * s * Math.cos(angle)}%`;
       notch.style.top = `${(1 - v) * 100}%`;
@@ -178,17 +207,7 @@
       bar.setAttribute('aria-valuenow', Math.round(v * 100));
       bar.setAttribute('aria-valuetext', `${Math.round(v * 100)}%`);
       for (const [key, page] of Object.entries(pages)) page.hidden = key !== mode;
-      if (mode !== 'hex') {
-        const now = numbers();
-        for (const f of fields) {
-          if (f.mode !== mode) continue;
-          f.field.style.setProperty('--fill', `${now[f.i] / f.max * 100}%`);
-          // (not under someone's typing)
-          if (f.input !== document.activeElement || f.dragging) f.input.value = Math.round(now[f.i]);
-        }
-      }
-      if (hexField !== document.activeElement) hexField.value = hex;
-      if (whole !== document.activeElement) whole.value = wholeNow();
+      fillFields(false);
     }
 
     // ---------- Changing ----------
@@ -201,10 +220,12 @@
       onPick(hex);
     }
 
-    function change(next) {
-      [h, s, v] = [((next[0] % 360) + 360) % 360, clamp(next[1], 0, 1), clamp(next[2], 0, 1)];
+    function change([hue, saturation, value]) {
+      h = ((hue % 360) + 360) % 360;   // (twice: % keeps the minus of a negative one)
+      s = clamp(saturation, 0, 1);
+      v = clamp(value, 0, 1);
       const [, sat, light] = hsvToHsl(h, s, v);
-      if (light > 1e-6 && light < 1 - 1e-6) slSat = sat;
+      if (!isBlackOrWhite(light)) slSat = sat;
       draw();
       // (first: the preview comes back through set(), which must see it's pending)
       clearTimeout(settle);
@@ -212,16 +233,19 @@
       onPreview(hexNow());
     }
 
-    // Grey has no hue and black no saturation either: keep the ones there were.
-    function changeRgb(rgb) {
-      const [nh, ns, nv] = rgbToHsv(...rgb);
-      change([ns ? nh : h, nv ? ns : s, nv]);
+    // RGB as HSV. Grey has no hue and black no saturation either: they keep
+    // the ones there were.
+    function hsvFrom(rgb) {
+      const [hue, saturation, value] = rgbToHsv(...rgb);
+      return [saturation ? hue : h, value ? saturation : s, value];
     }
+    const changeRgb = (rgb) => change(hsvFrom(rgb));
 
     function changeNumber(f, n) {
       const now = numbers();
       now[f.i] = clamp(n, 0, f.max);
       if (f.mode === 'rgb') {
+        // (the other two as they are shown, in whole numbers)
         changeRgb(now.map((x, i) => (i === f.i ? x : Math.round(x)) / 255));
         return;
       }
@@ -246,22 +270,27 @@
       } else changeRgb(color.parts.map((n) => n / 255));
     }
 
-    /** Runs move(event) from the press until the release, then saves. */
-    function press(el, start, move) {
+    /**
+     * Runs start(event) on a press, move(event) until the release, then
+     * release() and saves. start can return false to leave the press alone.
+     */
+    function press(el, start, move, release) {
       el.addEventListener('pointerdown', (event) => {
         if (off || held || event.button) return;
-        const state = start(event);
-        if (state === false) return;
-        held = 1;
+        held = true;            // (first: start may already change the color)
+        if (start(event) === false) {
+          held = false;
+          return;
+        }
         try { el.setPointerCapture(event.pointerId); } catch (_) { /* gone already */ }
-        const onMove = (e) => { if (e.pointerId === event.pointerId) move(e, state); };
+        const onMove = (e) => { if (e.pointerId === event.pointerId) move(e); };
         const end = (e) => {
           if (e.pointerId !== event.pointerId) return;
           el.removeEventListener('pointermove', onMove);
           el.removeEventListener('pointerup', end);
           el.removeEventListener('pointercancel', end);
-          held = 0;
-          if (state && state.end) state.end(e);
+          held = false;
+          if (release) release();
           done();
         };
         el.addEventListener('pointermove', onMove);
@@ -270,20 +299,28 @@
       });
     }
 
-    function toWheel(event) {
+    /** A press anywhere on the wheel or the bar moves the color there at once. */
+    function pressToMove(el, move) {
+      press(el, (event) => {
+        event.preventDefault();
+        el.focus({ preventScroll: true });
+        move(event);
+      }, move);
+    }
+
+    pressToMove(wheel, (event) => {
       const r = wheel.getBoundingClientRect();
       const x = event.clientX - r.left - r.width / 2;
       const y = event.clientY - r.top - r.height / 2;
       const far = Math.hypot(x, y) / (r.width / 2);
-      change([far > 0.01 ? Math.atan2(x, -y) * 180 / Math.PI : h, far, v]);
-    }
-    press(wheel, (event) => { event.preventDefault(); wheel.focus({ preventScroll: true }); held = 1; toWheel(event); }, toWheel);
-
-    function toBar(event) {
+      // (right in the middle there is no direction: keep the hue)
+      const hue = far > 0.01 ? Math.atan2(x, -y) * 180 / Math.PI : h;
+      change([hue, far, v]);
+    });
+    pressToMove(bar, (event) => {
       const r = bar.getBoundingClientRect();
       change([h, s, 1 - (event.clientY - r.top) / r.height]);
-    }
-    press(bar, (event) => { event.preventDefault(); bar.focus({ preventScroll: true }); held = 1; toBar(event); }, toBar);
+    });
 
     wheel.addEventListener('keydown', (event) => {
       const step = event.shiftKey ? 10 : 2;
@@ -304,22 +341,31 @@
     });
 
     for (const f of fields) {
+      let lastX = 0;
+      let dragged = 0;          // the number so far, with its fraction
       press(f.field, (event) => {
         if (f.input === document.activeElement) return false;   // typing: the press places the caret
         event.preventDefault();
-        const state = { x: event.clientX, n: numbers()[f.i], end: () => {
-          if (f.dragging) { f.dragging = false; draw(); return; }
-          f.input.focus();
-          f.input.select();
-        } };
-        return state;
-      }, (event, state) => {
-        if (!f.dragging && Math.abs(event.clientX - state.x) < DRAG_PX) return;
+        lastX = event.clientX;
+        dragged = numbers()[f.i];
+        return true;
+      }, (event) => {
+        const moved = event.clientX - lastX;
+        if (!f.dragging && Math.abs(moved) < DRAG_PX) return;
         f.dragging = true;
-        // From the last place on, so pressing Shift midway doesn't jump.
-        state.n = clamp(state.n + (event.clientX - state.x) / f.field.clientWidth * f.max * (event.shiftKey ? 0.1 : 1), 0, f.max);
-        state.x = event.clientX;
-        changeNumber(f, f.mode === 'rgb' ? Math.round(state.n) : state.n);
+        // The field's width is the whole range, a tenth of it with Shift. Counted
+        // from the last place on, so pressing Shift midway doesn't jump.
+        dragged = clamp(dragged + moved / f.field.clientWidth * f.max * (event.shiftKey ? 0.1 : 1), 0, f.max);
+        lastX = event.clientX;
+        changeNumber(f, f.mode === 'rgb' ? Math.round(dragged) : dragged);
+      }, () => {
+        if (f.dragging) {
+          f.dragging = false;
+          draw();
+          return;
+        }
+        f.input.focus();
+        f.input.select();
       });
       // (the press above already did what the label's click would)
       f.field.addEventListener('click', (event) => { if (event.target !== f.input) event.preventDefault(); });
@@ -344,11 +390,7 @@
       if (!color) return;                              // e.g. a single number: as usual
       event.preventDefault();
       changeTo(color);
-      // (draw leaves the focused field alone)
-      const now = mode === 'hex' ? [] : numbers();
-      for (const f of fields) if (f.mode === mode) f.input.value = Math.round(now[f.i]);
-      if (mode === 'hex') hexField.value = hexNow();
-      whole.value = wholeNow();
+      fillFields(true);
       event.target.select();
     });
     side.addEventListener('keydown', (event) => {
@@ -368,8 +410,7 @@
         if (held || settle || !/^#[0-9a-f]{6}$/i.test(hex)) return;   // the user is ahead of it
         picked = hex.toLowerCase();
         if (picked !== hexNow()) {
-          const [nh, ns, nv] = rgbToHsv(...fromHex(picked));
-          [h, s, v] = [ns ? nh : h, nv ? ns : s, nv];
+          [h, s, v] = hsvFrom(fromHex(picked));
           slSat = hsvToHsl(h, s, v)[1];
         }
         draw();

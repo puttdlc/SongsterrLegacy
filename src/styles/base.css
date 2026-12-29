@@ -29,10 +29,9 @@
 
 /* ---------------------------------------------------------------------------
  * 1. Shape + elevation (global variables)
- * Songsterr declares some of these per theme on html[color-scheme=...]
- * (specificity 0,1,1) and a few under html[color-scheme][light-theme-colors]
- * (0,2,1). ":not(#sc-specificity)" lifts our rule above all of them without
- * !important; no element has that id.
+ * Songsterr has declared these on :root and on html[color-scheme=...], which
+ * can beat a plain html.sc-enabled. ":not(#sc-specificity)" lifts our rule
+ * above all of them without !important; no element has that id.
  * ------------------------------------------------------------------------- */
 html.sc-enabled:not(#sc-specificity) {
   --border-radius-button: var(--sc-radius);
@@ -56,7 +55,6 @@ html.sc-enabled:not(#sc-specificity) {
   --notification-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
   --e-popup-drop-down-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
   --diff-line-pair-controls-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
-  --mobile-controls-dots-shadow: var(--sc-elev);
   --logo-shadow: var(--sc-elev);
 
   /* Tooltips (hover hints, "?" bubbles, invites): solid theme surface
@@ -78,11 +76,24 @@ html.sc-enabled:not(#sc-specificity) {
   --cursor-body-0: var(--sc-accent);
   --tuning-button: var(--sc-accent);
 
+  /* Declared on <html> from Songsterr's blue, so setting --blue-color inside
+     the chrome containers (section 2) doesn't reach them: the sweep over the
+     lines while a tab loads, and in the editor's popups the playing preview
+     button, chosen types, bend curves, the capo and the sharp / flat switch. */
+  --sc-fill-strong: var(--sc-switch-on, var(--sc-accent-bg));   /* under white icons; Off: a grey */
+  --loading-line-gradient: linear-gradient(to right, var(--loading-line-color) 0%, var(--sc-accent) 20%, var(--loading-line-color) 40%);
+  --button-border-hover: var(--sc-fill-strong);
+  --e-popup-item-chosen-background: var(--sc-fill-strong);
+  --add-track-alteration-active: var(--sc-fill-strong);
+  --add-track-guitar-capo: var(--sc-fill-strong);
+  --bend-line: var(--sc-fill-strong);
+  --bend-line-hover: var(--sc-fill-strong);
+
   /* Help page: the yellow bar beside the chosen topic. */
   --help-panel-chosen-before: var(--sc-accent);
 
   /* Popups anchored to the bottom nav: sit directly on our slimmer bar. */
-  --bottombar-height: calc(var(--sc-nav-h, 32px) + 1px);
+  --bottombar-height: calc(var(--sc-nav-h) + 1px);
   --bottombar-popup-offset: 0px;
 }
 
@@ -197,7 +208,6 @@ html.sc-enabled :is(
   --search-placeholder: var(--sc-text-muted);
   --search-header-field-bg: var(--sc-surface-sunken);
   --search-header-field-placeholder: var(--sc-text-muted);
-  --search-icon-color: var(--sc-icon);
   --search-icon-reset: var(--sc-icon);
   --search-icon-reset-hover: var(--sc-text);
   --input-bg: var(--sc-surface-sunken);
@@ -216,12 +226,10 @@ html.sc-enabled :is(
   --active-song: var(--sc-selected-bg);
   --controls-popup-text: var(--sc-text);
   --controls-popup-item-hover: var(--sc-row-hover);
-  --profile-menu-item-hover: var(--sc-row-hover);
   --help-menu-item-bg: var(--sc-row-hover);
   --faq-submenu-hover: var(--sc-row-hover);
   --inbox-item-background: var(--sc-surface-raised);
   --inbox-item-hover-background: var(--sc-row-hover);
-  --bottombar-inbox-item-recency: var(--sc-text-muted);
   --playlist-hover: var(--sc-row-hover);
   --revision-background-hover: var(--sc-row-hover);
 
@@ -247,8 +255,6 @@ html.sc-enabled :is(
      Only inside these containers, so the notation keeps its colors. */
   --controls-play: var(--sc-accent-bg);
   --controls-play-hover: var(--sc-accent-bg-hover);
-  --controls-play-hover-light: var(--sc-accent-bg-hover);
-  --controls-play-hover-dark: var(--sc-accent-bg-hover);
   --blue-color: var(--sc-accent-bg);
   /* ... and the same fixed green / blue in lists (My tabs, Search): the
      favourite star, difficulty dots, active playlist marks, link buttons. */
@@ -327,11 +333,6 @@ html.sc-enabled #controls :is([class*="_badge "], [class$="_badge"], [class*="_s
   color: var(--sc-on-accent);
   fill: var(--sc-on-accent);
 }
-/* Same for the plan badge in the nav and on the User profile (accent via
-   --bottombar-account-plus-icon); its "plus" lettering was the bar color. */
-html.sc-enabled :is([class*="_planBadge"], main[id^="panel-"] [class*="_plusBadge"]) svg {
-  fill: var(--sc-on-accent);
-}
 
 /* One consistent ring for every restyled control. Drawn inset so joined
    (segmented) buttons don't have it clipped by their neighbours. */
@@ -360,19 +361,24 @@ html.sc-enabled :is(
     scrollbar-width: thin;
   }
 }
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar {
-  width: 12px;
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar-track {
-  background: transparent;
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar-thumb {
-  border: 3px solid transparent;
-  border-radius: 5px;
-  background: var(--sc-divider) padding-box;
-}
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *)::-webkit-scrollbar-thumb:hover {
-  background-color: var(--sc-icon);
+html.sc-enabled :is(
+  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"],
+  main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *
+) {
+  &::-webkit-scrollbar {
+    width: 12px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 5px;
+    background: var(--sc-divider) padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--sc-icon);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -396,10 +402,10 @@ html.sc-enabled.sc-no-motion :not(#tablature, #tablature *)::after {
 
 /* ---------------------------------------------------------------------------
  * notes.flash (experimental, sc-note-flash; page-flash.js): during playback
- * (Synth or Orig.), a copy of the measure's tab-number path, clipped to the notes being
- * played, is laid over the original in the flash color (content.js
- * syncFlashColor; the accent when it is "Theme") and fades out over
- * the note's length (--sc-flash-ms). The copy is the same glyphs, so the
+ * (Synth or Orig.), a copy of the measure's tab-number path, clipped to the
+ * notes being played, is laid over the original in the flash color
+ * (content.js syncFlashColor; the accent when it is "Theme") and fades out
+ * over the note's length (--sc-flash-ms). The copy is the same glyphs, so the
  * number looks recolored. Animation: Off keeps the color for the note's
  * length and drops it without a fade (steps), since motion.off skips the tab.
  * ------------------------------------------------------------------------- */
@@ -408,7 +414,7 @@ html.sc-enabled.sc-no-motion :not(#tablature, #tablature *)::after {
   to { opacity: 0; }
 }
 html.sc-enabled.sc-note-flash #tablature path.sc-flash {
-  fill: var(--sc-flash-color, var(--sc-accent, #3a82e4));
+  fill: var(--sc-flash-color, var(--sc-accent));
   pointer-events: none;
   animation: sc-note-flash var(--sc-flash-ms, 200ms) cubic-bezier(0.4, 0, 0.7, 0.2) forwards;
 }
@@ -528,11 +534,13 @@ html.sc-layout-minimal #sc-immerse-stage {
  * has its favourite / display mode / editor strip there: the button takes the
  * first place, round like the others, and the strip moves over (minimal.css).
  * ------------------------------------------------------------------------- */
-#sc-immerse-toggle {
+#sc-immerse-toggle,
+#sc-immerse-full {
   display: none;
 }
 @media screen {
-  html.sc-enabled.sc-immerse-button #sc-immerse-toggle {
+  html.sc-enabled.sc-immerse-button #sc-immerse-toggle,
+  html.sc-enabled.sc-immerse #sc-immerse-full {
     position: fixed;
     top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top, 10px));
     left: calc(var(--sc-left-inset, 0px) + 12px);
@@ -554,9 +562,19 @@ html.sc-layout-minimal #sc-immerse-stage {
     cursor: pointer;
     transition: opacity var(--sc-ease);
   }
-  html.sc-enabled.sc-immerse-button.sc-layout-minimal #sc-immerse-toggle {
+  html.sc-enabled.sc-immerse-button.sc-layout-minimal #sc-immerse-toggle,
+  html.sc-enabled.sc-immerse.sc-layout-minimal #sc-immerse-full {
     border-radius: 50%;
   }
+}
+html.sc-enabled :is(#sc-immerse-toggle, #sc-immerse-full):focus-visible {
+  outline: 2px solid var(--sc-focus);
+  outline-offset: 2px;
+}
+html.sc-enabled :is(#sc-immerse-toggle, #sc-immerse-full) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 html.sc-enabled.sc-immerse-button #sc-immerse-toggle:is(:hover, :focus-visible, [data-sc-hint]) {
   opacity: 1;
@@ -574,70 +592,31 @@ html.sc-enabled.sc-immerse-button #sc-immerse-toggle[aria-pressed="true"] {
 html.sc-enabled.sc-immerse-button #sc-immerse-toggle[aria-pressed="true"]:hover {
   background: var(--sc-accent-bg-hover);
 }
-html.sc-enabled #sc-immerse-toggle:focus-visible {
-  outline: 2px solid var(--sc-focus);
-  outline-offset: 2px;
-}
-html.sc-enabled #sc-immerse-toggle svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-}
 
 /* immerse.full: the fullscreen button, only there while zoomed in. Right of
-   the button above; under it with Legacy controls, like the hint. */
-#sc-immerse-full {
-  display: none;
-}
+   the button above (12px + 36px + a 6px gap); under it with Legacy controls,
+   like the hint. */
 @media screen {
   html.sc-enabled.sc-immerse #sc-immerse-full {
-    position: fixed;
-    top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top, 10px));
     left: calc(var(--sc-left-inset, 0px) + 54px);
-    z-index: var(--zIndexControls, 73);
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    margin: 0;
-    padding: 0;
-    border: 1px solid var(--sc-border);
-    border-radius: var(--sc-radius);
-    background: var(--sc-btn-bg);
-    box-shadow: var(--sc-bevel);
-    color: var(--sc-icon);
-    opacity: 0.55;
-    cursor: pointer;
-    transition: opacity var(--sc-ease);
   }
   html.sc-enabled.sc-immerse.sc-layout-minimal #sc-immerse-full {
     top: calc(var(--sc-top-inset, 0px) + 52px);
     left: calc(var(--sc-left-inset, 0px) + 12px);
-    border-radius: 50%;
   }
   html.sc-enabled.sc-immerse #sc-immerse-full:is(:hover, :focus-visible) {
     opacity: 1;
     background: var(--sc-btn-bg-hover);
     color: var(--sc-text);
   }
-  html.sc-enabled #sc-immerse-full:focus-visible {
-    outline: 2px solid var(--sc-focus);
-    outline-offset: 2px;
-  }
-  html.sc-enabled #sc-immerse-full svg {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-  }
 
   /* Fullscreen: everything but the tab is hidden, for as long as the zoomed-in
      view is really up (data-sc-immersed). Hidden, not removed, so the video
      plays on. Moving the mouse brings the player back over the tab, which keeps
      its place (data-sc-awake, content.js); the quick menu and logo stay away,
-     and nothing keeps clear of them (two ids: see the narrow windows). Dialogs always show: they wait for an
-     answer (not the quick menu's own popups, which are away with it). */
+     and nothing keeps clear of them (two ids: see the narrow windows).
+     Dialogs always show: they wait for an answer (not the quick menu's own
+     popups, which are away with it). */
   html.sc-enabled.sc-immerse-full {
     scrollbar-width: none;
   }
@@ -707,7 +686,7 @@ html.sc-enabled #sc-immerse-toggle svg {
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    max-width: calc(100vw - var(--sc-left-inset, 0px) - var(--sc-right-inset, 0px) - 70px);
+    max-width: calc(100vw - var(--sc-left-inset, 0px) - var(--sc-right-inset, 0px) - 70px);   /* its 58px on the left, 12px on the right */
     min-height: 36px;
     padding: 6px 12px;
     border: 1px solid var(--sc-border);
@@ -751,7 +730,7 @@ html.sc-enabled #sc-immerse-toggle svg {
    hint fits to the right again. Not where Songsterr hides the logo. */
 @media screen and (width >= 880px) and ((height >= 480px) or (width >= 990px) or (orientation: portrait)) {
   html.sc-enabled.sc-menu-fusion {
-    --sc-immerse-top: 103px;
+    --sc-immerse-top: 103px;   /* 10px under the logo */
   }
   html.sc-enabled.sc-menu-fusion.sc-immerse.sc-layout-minimal #sc-immerse-full {
     top: calc(var(--sc-top-inset, 0px) + var(--sc-immerse-top));
@@ -828,7 +807,7 @@ html.sc-enabled:is(.sc-layout-fusion, .sc-layout-minimal) #controls #control-mix
 }
 
 /* ---------------------------------------------------------------------------
- * video.toggle:our collapse tab on the left edge of the floating video panel
+ * video.toggle: our collapse tab on the left edge of the floating video panel
  * (Classic and Legacy; content.js). Shown only while the panel is open
  * (html.sc-video-open, set before the next paint), so the tab and the
  * collapsed panel always appear in the same style pass: switching Synth ->
@@ -885,7 +864,6 @@ html.sc-enabled.sc-video-collapsed #sc-video-toggle svg {
   transform: scaleX(-1);             /* chevron points left: "show" */
 }
 
-
 /* ---------------------------------------------------------------------------
  * multitrack.clear: during playback Songsterr scrolls a multitrack line group
  * (div[data-line-unit-index] around the group svg) so its box top meets the
@@ -940,10 +918,14 @@ html.sc-enabled [class*="_toast"]:not([class*="_toast"] *) {
    with its own green / red and fills the icons with --popup-surface. On =
    accent, off = neutral, icons follow the text color. */
 html.sc-enabled [class*="_card"][data-feature] {
-  border-radius: var(--sc-radius-panel);
+  padding: 0;
+  /* The dark shape fills the top-right corner; a round clip left a green fringe. */
+  border-radius: var(--sc-radius-panel) 0 var(--sc-radius-panel) var(--sc-radius-panel);
+  background: transparent;   /* the field covers it; its own color fringed the rounded corners */
   box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
 }
 html.sc-enabled [data-feature] > [class*="_field"] {
+  --sc-blob: var(--sc-surface);   /* the shape behind the check / cross */
   border-radius: var(--sc-radius) 0 var(--sc-radius) var(--sc-radius);
 }
 html.sc-enabled [data-feature] > [class*="_fieldOn"] {
@@ -951,89 +933,20 @@ html.sc-enabled [data-feature] > [class*="_fieldOn"] {
   color: var(--sc-on-accent);
 }
 html.sc-enabled [data-feature] > [class*="_fieldOff"] {
+  --sc-blob: var(--sc-surface-sunken);   /* darker, to stay visible on the raised field (light theme) */
   background: linear-gradient(to bottom, var(--sc-surface-raised), var(--sc-surface));
   color: var(--sc-text-muted);
 }
-html.sc-enabled [data-feature] > [class*="_field"] :is([class*="_icon"], [class*="_mark"]) {
-  fill: currentColor;
-}
 html.sc-enabled [data-feature] > [class*="_field"] [class*="_icon"] {
+  fill: currentColor;
   stroke: currentColor;
-}
-
-/* Loop range (Plus): the drag handles on each end are paths, the shaded
-   range is a rect with rx="8". Songsterr colors them with --loop-color
-   (its own green) and multiplies the range onto the page. Handles follow
-   the accent with a tight shadow, the range gets the theme's corner. */
-/* Songsterr sets --loop-color on html[color-scheme=light|dark] too, which
-   beat a plain html.sc-enabled on every Appearance but Device theme. */
-html.sc-enabled:not(#sc-specificity) {
-  --loop-color: var(--sc-accent-fill, var(--sc-accent));
-  --loop-hover-color: var(--sc-accent-hover);
-
-  /* Declared on <html> from Songsterr's blue, so setting --blue-color further
-     down (section 2) doesn't reach them: the sweep over the lines while a tab
-     loads, and in the editor's popups the playing preview button, chosen
-     types, bend curves, the capo and the sharp / flat switch. */
-  --sc-fill-strong: var(--sc-switch-on, var(--sc-accent-bg));   /* under white icons; Off: a grey */
-  --loading-line-gradient: linear-gradient(to right, var(--loading-line-color) 0%, var(--sc-accent) 20%, var(--loading-line-color) 40%);
-  --button-border-hover: var(--sc-fill-strong);
-  --e-popup-item-chosen-background: var(--sc-fill-strong);
-  --add-track-alteration-active: var(--sc-fill-strong);
-  --add-track-guitar-capo: var(--sc-fill-strong);
-  --bend-line: var(--sc-fill-strong);
-  --bend-line-hover: var(--sc-fill-strong);
-}
-/* "Pinned version" by the title, and the AI bar autocomplete's progress. */
-html.sc-enabled [class*="_pill"] {
-  border-radius: var(--sc-radius);
-  background-color: var(--sc-accent-bg);
-  color: var(--sc-on-accent);
-}
-html.sc-enabled [class*="_progressBarFill"] {
-  fill: var(--sc-accent);
-}
-/* Autoswitch marks on the tab. */
-html.sc-enabled #tablature button[class*="_marker"] {
-  --controls-play: var(--sc-fill-strong);
-  border-radius: var(--sc-radius);
-}
-html.sc-enabled #tablature [class*="_background"][rx="8"] {
-  rx: var(--sc-radius);
-  /* A solid 2px frame: Songsterr's handle bars are shorter than the range
-     (they skip the lyrics line), so the frame carries the edges to full height. */
-  stroke: var(--sc-accent-fill, var(--sc-accent));
-  stroke-width: 2px;
-  stroke-opacity: 0.5;
-}
-html.sc-enabled #tablature [data-loop-handle] > [class*="_shape"] {
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
-}
-html.sc-enabled #tablature [data-loop-handle] > [class*="_icon"] {
-  fill: var(--sc-on-accent);
-}
-
-/* Thin bezel, and the blob behind the check / cross in the theme's surface.
-   The check is a cut-out in Songsterr's shape, so in the dark theme a
-   text-colored copy sits behind it (the light theme keeps the cut-out,
-   which shows the field color). */
-html.sc-enabled [class*="_card"][data-feature] {
-  padding: 0;
-  background: transparent;   /* the field covers it; its own color fringed the rounded corners */
-  border-top-right-radius: 0;   /* the dark shape fills this corner; a round clip left a green fringe */
-}
-html.sc-enabled [data-feature] > [class*="_field"] > [class*="_top"] {
-  position: relative;
-}
-html.sc-enabled [data-feature] > [class*="_field"] {
-  --sc-blob: var(--sc-surface);
-}
-html.sc-enabled [data-feature] > [class*="_fieldOff"] {
-  --sc-blob: var(--sc-surface-sunken);
 }
 html.sc-enabled [data-feature] > [class*="_field"] [class*="_mark"] {
   position: relative;
   fill: var(--sc-blob);
+}
+html.sc-enabled [data-feature] > [class*="_field"] > [class*="_top"] {
+  position: relative;
 }
 /* The shape's own top-right corner is rounded (14px) but the field's is 3px,
    which left a sliver of field color there: fill the corner. */
@@ -1046,7 +959,8 @@ html.sc-enabled [data-feature] > [class*="_field"] > [class*="_top"]::after {
   height: 44px;
   background: var(--sc-blob);
 }
-/* Off: raised field, so the blob goes darker to stay visible (light theme). */
+/* The check / cross is a cut-out in Songsterr's shape (115 x 65px). In the dark
+   theme a text-colored copy of the glyph sits behind it. */
 html.sc-enabled [data-feature] > [class*="_field"] > [class*="_top"]::before {
   content: "";
   position: absolute;
@@ -1080,6 +994,44 @@ html.sc-enabled:is(.sc-theme-light, .sc-theme-auto[color-scheme="light"]) [data-
   }
 }
 
+/* Loop range (Plus): the drag handles on each end are paths, the shaded
+   range is a rect with rx="8". Songsterr colors them with --loop-color
+   (its own green) and multiplies the range onto the page. Handles follow
+   the accent with a tight shadow, the range gets the theme's corner. */
+html.sc-enabled:not(#sc-specificity) {
+  --loop-color: var(--sc-accent-fill);
+  --loop-hover-color: var(--sc-accent-hover);
+}
+
+/* "Pinned version" by the title, and the AI bar autocomplete's progress. */
+html.sc-enabled [class*="_pill"] {
+  border-radius: var(--sc-radius);
+  background-color: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled [class*="_progressBarFill"] {
+  fill: var(--sc-accent);
+}
+/* Autoswitch marks on the tab. */
+html.sc-enabled #tablature button[class*="_marker"] {
+  --controls-play: var(--sc-fill-strong);
+  border-radius: var(--sc-radius);
+}
+html.sc-enabled #tablature [class*="_background"][rx="8"] {
+  rx: var(--sc-radius);
+  /* A solid 2px frame: Songsterr's handle bars are shorter than the range
+     (they skip the lyrics line), so the frame carries the edges to full height. */
+  stroke: var(--sc-accent-fill);
+  stroke-width: 2px;
+  stroke-opacity: 0.5;
+}
+html.sc-enabled #tablature [data-loop-handle] > [class*="_shape"] {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+html.sc-enabled #tablature [data-loop-handle] > [class*="_icon"] {
+  fill: var(--sc-on-accent);
+}
+
 /* Color theme "Off": the accent tokens are surfaces, which vanish on the page
    or lose the on/off difference. Use the text color, inverted, instead. */
 html.sc-enabled.sc-accent-off [data-feature] > [class*="_fieldOn"] {
@@ -1110,9 +1062,6 @@ html.sc-enabled a[class*="_ai"] > [class*="_container"] {
   box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
 }
 html.sc-enabled a[class*="_ai"] > [class*="_container"] svg {
-  fill: var(--sc-accent);
-}
-html.sc-enabled a[class*="_ai"] > [class*="_container"]:is(:hover, :focus, :active) svg {
   fill: var(--sc-accent);
 }
 
@@ -1242,13 +1191,8 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
     /* The greens everything else hovers to: links, account and button links,
        close / loop / chord hovers all derive from these two, and the "Last
        edited by" pill reads --song-versions-link (a separate bright green). */
-    /* (one variable each since late Dec 2026; the -light / -dark pairs before) */
     --green-color: var(--sc-accent);
     --green-active-color: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
-    --green-color-light: var(--sc-accent);
-    --green-color-dark: var(--sc-accent);
-    --green-active-color-light: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
-    --green-active-color-dark: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
     --song-versions-link: var(--sc-accent);
     /* Finger dots and note markers in chord and neck diagrams (the AI
        Assistant's too): green in the dark theme. */
@@ -1258,12 +1202,6 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
   /* Color theme Off: the accent is the text's color, and so is what goes on it. */
   html.sc-enabled:not(#sc-specificity).sc-accent-off {
     --chord-finger-number: var(--sc-surface);
-  }
-  html.sc-enabled header#header,
-  html.sc-enabled [class*="_infoRow"] {
-    --link-color: var(--sc-accent);
-    --link-color-active: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
-    --tab-header-hover: var(--sc-accent);
   }
   html.sc-enabled header#header a:is([class*="_lastEditLink"], [class*="_songTitle"], [class*="_artist"]) {
     text-decoration-color: currentColor;
@@ -1300,175 +1238,6 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-html.sc-enabled #sc-welcome {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: calc(var(--sc-top-inset, 0px) + 8px) 16px calc(var(--sc-bottom-inset, 0px) + 8px)
-    calc(var(--sc-left-inset, 0px) + 16px);
-  background: rgba(0, 0, 0, 0.65);
-  font-family: var(--sc-font);
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--sc-text);
-  animation: sc-welcome-fade 0.3s ease-out;
-  transition: opacity 0.3s ease-in;
-}
-/* "Got it.": fade out (content.js fadeWelcome removes it after). */
-html.sc-enabled #sc-welcome.sc-wl-leaving {
-  opacity: 0;
-  pointer-events: none;
-}
-html.sc-enabled #sc-welcome.sc-wl-leaving .sc-wl-card {
-  transform: translateY(8px) scale(0.98);
-}
-html.sc-enabled #sc-welcome:focus {
-  outline: none;   /* the card takes the focus itself; its buttons show theirs */
-}
-html.sc-enabled #sc-welcome * {
-  box-sizing: border-box;
-}
-html.sc-enabled #sc-welcome .sc-wl-card {
-  width: 560px;
-  max-width: 100%;
-  max-height: 100%;
-  overflow-y: auto;
-  padding: 10px 20px;
-  border: 1px solid var(--sc-border);
-  border-radius: var(--sc-radius-panel);
-  background: var(--sc-surface);
-  box-shadow: var(--sc-bevel), 0 8px 28px rgba(0, 0, 0, 0.35);
-  animation: sc-welcome-in 0.35s ease-out;
-  transition: transform 0.3s ease-in;
-}
-html.sc-enabled #sc-welcome h2 {
-  margin: 0 0 4px;
-  font: 700 18px/1.3 var(--sc-font);
-  color: var(--sc-text);
-}
-html.sc-enabled #sc-welcome .sc-wl-intro {
-  margin: 0 0 6px;
-  color: var(--sc-text-muted);
-}
-html.sc-enabled #sc-welcome .sc-wl-row {
-  margin-top: 8px;
-  min-width: 0;
-}
-/* Extras (experimental): a heading, its settings side by side (stacked when narrow), a note. */
-html.sc-enabled #sc-welcome .sc-wl-section {
-  margin-top: 9px;
-  padding-top: 7px;
-  border-top: 1px solid var(--sc-divider);
-}
-html.sc-enabled #sc-welcome .sc-wl-section .sc-wl-row {
-  margin-top: 0;
-}
-html.sc-enabled #sc-welcome .sc-wl-pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-@media (width < 620px) {
-  html.sc-enabled #sc-welcome .sc-wl-pair { grid-template-columns: 1fr; }
-}
-html.sc-enabled #sc-welcome .sc-wl-label {
-  margin-bottom: 4px;
-  font-weight: 600;
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--sc-text-muted);
-}
-html.sc-enabled #sc-welcome .sc-wl-options {
-  display: grid;
-  grid-template-columns: repeat(var(--sc-wl-cols, 3), minmax(0, 1fr));
-  gap: 8px;
-}
-html.sc-enabled #sc-welcome .sc-wl-option {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  margin: 0;
-  padding: 5px 6px 4px;
-  border: 1px solid var(--sc-border);
-  border-radius: var(--sc-radius);
-  background: var(--sc-btn-bg);
-  box-shadow: var(--sc-bevel);
-  color: var(--sc-text);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-  transition: background-color 0.12s, border-color 0.12s;
-}
-html.sc-enabled #sc-welcome .sc-wl-option:not([aria-checked="true"]):hover {
-  background: var(--sc-btn-bg-hover);
-}
-html.sc-enabled #sc-welcome .sc-wl-option[aria-checked="true"] {
-  border-color: var(--sc-accent);
-  background: var(--sc-selected-bg);
-  box-shadow: var(--sc-bevel-pressed), 0 0 0 1px var(--sc-accent);
-  color: var(--sc-selected-fg);
-}
-html.sc-enabled #sc-welcome .sc-wl-option:focus-visible,
-html.sc-enabled #sc-welcome .sc-wl-done:focus-visible {
-  outline: 2px solid var(--sc-focus);
-  outline-offset: 2px;
-}
-html.sc-enabled #sc-welcome .sc-wl-option b {
-  margin-top: 3px;
-  font-weight: 700;
-  font-size: 13px;
-}
-html.sc-enabled #sc-welcome .sc-wl-option small {
-  font-size: 11px;
-  opacity: 0.75;
-}
-
-/* Sketches: a page (sunken) with the bar in the accent color. */
-html.sc-enabled #sc-welcome .sc-wl-pic {
-  position: relative;
-  width: 60px;
-  height: 22px;
-  overflow: hidden;
-  border: 1px solid var(--sc-border);
-  border-radius: 2px;
-  background: var(--sc-surface-sunken);
-}
-html.sc-enabled #sc-welcome .sc-wl-pic i {
-  position: absolute;
-  background: var(--sc-accent);
-}
-html.sc-enabled #sc-welcome .sc-wl-pic-layout-fusion i    { right: 3px; bottom: 3px; width: 26px; height: 12px; border-radius: 1px; }
-html.sc-enabled #sc-welcome .sc-wl-pic-layout-classic i   { left: 0; right: 0; bottom: 0; height: 9px; }
-html.sc-enabled #sc-welcome .sc-wl-pic-layout-minimal i   { top: 3px; right: 3px; bottom: 3px; width: 8px; border-radius: 1px; }
-html.sc-enabled #sc-welcome .sc-wl-pic-navLayout-fusion i  { left: 3px; bottom: 3px; width: 26px; height: 8px; border-radius: 1px; }
-html.sc-enabled #sc-welcome .sc-wl-pic-navLayout-classic i { left: 0; right: 0; top: 0; height: 9px; }
-html.sc-enabled #sc-welcome .sc-wl-pic-navLayout-minimal i { left: 0; top: 0; bottom: 0; width: 12px; }
-
-/* Color theme: a swatch instead of a sketch, smaller buttons. */
-html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-options { gap: 6px; }
-html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-option { flex-direction: row; justify-content: center; gap: 7px; padding: 5px 2px; }
-html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-pic {
-  width: 18px;
-  height: 18px;
-  border-radius: 3px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-pic i { display: none; }
-html.sc-enabled #sc-welcome .sc-wl-kind-swatch .sc-wl-option b { margin-top: 0; font-size: 12px; }
-html.sc-enabled #sc-welcome .sc-wl-pic-accent-blue  { background: #3a82e4; }
-html.sc-enabled #sc-welcome .sc-wl-pic-accent-green { background: #2f9e44; }
-html.sc-enabled #sc-welcome .sc-wl-pic-accent-red   { background: #d64545; }
-html.sc-enabled #sc-welcome .sc-wl-pic-accent-off   {
-  background: linear-gradient(135deg, transparent 45%, var(--sc-text-muted) 45% 55%, transparent 55%), var(--sc-btn-pressed);
-}
-/* Note flash, Immerse mode: a tile each, with a moving preview and the popup's
-   Off / On. At rest (Animation: Off) the cursor stands on a note. */
 @keyframes sc-wl-flash {
   0%, 2% { fill: var(--sc-wl-flash); }
   22%, 100% { fill: var(--sc-text); }
@@ -1490,249 +1259,417 @@ html.sc-enabled #sc-welcome .sc-wl-pic-accent-off   {
 }
 html.sc-enabled #sc-welcome {
   --sc-wl-flash: #f76707;
-}
-html.sc-enabled #sc-welcome[data-flash="pink"]   { --sc-wl-flash: #e64980; }
-html.sc-enabled #sc-welcome[data-flash="theme"]  { --sc-wl-flash: var(--sc-accent); }
-html.sc-enabled #sc-welcome[data-flash="custom"] { --sc-wl-flash: var(--sc-wl-custom, #f76707); }
-html.sc-enabled #sc-welcome .sc-wl-kind-feature {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0 8px;
-  padding-bottom: 6px;
-  overflow: hidden;
-  border: 1px solid var(--sc-border);
-  border-radius: var(--sc-radius);
-  background: var(--sc-surface-raised);
-  box-shadow: var(--sc-bevel);
-  cursor: pointer;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature > :is(b, small) {
-  padding-left: 10px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature > b {
-  font-weight: 700;
-  font-size: 14px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature > small {
-  font-size: 11px;
-  color: var(--sc-text-muted);
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-options {
-  grid-row: 2 / 4;
-  grid-column: 2;
-  grid-template-columns: 38px 38px;
-  gap: 0;
-  margin-right: 8px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-option {
-  display: block;
-  height: 28px;
-  padding: 0;
-  font-size: 12px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-option:first-child {
-  border-radius: var(--sc-radius) 0 0 var(--sc-radius);
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-option:last-child {
-  margin-left: -1px;
-  border-radius: 0 var(--sc-radius) var(--sc-radius) 0;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-option[aria-checked="true"] {
-  border-color: var(--sc-border);
-  box-shadow: var(--sc-bevel-pressed);
-  font-weight: 600;
-}
-/* "On" pulses gold until it is chosen. Mixed with the text color, so it reads on light too. */
-html.sc-enabled #sc-welcome .sc-wl-kind-feature .sc-wl-option[data-value="true"]:not([aria-checked="true"]) {
-  --sc-wl-gold: color-mix(in srgb, #ffb800 65%, var(--sc-text));
-  color: var(--sc-wl-gold);
-  font-weight: 700;
-  text-shadow: 0 0 8px color-mix(in srgb, #ffb800 60%, transparent);
-  animation: sc-wl-gold 1.8s ease-in-out infinite;
-}
-html.sc-enabled #sc-welcome .sc-wl-preview {
-  grid-column: 1 / -1;
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 182 / 50;
-  margin-bottom: 5px;
-  overflow: hidden;
-  border-bottom: 1px solid var(--sc-border);
-  background: var(--sc-surface-sunken);
-}
-html.sc-enabled #sc-welcome .sc-wl-strings {
-  fill: none;
-  stroke: var(--sc-text-muted);
-  stroke-width: 0.6;
-  opacity: 0.6;
-}
-html.sc-enabled #sc-welcome .sc-wl-gap { fill: var(--sc-surface-sunken); }
-html.sc-enabled #sc-welcome .sc-wl-dot { fill: var(--sc-text); }
-html.sc-enabled #sc-welcome .sc-wl-window {
-  fill: var(--sc-surface-sunken);
-  stroke: var(--sc-text-muted);
-  stroke-width: 0.8;
-}
-html.sc-enabled #sc-welcome .sc-wl-bars {
-  stroke: var(--sc-text-muted);
-  stroke-width: 5;
-  opacity: 0.35;
-}
-html.sc-enabled #sc-welcome .sc-wl-arrow {
-  fill: none;
-  stroke: var(--sc-text);
-  stroke-width: 1.8;
-}
-html.sc-enabled #sc-welcome .sc-wl-frame {
-  fill: none;
-  stroke: var(--sc-accent);
-  stroke-width: 1.4;
-  animation: sc-wl-frame 6s linear infinite;
-}
-html.sc-enabled #sc-welcome .sc-wl-preview text {
-  fill: var(--sc-text);
-  font: 700 10px/1 var(--sc-font);
-  text-anchor: middle;
-}
-html.sc-enabled #sc-welcome .sc-wl-cursor {
-  --sc-wl-way: 176px;
-  fill: none;
-  stroke: var(--sc-accent);
-  stroke-width: 1.6;
-  transform: translateX(88px);
-  animation: sc-wl-cursor 4s linear infinite;
-}
-html.sc-enabled #sc-welcome .sc-wl-cursor-page {
-  --sc-wl-way: 68px;
-  stroke-width: 0.8;
-  transform: translateX(12.8px);
-  animation-duration: 6s;
-}
-html.sc-enabled #sc-welcome .sc-wl-cursor-big {
-  --sc-wl-way: 68px;
-  stroke-width: 1.2;
-  transform: translateX(25.6px);
-  animation-duration: 3s;
-}
-html.sc-enabled #sc-welcome .sc-wl-preview-noteFlash text {
-  animation: sc-wl-flash 4s linear calc(var(--sc-wl-i) * 0.5s - 4s) infinite;
-}
-html.sc-enabled #sc-welcome .sc-wl-preview-noteFlash text:nth-of-type(5) {
-  fill: var(--sc-wl-flash);
-}
-html.sc-enabled #sc-welcome .sc-wl-page-0 { animation: sc-wl-turn 6s linear infinite; }
-html.sc-enabled #sc-welcome .sc-wl-page-1 {
-  opacity: 0;
-  animation: sc-wl-turn 6s linear -3s infinite;
-}
-html.sc-enabled #sc-welcome .sc-wl-tag {
-  margin-left: 8px;
-  padding: 1px 6px;
-  border: 1px solid var(--sc-divider);
-  border-radius: 2px;
-  font-size: 10px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-/* Flash color, Immerse style: one slim line under their row. */
-html.sc-enabled #sc-welcome .sc-wl-row[hidden] {
-  display: none;
-}
-html.sc-enabled #sc-welcome .sc-wl-section .sc-wl-kind-choice {
-  position: relative;
-  margin-top: 6px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-options { gap: 4px; }
-html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-option {
-  flex-direction: row;
-  justify-content: center;
-  gap: 4px;
-  min-height: 28px;
-  padding: 3px 2px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-option b { margin: 0; font-size: 11px; }
-html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-pic {
-  flex: none;
-  width: 11px;
-  height: 11px;
-}
-html.sc-enabled #sc-welcome .sc-wl-kind-choice .sc-wl-pic i { display: none; }
-html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-orange { background: #f76707; }
-html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-pink   { background: #e64980; }
-html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-theme  { background: var(--sc-accent); }
-html.sc-enabled #sc-welcome .sc-wl-pic-flashColor-custom { background: var(--sc-wl-custom, #f76707); }
-/* "Custom": the color picker's panel (content.js places it). */
-html.sc-enabled #sc-welcome .sc-wl-picker {
   position: fixed;
-  width: 336px;
-  max-width: calc(100vw - 20px);
-  padding: 10px 12px 12px;
-  border: 1px solid var(--sc-border);
-  border-radius: var(--sc-radius-panel);
-  background: var(--sc-surface);
-  box-shadow: var(--sc-bevel), 0 8px 28px rgba(0, 0, 0, 0.45);
-  animation: sc-welcome-fade 0.15s ease-out;
-}
-html.sc-enabled #sc-welcome .sc-wl-picker > .sc-wl-label {
+  inset: 0;
+  z-index: 2147483000;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-html.sc-enabled #sc-welcome .sc-wl-picker .sc-wl-option {
-  padding: 3px 12px;
-  font-size: 12px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-html.sc-enabled #sc-welcome .sc-wl-note {
-  margin: 6px 0 0;
-  font-size: 11px;
-  font-style: italic;
-  color: var(--sc-text-muted);
-}
+  justify-content: center;
+  padding: calc(var(--sc-top-inset, 0px) + 8px) 16px calc(var(--sc-bottom-inset, 0px) + 8px)
+    calc(var(--sc-left-inset, 0px) + 16px);
+  background: rgba(0, 0, 0, 0.65);
+  font-family: var(--sc-font);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--sc-text);
+  animation: sc-welcome-fade 0.3s ease-out;
+  transition: opacity 0.3s ease-in;
 
-/* Theme sketches show the scheme itself, so their colors are fixed. */
-html.sc-enabled #sc-welcome .sc-wl-pic[class*="-theme-"] i {
-  left: 8px;
-  right: 8px;
-  bottom: 3px;
-  height: 9px;
-  border-radius: 1px;
-}
-html.sc-enabled #sc-welcome .sc-wl-pic-theme-dark  { background: #202226; }
-html.sc-enabled #sc-welcome .sc-wl-pic-theme-dark i  { background: #3a3d44; box-shadow: inset 0 1px #4a4e57; }
-html.sc-enabled #sc-welcome .sc-wl-pic-theme-light { background: #f4f5f7; }
-html.sc-enabled #sc-welcome .sc-wl-pic-theme-light i { background: #dfe2e7; box-shadow: inset 0 1px #fff; }
-html.sc-enabled #sc-welcome .sc-wl-pic-theme-auto  { background: linear-gradient(135deg, #f4f5f7 50%, #202226 50%); }
-html.sc-enabled #sc-welcome .sc-wl-pic-theme-auto i  { background: linear-gradient(135deg, #dfe2e7 50%, #3a3d44 50%); }
+  /* "Got it.": fade out (content.js fadeWelcome removes it after). */
+  &.sc-wl-leaving {
+    opacity: 0;
+    pointer-events: none;
+  }
+  &.sc-wl-leaving .sc-wl-card {
+    transform: translateY(8px) scale(0.98);
+  }
+  &:focus {
+    outline: none;   /* the card takes the focus itself; its buttons show theirs */
+  }
+  & * {
+    box-sizing: border-box;
+  }
+  & .sc-wl-card {
+    width: 560px;
+    max-width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 10px 20px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-panel);
+    background: var(--sc-surface);
+    box-shadow: var(--sc-bevel), 0 8px 28px rgba(0, 0, 0, 0.35);
+    animation: sc-welcome-in 0.35s ease-out;
+    transition: transform 0.3s ease-in;
+  }
+  & h2 {
+    margin: 0 0 4px;
+    font: 700 18px/1.3 var(--sc-font);
+    color: var(--sc-text);
+  }
+  & .sc-wl-intro {
+    margin: 0 0 6px;
+    color: var(--sc-text-muted);
+  }
+  & .sc-wl-row {
+    margin-top: 8px;
+    min-width: 0;
+  }
+  /* Extras (experimental): a heading, its settings side by side (stacked when narrow), a note. */
+  & .sc-wl-section {
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px solid var(--sc-divider);
+  }
+  & .sc-wl-section .sc-wl-row {
+    margin-top: 0;
+  }
+  & .sc-wl-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (width < 620px) {
+    & .sc-wl-pair { grid-template-columns: 1fr; }
+  }
+  & .sc-wl-label {
+    margin-bottom: 4px;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sc-text-muted);
+  }
+  & .sc-wl-options {
+    display: grid;
+    grid-template-columns: repeat(var(--sc-wl-cols, 3), minmax(0, 1fr));
+    gap: 8px;
+  }
+  & .sc-wl-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    margin: 0;
+    padding: 5px 6px 4px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.12s, border-color 0.12s;
+  }
+  & .sc-wl-option:not([aria-checked="true"]):hover {
+    background: var(--sc-btn-bg-hover);
+  }
+  & .sc-wl-option[aria-checked="true"] {
+    border-color: var(--sc-accent);
+    background: var(--sc-selected-bg);
+    box-shadow: var(--sc-bevel-pressed), 0 0 0 1px var(--sc-accent);
+    color: var(--sc-selected-fg);
+  }
+  & .sc-wl-option:focus-visible,
+  & .sc-wl-done:focus-visible {
+    outline: 2px solid var(--sc-focus);
+    outline-offset: 2px;
+  }
+  & .sc-wl-option b {
+    margin-top: 3px;
+    font-weight: 700;
+    font-size: 13px;
+  }
+  & .sc-wl-option small {
+    font-size: 11px;
+    opacity: 0.75;
+  }
 
-html.sc-enabled #sc-welcome .sc-wl-more {
-  margin: 8px 0;
-  padding: 6px 10px;
-  border-left: 3px solid var(--sc-accent);
-  border-radius: 2px;
-  background: var(--sc-surface-sunken);
-  color: var(--sc-text-muted);
-  font-size: 12px;
-}
-html.sc-enabled #sc-welcome .sc-wl-done {
-  display: block;
-  width: 100%;
-  height: 38px;
-  margin: 0;
-  border: 1px solid var(--sc-accent-border, var(--sc-accent));
-  border-radius: var(--sc-radius);
-  background: var(--sc-accent-bg, var(--sc-accent));
-  box-shadow: var(--sc-bevel);
-  color: var(--sc-on-accent);
-  font: 700 16px/1 var(--sc-font);
-  cursor: pointer;
-}
-html.sc-enabled #sc-welcome .sc-wl-done:hover {
-  background: var(--sc-accent-bg-hover, var(--sc-accent-hover, var(--sc-accent)));
+  /* Sketches: a page (sunken) with the bar in the accent color. */
+  & .sc-wl-pic {
+    position: relative;
+    width: 60px;
+    height: 22px;
+    overflow: hidden;
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-surface-sunken);
+  }
+  & .sc-wl-pic i {
+    position: absolute;
+    background: var(--sc-accent);
+  }
+  & .sc-wl-pic-layout-fusion i    { right: 3px; bottom: 3px; width: 26px; height: 12px; border-radius: 1px; }
+  & .sc-wl-pic-layout-classic i   { left: 0; right: 0; bottom: 0; height: 9px; }
+  & .sc-wl-pic-layout-minimal i   { top: 3px; right: 3px; bottom: 3px; width: 8px; border-radius: 1px; }
+  & .sc-wl-pic-navLayout-fusion i  { left: 3px; bottom: 3px; width: 26px; height: 8px; border-radius: 1px; }
+  & .sc-wl-pic-navLayout-classic i { left: 0; right: 0; top: 0; height: 9px; }
+  & .sc-wl-pic-navLayout-minimal i { left: 0; top: 0; bottom: 0; width: 12px; }
+
+  /* Color theme: a swatch instead of a sketch, smaller buttons. */
+  & .sc-wl-kind-swatch .sc-wl-options { gap: 6px; }
+  & .sc-wl-kind-swatch .sc-wl-option { flex-direction: row; justify-content: center; gap: 7px; padding: 5px 2px; }
+  & .sc-wl-kind-swatch .sc-wl-pic {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+  }
+  & .sc-wl-kind-swatch .sc-wl-pic i { display: none; }
+  & .sc-wl-kind-swatch .sc-wl-option b { margin-top: 0; font-size: 12px; }
+  & .sc-wl-pic-accent-blue  { background: #3a82e4; }
+  & .sc-wl-pic-accent-green { background: #2f9e44; }
+  & .sc-wl-pic-accent-red   { background: #d64545; }
+  & .sc-wl-pic-accent-off   {
+    background: linear-gradient(135deg, transparent 45%, var(--sc-text-muted) 45% 55%, transparent 55%), var(--sc-btn-pressed);
+  }
+  /* Note flash, Immerse mode: a tile each, with a moving preview and the popup's
+     Off / On. At rest (Animation: Off) the cursor stands on a note. */
+  &[data-flash="pink"]   { --sc-wl-flash: #e64980; }
+  &[data-flash="theme"]  { --sc-wl-flash: var(--sc-accent); }
+  &[data-flash="custom"] { --sc-wl-flash: var(--sc-wl-custom, #f76707); }
+  & .sc-wl-kind-feature {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 8px;
+    padding-bottom: 6px;
+    overflow: hidden;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-surface-raised);
+    box-shadow: var(--sc-bevel);
+    cursor: pointer;
+  }
+  & .sc-wl-kind-feature > :is(b, small) {
+    padding-left: 10px;
+  }
+  & .sc-wl-kind-feature > b {
+    font-weight: 700;
+    font-size: 14px;
+  }
+  & .sc-wl-kind-feature > small {
+    font-size: 11px;
+    color: var(--sc-text-muted);
+  }
+  & .sc-wl-kind-feature .sc-wl-options {
+    grid-row: 2 / 4;
+    grid-column: 2;
+    grid-template-columns: 38px 38px;
+    gap: 0;
+    margin-right: 8px;
+  }
+  & .sc-wl-kind-feature .sc-wl-option {
+    display: block;
+    height: 28px;
+    padding: 0;
+    font-size: 12px;
+  }
+  & .sc-wl-kind-feature .sc-wl-option:first-child {
+    border-radius: var(--sc-radius) 0 0 var(--sc-radius);
+  }
+  & .sc-wl-kind-feature .sc-wl-option:last-child {
+    margin-left: -1px;
+    border-radius: 0 var(--sc-radius) var(--sc-radius) 0;
+  }
+  & .sc-wl-kind-feature .sc-wl-option[aria-checked="true"] {
+    border-color: var(--sc-border);
+    box-shadow: var(--sc-bevel-pressed);
+    font-weight: 600;
+  }
+  /* "On" pulses gold until it is chosen. Mixed with the text color, so it reads on light too. */
+  & .sc-wl-kind-feature .sc-wl-option[data-value="true"]:not([aria-checked="true"]) {
+    --sc-wl-gold: color-mix(in srgb, #ffb800 65%, var(--sc-text));
+    color: var(--sc-wl-gold);
+    font-weight: 700;
+    text-shadow: 0 0 8px color-mix(in srgb, #ffb800 60%, transparent);
+    animation: sc-wl-gold 1.8s ease-in-out infinite;
+  }
+  & .sc-wl-preview {
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 182 / 50;
+    margin-bottom: 5px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--sc-border);
+    background: var(--sc-surface-sunken);
+  }
+  & .sc-wl-strings {
+    fill: none;
+    stroke: var(--sc-text-muted);
+    stroke-width: 0.6;
+    opacity: 0.6;
+  }
+  & .sc-wl-gap { fill: var(--sc-surface-sunken); }
+  & .sc-wl-dot { fill: var(--sc-text); }
+  & .sc-wl-window {
+    fill: var(--sc-surface-sunken);
+    stroke: var(--sc-text-muted);
+    stroke-width: 0.8;
+  }
+  & .sc-wl-bars {
+    stroke: var(--sc-text-muted);
+    stroke-width: 5;
+    opacity: 0.35;
+  }
+  & .sc-wl-arrow {
+    fill: none;
+    stroke: var(--sc-text);
+    stroke-width: 1.8;
+  }
+  & .sc-wl-frame {
+    fill: none;
+    stroke: var(--sc-accent);
+    stroke-width: 1.4;
+    animation: sc-wl-frame 6s linear infinite;
+  }
+  & .sc-wl-preview text {
+    fill: var(--sc-text);
+    font: 700 10px/1 var(--sc-font);
+    text-anchor: middle;
+  }
+  & .sc-wl-cursor {
+    --sc-wl-way: 176px;
+    fill: none;
+    stroke: var(--sc-accent);
+    stroke-width: 1.6;
+    transform: translateX(88px);
+    animation: sc-wl-cursor 4s linear infinite;
+  }
+  & .sc-wl-cursor-page {
+    --sc-wl-way: 68px;
+    stroke-width: 0.8;
+    transform: translateX(12.8px);
+    animation-duration: 6s;
+  }
+  & .sc-wl-cursor-big {
+    --sc-wl-way: 68px;
+    stroke-width: 1.2;
+    transform: translateX(25.6px);
+    animation-duration: 3s;
+  }
+  & .sc-wl-preview-noteFlash text {
+    animation: sc-wl-flash 4s linear calc(var(--sc-wl-i) * 0.5s - 4s) infinite;
+  }
+  & .sc-wl-preview-noteFlash text:nth-of-type(5) {
+    fill: var(--sc-wl-flash);
+  }
+  & .sc-wl-page-0 { animation: sc-wl-turn 6s linear infinite; }
+  & .sc-wl-page-1 {
+    opacity: 0;
+    animation: sc-wl-turn 6s linear -3s infinite;
+  }
+  & .sc-wl-tag {
+    margin-left: 8px;
+    padding: 1px 6px;
+    border: 1px solid var(--sc-divider);
+    border-radius: 2px;
+    font-size: 10px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* Flash color, Immerse style: one slim line under their row. */
+  & .sc-wl-row[hidden] {
+    display: none;
+  }
+  & .sc-wl-section .sc-wl-kind-choice {
+    position: relative;
+    margin-top: 6px;
+  }
+  & .sc-wl-kind-choice .sc-wl-options { gap: 4px; }
+  & .sc-wl-kind-choice .sc-wl-option {
+    flex-direction: row;
+    justify-content: center;
+    gap: 4px;
+    min-height: 28px;
+    padding: 3px 2px;
+  }
+  & .sc-wl-kind-choice .sc-wl-option b { margin: 0; font-size: 11px; }
+  & .sc-wl-kind-choice .sc-wl-pic {
+    flex: none;
+    width: 11px;
+    height: 11px;
+  }
+  & .sc-wl-kind-choice .sc-wl-pic i { display: none; }
+  & .sc-wl-pic-flashColor-orange { background: #f76707; }
+  & .sc-wl-pic-flashColor-pink   { background: #e64980; }
+  & .sc-wl-pic-flashColor-theme  { background: var(--sc-accent); }
+  & .sc-wl-pic-flashColor-custom { background: var(--sc-wl-custom, #f76707); }
+  /* "Custom": the color picker's panel (content.js places it). */
+  & .sc-wl-picker {
+    position: fixed;
+    width: 336px;
+    max-width: calc(100vw - 20px);
+    padding: 10px 12px 12px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius-panel);
+    background: var(--sc-surface);
+    box-shadow: var(--sc-bevel), 0 8px 28px rgba(0, 0, 0, 0.45);
+    animation: sc-welcome-fade 0.15s ease-out;
+  }
+  & .sc-wl-picker > .sc-wl-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  & .sc-wl-picker .sc-wl-option {
+    padding: 3px 12px;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  & .sc-wl-note {
+    margin: 6px 0 0;
+    font-size: 11px;
+    font-style: italic;
+    color: var(--sc-text-muted);
+  }
+
+  /* Theme sketches show the scheme itself, so their colors are fixed. */
+  & .sc-wl-pic[class*="-theme-"] i {
+    left: 8px;
+    right: 8px;
+    bottom: 3px;
+    height: 9px;
+    border-radius: 1px;
+  }
+  & .sc-wl-pic-theme-dark  { background: #202226; }
+  & .sc-wl-pic-theme-dark i  { background: #3a3d44; box-shadow: inset 0 1px #4a4e57; }
+  & .sc-wl-pic-theme-light { background: #f4f5f7; }
+  & .sc-wl-pic-theme-light i { background: #dfe2e7; box-shadow: inset 0 1px #fff; }
+  & .sc-wl-pic-theme-auto  { background: linear-gradient(135deg, #f4f5f7 50%, #202226 50%); }
+  & .sc-wl-pic-theme-auto i  { background: linear-gradient(135deg, #dfe2e7 50%, #3a3d44 50%); }
+
+  & .sc-wl-more {
+    margin: 8px 0;
+    padding: 6px 10px;
+    border-left: 3px solid var(--sc-accent);
+    border-radius: 2px;
+    background: var(--sc-surface-sunken);
+    color: var(--sc-text-muted);
+    font-size: 12px;
+  }
+  & .sc-wl-done {
+    display: block;
+    width: 100%;
+    height: 38px;
+    margin: 0;
+    border: 1px solid var(--sc-accent-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-accent-bg);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-on-accent);
+    font: 700 16px/1 var(--sc-font);
+    cursor: pointer;
+  }
+  & .sc-wl-done:hover {
+    background: var(--sc-accent-bg-hover);
+  }
 }
 
 /* ---------------------------------------------------------------------------

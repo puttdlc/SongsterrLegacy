@@ -160,8 +160,7 @@ html.sc-enabled.sc-layout-fusion [data-controls-top-panel] #display-mode-button 
 html.sc-enabled.sc-layout-fusion [data-controls-top-panel] #display-mode-button:hover {
   background: var(--sc-surface);
 }
-html.sc-enabled.sc-layout-fusion [data-controls-top-panel] #display-mode-button [class*="_placeholder"],
-html.sc-enabled.sc-layout-fusion [data-controls-top-panel] #display-mode-button [class*="_valueText"] {
+html.sc-enabled.sc-layout-fusion [data-controls-top-panel] #display-mode-button [class*="_placeholder"] {
   color: var(--sc-text);
 }
 html.sc-enabled.sc-layout-fusion [data-controls-top-panel] #display-mode-button svg {
@@ -380,7 +379,7 @@ html.sc-enabled.sc-layout-fusion #controls #control-play:disabled {
   opacity: 0.45;
 }
 
-/* Joined with the source toggle when present. */
+/* Joined with the source toggle or menu button when present. */
 html.sc-enabled.sc-layout-fusion #controls #item-play-button[data-sc-source] #control-play {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
@@ -413,10 +412,6 @@ html.sc-enabled.sc-layout-fusion #controls #control-source [class*="_background"
 /* With an uploaded audio file Songsterr shows a source-menu button instead
    of the toggle. Join it to play like the toggle; its icon was drawn in
    --controls-surface (our panel color) and was invisible. */
-html.sc-enabled.sc-layout-fusion #controls #item-play-button[data-sc-source] #control-play {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
 html.sc-enabled.sc-layout-fusion #controls #item-play-button [class*="_sourceWrapper"] {
   margin-left: -1px;
   border-radius: 0 var(--sc-radius) var(--sc-radius) 0;

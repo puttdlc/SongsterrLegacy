@@ -23,19 +23,24 @@
  *   --sc-im-x / -y             pages: where it goes (side scroll writes the
  *                              tab's own inline `translate` instead: a variable
  *                              on <html> would restyle the page every frame)
- * and data-sc-im-line on the tab lines shown (the others are hidden), with, in
- * pages, --sc-im-clip: the part of the line that shows (--sc-im-ink: the same
- * for all but the cursor).
+ * and on the tab's lines:
+ *   data-sc-im-line            on the lines shown (the others are hidden)
+ *   --sc-im-clip / -ink        pages: the part of the line that shows (ink: the
+ *                              same for all but the cursor)
+ *   data-sc-im-mid             pages: this page doesn't start its line
+ *   --sc-im-dx / -dy           side scroll: how far the line is drawn from its
+ *                              real place
  *
  * Side scroll: Songsterr has broken the song into lines, one under the other.
  * The line in view stays as it is; the ones before and after it are drawn
- * beside it, staves level (--sc-im-dx / -dy on each line, applied to what is
- * inside it). In multitrack, lines space their tracks differently: all get the
- * widest spacing (levelTracks), so no track steps up or down between lines. The line's own box doesn't move, so Songsterr still loads the
- * next lines before they are needed. A click on a line drawn beside the
- * current one is moved back to where that line really is before Songsterr
- * reads it (undisplace). The speed is even within a bar and eases from one
- * bar's to the next (pathOf), rather than following every beat's spacing.
+ * beside it, staves level (--sc-im-dx / -dy, applied to what is inside the
+ * line: its own box doesn't move, so Songsterr still loads the next lines
+ * before they are needed). In multitrack, lines space their tracks differently:
+ * all get the widest spacing (levelTracks), so no track steps up or down
+ * between lines. A click on a line drawn beside the current one is moved back
+ * to where that line really is before Songsterr reads it (undisplace). The
+ * speed is even within a bar and eases from one bar's to the next (positionAt),
+ * rather than following every beat's spacing.
  *
  * Pages (choosePages): a page never crosses one of Songsterr's lines. Each
  * line is split into whole-bar pages, picking the split with the best trade
@@ -43,18 +48,19 @@
  * IDEAL_ZOOM times their usual size. Bars of rest that Songsterr draws as one
  * (joinRests) count as one bar: a page never cuts through them.
  * Right of the page stands a ghost: a faded copy of the bar that plays after
- * it (ghostFor), or as much of its start as fits in GHOST_SHARE of the
- * window (more where a page at PAGE_MAX_ZOOM leaves room). It follows the playing order, so at a repeat it is the bar the
- * music goes back to, even when that bar is also on the page. Lines that are
- * jumped to are copied while Songsterr has them loaded; with no copy to be
- * had there is no ghost, never a wrong one.
+ * it (ghostFor), or as much of its start as fits (ghostWidth). It follows the
+ * playing order, so at a repeat it is the bar the music goes back to, even when
+ * that bar is also on the page. Lines that are jumped to are copied while
+ * Songsterr has them loaded; with no copy to be had there is no ghost, never a
+ * wrong one.
  *
  * Reads, from Songsterr's store (as page-flash.js does):
- *   <player>.getCursor() / cursor.position.cursor   playing / paused position
+ *   services.playerRuntime.getPlayer('tab').getCursor()   position, playing
+ *   cursor.position                                 position, paused; the loop
  *   part.current.timestamps, .timeline              position -> bar
  *   multiPart.view.staves[].part, else part.current   the track on screen
- *   part.current.measures[].layouts[]               { line, x, width }
- *   multiPart.view.lineGroups[]                     { width, height }
+ *   part.current.measures[].layouts[]               { line, x, width, multiRest }
+ *   multiPart.view.lineGroups[]                     { width, height, lines }
  *
  * Guarantees:
  *   - Read-only towards Songsterr: no dispatch, no patched functions.
@@ -77,18 +83,25 @@
   const SCROLL_MIN_ZOOM = 1.4;  // side scroll: IDEAL_BARS in sight, within these
   const SCROLL_MAX_ZOOM = 2.2;
   const ANCHOR = 0.25;          // side scroll: how far in from the left the cursor stays
-  const GLIDE_MS = 90;
-  const JOIN_GAP = 80;          // tab units
+  const SPARE = 0.1;            // side scroll: lines are drawn this share of the window past its sides
+  const GLIDE_MS = 90;          // side scroll: a jump's glide is down to a third after this
+  const JOIN_GAP = 80;          // tab units: a line's opening clef or tuning may sit between two bars
   const BARS_WEIGHT = 0.7;      // against ZOOM_WEIGHT, see pageCost
   const ZOOM_WEIGHT = 1.5;
   const EDGE = 1.5;             // tab units kept either side of a page (its bar lines)
   const CURSOR_HALF = 13;       // tab units: half Songsterr's cursor (10.5), and its next step
   const GHOST_SHARE = 0.2;      // pages: most of the window the next bar's ghost may take
-  const IDLE_MS = 250;
+  const MIN_WIDTH = 100;        // px: with less room than this, the normal page stays
+  const MIN_HEIGHT = 60;
+  const LEAVE_GAP = 60;         // px left above the line the normal page goes back to
+  const IDLE_MS = 250;          // between checks while off, and between measurements while up
+  const ROUNDING = 0.01;        // ms: tracks round the same moment differently
   const GRACE_MS = 1000;        // how long a track switch may leave us without data
-  const WHEEL_STEP = 60;
-  const WHEEL_REST_MS = 250;
+  const WHEEL_STEP = 60;        // pages: px of wheel that turn a page
+  const WHEEL_REST_MS = 250;    // pages: then the wheel does nothing for this long
+  const WHEEL_LINE = 30;        // side scroll: px for a wheel line (Firefox counts in lines)
   const VARS = ['--sc-im-w', '--sc-im-h', '--sc-im-x', '--sc-im-y', '--sc-im-s'];
+  const LINE_VARS = ['--sc-im-dx', '--sc-im-dy', '--sc-im-clip', '--sc-im-ink'];
   const NOT_THE_TAB = '#controls, #tablist, #sc-welcome, main[id^="panel-"], [role="dialog"], [class*="_popupsLayer"], input, textarea, select';
 
   let store = null;
@@ -96,9 +109,28 @@
   let view = null;              // while up: see enter()
   let ghost = null;             // our copy of the next bar
   let browse = null;            // wheel, while paused: { page or x, cursor, model }
+  const levelled = new WeakSet();   // Songsterr's drawings whose tracks we moved (levelTracks)
+  const moved = new WeakSet();      // events and touches already moved back (undisplace)
 
   function enabled() {
     return root.classList.contains('sc-enabled') && root.classList.contains('sc-immerse');
+  }
+
+  function clamp(n, min, max) {
+    return Math.max(min, Math.min(max, n));
+  }
+
+  // Index of the last entry at or before `limit` in an ascending list (0 when
+  // they are all past it).
+  function lastUpTo(list, limit, valueOf = (entry) => entry) {
+    let lo = 0;
+    let hi = list.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (valueOf(list[mid]) > limit) hi = mid - 1;
+      else lo = mid;
+    }
+    return lo;
   }
 
   // --- Songsterr's store (see page-flash.js) ---------------------------------
@@ -132,7 +164,7 @@
   }
 
   function playing(state) {
-    return !!(state.player && state.player.shouldPlay);
+    return !!state.player?.shouldPlay;
   }
 
   // Song position in ms. Like Songsterr's own cursor: the player's clock
@@ -140,13 +172,11 @@
   function cursorOf(state) {
     if (playing(state)) {
       try {
-        const runtime = state.services && state.services.playerRuntime;
-        const player = (runtime && runtime.getPlayer('tab')) || state.player.instance;
-        const t = Number(player.getCursor());
+        const t = Number(state.services.playerRuntime.getPlayer('tab').getCursor());
         if (Number.isFinite(t)) return t;
       } catch (_) { /* fall back */ }
     }
-    const t = Number(state.cursor && state.cursor.position && state.cursor.position.cursor);
+    const t = Number(state.cursor?.position?.cursor);
     return Number.isFinite(t) ? t : 0;
   }
 
@@ -179,31 +209,45 @@
     const pages = [];
     for (let to = bars.length; to > 0; to = best[to].from) {
       const from = best[to].from;
-      pages.unshift({ line: line.index, left: bars[from].left, right: bars[to - 1].right, bars: to - from });
+      pages.unshift({ line: line.index, left: bars[from].left, right: bars[to - 1].right });
     }
     return pages;
+  }
+
+  // Top of a line -> top of this track's part of it, and -> its first string.
+  function trackTop(line) {
+    return Number(line.groupOffsetY) || 0;
+  }
+
+  function firstString(line) {
+    return trackTop(line) + (Number(line.staffOffset) || 0);
+  }
+
+  // One of Songsterr's lines, still without bars. `line` is the shown track's
+  // part of it, `group` the whole line. Null without a size.
+  function lineOf(line, group) {
+    const width = Number(group?.width) || line.expectedSliceWidth;
+    const height = Number(group?.height) || line.height;
+    if (!(width > 0) || !(height > 0)) return null;
+    const all = group?.lines || [];   // every track's, top to bottom
+    return {
+      index: line.index, width, height, staff: firstString(line),
+      tops: all.map(trackTop), tracks: all.map(firstString), end: 0, bars: []
+    };
   }
 
   function linesOf(part, groups, restsJoined) {
     const lines = new Map();
     for (const measure of part.measures) {
       for (const layout of measure.layouts || []) {
-        const line = layout && layout.line;
-        if (!line || !Number.isFinite(line.index) || !(layout.width > 0) || !Number.isFinite(layout.x)) continue;
-        if (!lines.has(line.index)) {
-          const group = groups[line.index];
-          const width = Number(group && group.width) || line.expectedSliceWidth;
-          const height = Number(group && group.height) || line.height;
-          if (!(width > 0) || !(height > 0)) return [];
-          // Top of the line -> this track's first string (tracks above it included).
-          const staff = (Number(line.groupOffsetY) || 0) + (Number(line.staffOffset) || 0);
-          // The same for every track of the line, top to bottom.
-          const all = (group && group.lines) || [];
-          const tops = all.map((l) => Number(l.groupOffsetY) || 0);
-          const tracks = all.map((l, i) => tops[i] + (Number(l.staffOffset) || 0));
-          lines.set(line.index, { index: line.index, width, height, staff, tops, tracks, end: 0, bars: [] });
+        const index = layout?.line?.index;
+        if (!Number.isFinite(index) || !(layout.width > 0) || !Number.isFinite(layout.x)) continue;
+        if (!lines.has(index)) {
+          const line = lineOf(layout.line, groups[index]);
+          if (!line) return [];
+          lines.set(index, line);
         }
-        lines.get(line.index).bars.push({ left: layout.x, right: layout.x + layout.width, line, measure, layout });
+        lines.get(index).bars.push({ left: layout.x, right: layout.x + layout.width, measure, layout });
       }
     }
     const sorted = [...lines.values()].sort((a, b) => a.index - b.index);
@@ -224,16 +268,14 @@
   // in the middle; each still has a slice of it as its layout. (Not in every
   // view: a lead sheet draws them one by one, see modelFor.)
   // Two bars belong to the same one if Songsterr says so (the layout's
-  // multiRest { start, end }; the measure's multiRestGroupStart before Dec
-  // 2026). Without either: if both are whole rests without a place of their
-  // own for the rest sign, and nothing is written between them.
+  // multiRest { start, end }). Should that go missing: if both are whole rests
+  // without a place of their own for the rest sign, and nothing is written
+  // between them.
   function sameRest(a, b) {
     if ('multiRest' in b.layout) {
       const [one, two] = [a.layout.multiRest, b.layout.multiRest];
       return !!one && !!two && one.start === two.start;
     }
-    const group = b.measure.multiRestGroupStart;
-    if (group !== undefined) return group === a.measure.multiRestGroupStart;
     const joined = (bar) => (bar.measure.rest === true || bar.measure.restType === 'whole') && bar.layout.centerWholeRest === false;
     return joined(a) && joined(b) && b.measure.index === a.measure.index + 1
       && !(a.measure.repeat || a.measure.doubleBarline || a.measure.doubleBarlineMarker)
@@ -245,9 +287,10 @@
     for (const bar of bars) {
       const last = joined[joined.length - 1];
       if (last && sameRest(last, bar)) {
-        Object.assign(last, { right: Math.max(last.right, bar.right), measure: bar.measure, layout: bar.layout });
-        last.whole = { line: last.line, x: last.whole ? last.whole.x : last.left, width: 0 };
-        last.whole.width = last.right - last.whole.x;
+        const x = last.whole ? last.whole.x : last.left;
+        const right = Math.max(last.right, bar.right);
+        const whole = { line: bar.layout.line, x, width: right - x };   // shaped like a layout
+        Object.assign(last, { right, measure: bar.measure, layout: bar.layout, whole });
       } else {
         joined.push(bar);
       }
@@ -258,8 +301,8 @@
   // The bar as drawn: all of a joined rest for any of its bars.
   function drawnBar(model, layout) {
     const line = model.sizes.get(layout.line.index);
-    const x = layout.x + layout.width / 2;
-    const rest = line && line.bars.find((b) => b.whole && x >= b.whole.x && x <= b.whole.x + b.whole.width);
+    const middle = layout.x + layout.width / 2;
+    const rest = line && line.bars.find((b) => b.whole && middle >= b.whole.x && middle <= b.whole.x + b.whole.width);
     return rest ? rest.whole : layout;
   }
 
@@ -269,33 +312,35 @@
     let sum = restsJoined ? 1 : 0;
     const add = (n) => { sum = (sum * 31 + (Number.isFinite(n) ? n : -1)) % 1e9; };
     for (const measure of part.measures) {
-      add(measure.multiRestGroupStart);
       for (const layout of measure.layouts || []) {
-        add(layout && layout.x);
-        add(layout && layout.width);
-        add(layout && layout.centerWholeRest === false ? 1 : 0);
-        add(layout && layout.line && layout.line.index);
+        add(layout?.x);
+        add(layout?.width);
+        add(layout?.centerWholeRest === false ? 1 : 0);
+        add(layout?.multiRest?.start);
+        add(layout?.line?.index);
       }
     }
     return sum;
   }
 
+  // The current track as the view on screen has it laid out.
+  function shownPart(state) {
+    const { current } = state.part;
+    const staves = state.multiPart?.view?.staves;
+    const staff = Array.isArray(staves) && current && staves.find((s) => s?.part?.partId === current.partId);
+    return staff ? staff.part : current;
+  }
+
   // Everything that depends on the track, its layout and the window size;
   // kept until one of them changes.
   function modelFor(state, room) {
-    const multi = state.multiPart && state.multiPart.view;
-    const current = state.part.current;
-    if (!current) return null;
-    // (staves since Dec 2026, parts before)
-    const parts = multi && (Array.isArray(multi.staves) ? multi.staves.map((s) => s && s.part) : multi.parts);
-    const shown = Array.isArray(parts) && parts.find((p) => p && p.partId === current.partId);
-    const part = shown || current;
-    const groups = (multi && multi.lineGroups) || [];
-    const rendered = multi && multi.renderInfo && multi.renderInfo.renderedState;
-    const restsJoined = !(rendered && rendered.collapseMultiRests === false);
-    const old = view && view.model;
+    const part = shownPart(state);
+    if (!part) return null;
+    const lineGroups = state.multiPart?.view?.lineGroups;
+    const restsJoined = state.multiPart?.view?.renderInfo?.renderedState?.collapseMultiRests !== false;
+    const old = view.model;
     const now = performance.now();
-    if (old && old.part === part && old.groups === multi?.lineGroups
+    if (old && old.part === part && old.lineGroups === lineGroups
       && old.room.width === room.width && old.room.height === room.height) {
       if (now - old.checkedAt < IDLE_MS) return old;
       old.checkedAt = now;
@@ -303,12 +348,12 @@
     }
     if (!Array.isArray(part.measures) || !Array.isArray(part.timestamps) || !part.timestamps.length
       || !part.timeline || typeof part.timeline.get !== 'function') return null;
-    const lines = linesOf(part, groups, restsJoined);
+    const lines = linesOf(part, lineGroups || [], restsJoined);
     const pages = lines.flatMap((line) => choosePages(line, room));
     if (!pages.length) return null;
     const strip = stripOf(part, lines);
     const model = {
-      part, groups: multi?.lineGroups, room, pages, strip, sizes: new Map(lines.map((l) => [l.index, l])),
+      part, lineGroups, room, pages, strip, sizes: new Map(lines.map((l) => [l.index, l])),
       visits: strip.runs.flat(), copies: new Map(), jumpLines: new Set(),
       sum: layoutSum(part, restsJoined), checkedAt: now
     };
@@ -316,33 +361,36 @@
     return model;
   }
 
+  // The layout of the bar that is played at `time`, one of part.timestamps.
+  function layoutAt(part, time) {
+    const entry = part.timeline.get(time);
+    return entry?.measureLayout || entry?.beats?.[0]?.layout?.measureLayout;
+  }
+
   function pageAt(model, cursor) {
-    const ts = model.part.timestamps;
-    let lo = 0;
-    let hi = ts.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (ts[mid] <= cursor + 0.01) lo = mid;   // (rounding between tracks)
-      else hi = mid - 1;
-    }
-    const entry = model.part.timeline.get(ts[lo]);
-    const beat = entry && entry.beats && entry.beats[0];
-    const layout = (entry && entry.measureLayout) || (beat && beat.layout && beat.layout.measureLayout);
-    if (!layout || !layout.line) return -1;
-    return pageOf(model.pages, layout);
+    const { part, pages } = model;
+    const time = part.timestamps[lastUpTo(part.timestamps, cursor + ROUNDING)];
+    const layout = layoutAt(part, time);
+    return layout?.line ? pageOf(pages, layout) : -1;
   }
 
   function pageOf(pages, layout) {
-    const x = layout.x + layout.width / 2;
-    return pages.findIndex((p) => p.line === layout.line.index && x >= p.left && x <= p.right);
+    const middle = layout.x + layout.width / 2;
+    return pages.findIndex((p) => p.line === layout.line.index && middle >= p.left && middle <= p.right);
   }
 
   // --- The next bar's ghost (pages) ------------------------------------------
+  // Does a bar that starts `gap` tab units after another's end follow on from it?
+  // (they may overlap by a hair)
+  function followsOn(gap) {
+    return gap > -2 && gap < JOIN_GAP;
+  }
+
   // visits: every bar as played, repeats unrolled. Does visit b play straight
   // on from visit a, on the same page?
   function playsOn(a, b) {
     const gap = b.layout.x - a.layout.x - a.layout.width;
-    return a.page === b.page && a.layout !== b.layout && gap > -2 && gap < JOIN_GAP;
+    return a.page === b.page && a.layout !== b.layout && followsOn(gap);
   }
 
   // How much of a bar the ghost may show beside a page, in tab units: its share
@@ -367,10 +415,8 @@
     }
   }
 
-  function visitAt(visits, t) {
-    let i = visits.length - 1;
-    while (i > 0 && visits[i].t0 > t + 0.01) i--;
-    return i;
+  function visitAt(visits, time) {
+    return lastUpTo(visits, time + ROUNDING, (v) => v.t0);
   }
 
   // The bar that plays once this page is left (or jumped back in), from the
@@ -380,18 +426,19 @@
     let i = browse ? visits.findIndex((v) => v.page === index) : visitAt(visits, cursor);
     if (i < 0) return null;
     // A loop set by the user goes back to its start.
-    const loop = (state.cursor && state.cursor.position) || {};
-    const looping = !browse && loop.loopEnd > 0 && cursor < loop.loopEnd;
+    const { loopStart, loopEnd } = state.cursor?.position || {};
+    const looping = !browse && loopEnd > 0 && cursor < loopEnd;
     for (; ; i++) {
       const next = visits[i + 1];
-      if (looping && (!next || next.t0 >= loop.loopEnd - 1)) return drawnBar(model, visits[visitAt(visits, loop.loopStart)].layout);
+      if (looping && (!next || next.t0 >= loopEnd - 1)) return drawnBar(model, visits[visitAt(visits, loopStart)].layout);
       if (!next) return null;
       if (!playsOn(visits[i], next)) return drawnBar(model, next.layout);
     }
   }
 
-  // A plain copy of a tab line's drawing: no track name (multitrack), ids, data marks, cursor or
-  // flashes, so nobody (Songsterr, page-flash.js) takes it for the real one.
+  // A plain copy of a tab line's drawing: no track name (multitrack), ids, data
+  // marks, cursor or flashes, so nobody (Songsterr, page-flash.js) takes it for
+  // the real one.
   function copyOf(svg) {
     const copy = svg.cloneNode(true);
     for (const el of copy.querySelectorAll('defs, symbol, .sc-flash, [id$="-ptnm"], use[href^="#cursor-playhead"]')) el.remove();
@@ -413,18 +460,10 @@
     return shifts.some((dy) => Math.abs(dy) >= 0.01) ? shifts : null;
   }
 
-  // The track that a height on a line belongs to.
-  function trackAt(tops, y) {
-    let i = tops.length - 1;
-    while (i > 0 && tops[i] > y) i--;
-    return i;
-  }
-
-  // Moves a line's tracks there, on Songsterr's drawing (side scroll; unlevel
-  // undoes it) or our copy. What joins them (the line at the start, a piano's
+  // Moves a line's tracks by those shifts, on Songsterr's drawing (side scroll;
+  // unlevel undoes it) or our copy. What joins them (the line at the start, a piano's
   // brace and bar lines) is stretched to match.
-  function levelTracks(svg, own, staves) {
-    const shifts = trackShifts(own, staves);
+  function levelTracks(svg, own, shifts) {
     const groups = [...svg.children].filter((el) => el.localName === 'g');
     if (!shifts || groups.length < shifts.length) return;
     const place = (el, value) => { if (el.getAttribute('transform') !== value) el.setAttribute('transform', value); };
@@ -432,12 +471,14 @@
     for (const el of jointsOf(groups[shifts.length])) {
       const [from, to] = spanOf(el);
       if (!(to > from)) continue;
-      const top = from + shifts[trackAt(own.tops, from)];
-      const scale = (to + shifts[trackAt(own.tops, to)] - top) / (to - from);
+      const top = from + shifts[lastUpTo(own.tops, from)];
+      const bottom = to + shifts[lastUpTo(own.tops, to)];
+      const scale = (bottom - top) / (to - from);
       place(el, `matrix(1 0 0 ${scale} 0 ${top - from * scale})`);
     }
   }
 
+  // What joins the tracks, and how far down from where each one reaches.
   function jointsOf(group) {
     return group ? group.querySelectorAll(':scope > line, :scope > svg, :scope > g > path') : [];
   }
@@ -457,7 +498,6 @@
     for (const el of [...groups, ...jointsOf(groups[groups.length - 1])]) el.removeAttribute('transform');
     for (const el of line.children) el.style.removeProperty('--sc-im-dy');
   }
-  const levelled = new WeakSet();
 
   function lineSvg(tab, line) {
     const group = groupOf(tab, line);
@@ -482,20 +522,22 @@
 
   // Stands the ghost at `left`, its strings level with the page's (`beside`).
   function showGhost(tab, model, layout, width, left, staffTop, unit, beside) {
-    const line = layout && layout.line.index;
-    const size = layout && model.sizes.get(line);
-    const live = size && lineSvg(tab, line);
-    const kept = size && model.copies.get(line);
-    const source = live || (kept && kept.svg);
+    const line = layout?.line.index;
+    const live = layout && lineSvg(tab, line);
+    const source = live || (layout && model.copies.get(line)?.svg);
     if (!source) {
       dropGhost();
       return;
     }
+    const size = model.sizes.get(line);
     const top = staffTop - size.staff * unit;
     const key = [line, layout.x, width, left, top, unit, beside.index].join();
-    if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source && !(view.checkInk && live && inkOf(live) !== view.ghostInk)) return;
+    if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source) {
+      const redrawn = view.checkInk && live && inkOf(live) !== view.ghostInk;
+      if (!redrawn) return;
+    }
     const copy = copyOf(source);
-    levelTracks(copy, size, beside.tracks.map((y) => y - beside.staff));
+    levelTracks(copy, size, trackShifts(size, beside.tracks.map((y) => y - beside.staff)));
     copy.setAttribute('viewBox', `${layout.x} 0 ${width} ${size.height}`);
     copy.setAttribute('preserveAspectRatio', 'none');
     if (!ghost) {
@@ -515,6 +557,7 @@
   }
 
   // --- The view --------------------------------------------------------------
+  // Where the stage is: the room for the tab.
   function roomLeft() {
     if (!stage) {
       stage = document.createElement('div');
@@ -522,8 +565,7 @@
       stage.setAttribute('aria-hidden', 'true');
     }
     if (!stage.isConnected) document.body.append(stage);
-    const r = stage.getBoundingClientRect();
-    return { left: r.left, top: r.top, width: r.width, height: r.height };
+    return stage.getBoundingClientRect();
   }
 
   function setVar(name, value, el = root) {
@@ -570,8 +612,8 @@
   function showPage(tab, model, index, room, state, cursor, now) {
     const page = model.pages[index];
     const group = groupOf(tab, page.line);
+    if (!group) return false;
     const size = model.sizes.get(page.line);
-    if (!group || !size) return false;
     // Tab units -> the tab's own px, before zooming.
     const unit = view.width / size.width;
     const top = group.offsetTop + group.clientTop;
@@ -636,7 +678,7 @@
     // The page couldn't scroll meanwhile: go to the line that was showing.
     const group = wasUp && tab.isConnected && line >= 0 ? groupOf(tab, line) : null;
     if (group) {
-      const top = Math.max(0, window.scrollY + group.getBoundingClientRect().top - 60);
+      const top = Math.max(0, window.scrollY + group.getBoundingClientRect().top - LEAVE_GAP);
       // (the first line: only ever back up to it, so the title above stays in sight)
       window.scrollTo(0, line > 0 ? top : Math.min(window.scrollY, top));
     }
@@ -660,7 +702,8 @@
       below = Math.max(below, staves ? line.height - line.tracks[last] + staves[last] : line.height - line.staff);
     }
     const widths = lines.flatMap((l) => l.bars.map((b) => b.right - b.left)).sort((a, b) => a - b);
-    return { places, staves, width: at, above, below, barWidth: widths[widths.length >> 1], runs: pathOf(part, places) };
+    const barWidth = widths[widths.length >> 1];   // the median: a long rest or a crowded bar doesn't count
+    return { places, staves, width: at, above, below, barWidth, runs: pathOf(part, places) };
   }
 
   // Multitrack: one place for every track, the same all along the strip, with
@@ -678,87 +721,84 @@
   // unrolled), joined into runs of bars that follow on from each other. A
   // repeat or a jump starts a new run.
   function pathOf(part, places) {
-    const ts = part.timestamps;
     const runs = [];
     let bar = null;
-    let last = null;
-    const end = (t) => { if (bar) bar.t1 = t; };
-    for (const t of ts) {
-      const entry = part.timeline.get(t);
-      const beat = entry && entry.beats && entry.beats[0];
-      const layout = (entry && entry.measureLayout) || (beat && beat.layout && beat.layout.measureLayout);
-      const place = layout && layout.line && places.get(layout.line.index);
+    let lastTick = null;
+    for (const t of part.timestamps) {
+      const layout = layoutAt(part, t);
+      const place = layout?.line && places.get(layout.line.index);
       if (!place) continue;
+      const beat = part.timeline.get(t).beats?.[0];
       const tick = beat ? beat.startTick : NaN;
-      if (!bar || bar.layout !== layout || tick <= last) {
-        end(t);
+      // (back at an earlier beat of the same bar: it is repeated)
+      if (!bar || bar.layout !== layout || tick <= lastTick) {
         const x0 = place.start + layout.x;
         const next = { layout, t0: t, t1: t, x0, x1: x0 + layout.width };
-        const run = runs[runs.length - 1];
-        // (a line's opening clef or tuning may sit between two bars)
-        const gap = bar ? x0 - bar.x1 : NaN;
-        if (bar && layout !== bar.layout && gap > -2 && gap < JOIN_GAP) {
+        if (bar) bar.t1 = t;
+        if (bar && layout !== bar.layout && followsOn(x0 - bar.x1)) {
           bar.x1 = x0;
-          run.push(next);
+          runs[runs.length - 1].push(next);
         } else {
           runs.push([next]);
         }
         bar = next;
       }
-      last = tick;
+      lastTick = tick;
     }
-    if (bar) {
-      const tail = part.timeline.get(ts[ts.length - 1]);
-      end(ts[ts.length - 1] + (Number(tail && tail.duration) || (ts.length > 1 ? ts[ts.length - 1] - ts[ts.length - 2] : 500)));
-    }
+    if (bar) bar.t1 = endOf(part);
     return runs.map((run) => run.filter((b) => b.t1 > b.t0)).filter((run) => run.length);
+  }
+
+  // When the track's last beat ends.
+  function endOf(part) {
+    const ts = part.timestamps;
+    const last = ts[ts.length - 1];
+    // (no length given: as long as the beat before it, or half a second)
+    const guess = ts.length > 1 ? last - ts[ts.length - 2] : 500;
+    return last + (Number(part.timeline.get(last)?.duration) || guess);
+  }
+
+  // Tab units per ms.
+  function barSpeed(bar) {
+    return (bar.x1 - bar.x0) / (bar.t1 - bar.t0);
+  }
+
+  // The speed at the bar line between two bars (their harmonic mean).
+  function speedBetween(bar, other) {
+    const own = barSpeed(bar);
+    if (!other) return own;
+    const its = barSpeed(other);
+    return its + own > 0 ? (2 * its * own) / (its + own) : 0;
   }
 
   // Position on the strip at time t: through every bar line on time, with a
   // smooth change of speed between bars (monotone cubic, so never backwards).
   function positionAt(runs, t) {
-    let r = 0;
-    while (r < runs.length - 1 && runs[r + 1][0].t0 <= t) r++;
-    const run = runs[r];
-    let lo = 0;
-    let hi = run.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (run[mid].t0 <= t) lo = mid;
-      else hi = mid - 1;
-    }
-    const b = run[lo];
-    const speed = (bar) => (bar.x1 - bar.x0) / (bar.t1 - bar.t0);
-    const own = speed(b);
-    const meet = (other) => {
-      if (!other) return own;
-      const s = speed(other);
-      return s + own > 0 ? (2 * s * own) / (s + own) : 0;
-    };
-    const span = b.t1 - b.t0;
-    const u = Math.max(0, Math.min(1, (t - b.t0) / span));
-    const m0 = meet(run[lo - 1]) * span;
-    const m1 = meet(run[lo + 1]) * span;
+    const run = runs[lastUpTo(runs, t, (r) => r[0].t0)];
+    const i = lastUpTo(run, t, (b) => b.t0);
+    const bar = run[i];
+    const span = bar.t1 - bar.t0;
+    const u = clamp((t - bar.t0) / span, 0, 1);
+    const speedIn = speedBetween(bar, run[i - 1]) * span;
+    const speedOut = speedBetween(bar, run[i + 1]) * span;
+    // The cubic Hermite curve from x0 to x1 with those speeds at its ends.
     const u2 = u * u;
     const u3 = u2 * u;
-    return (2 * u3 - 3 * u2 + 1) * b.x0 + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * b.x1 + (u3 - u2) * m1;
+    return (2 * u3 - 3 * u2 + 1) * bar.x0 + (u3 - 2 * u2 + u) * speedIn + (3 * u2 - 2 * u3) * bar.x1 + (u3 - u2) * speedOut;
   }
 
   function scrollZoom(strip, room) {
     const wanted = room.width / (IDEAL_BARS * strip.barWidth);
-    return Math.min(Math.max(SCROLL_MIN_ZOOM, Math.min(SCROLL_MAX_ZOOM, wanted)),
-      room.height / (strip.above + strip.below));
+    return Math.min(clamp(wanted, SCROLL_MIN_ZOOM, SCROLL_MAX_ZOOM), room.height / (strip.above + strip.below));
   }
 
-  function showScroll(tab, model, cursor, room, now) {
-    const { strip, sizes } = model;
-    if (!strip.runs.length) return false;
-    const zoom = scrollZoom(strip, room);
-    const across = room.width / zoom;      // tab units in sight
-    const target = browse ? browse.x : positionAt(strip.runs, cursor);
-    // Jumps (a repeat, a seek, a click) glide over; far ones land at once.
-    if (view.model !== model || view.target === undefined) view.glide = 0;
-    else if (!browse && Math.abs(target - view.target) > Math.max(20, across / 25)) {
+  // Where the strip stands this frame. Jumps (a repeat, a seek, a click) glide
+  // over; ones further than 1.5 windows (`across`) land at once. A step too big
+  // for one frame of playing is a jump.
+  function glideTo(target, across, model, now) {
+    if (view.model !== model) {
+      view.glide = 0;
+    } else if (!browse && Math.abs(target - view.target) > Math.max(20, across / 25)) {
       const from = view.x - target;
       view.glide = root.classList.contains('sc-no-motion') || Math.abs(from) > across * 1.5 ? 0 : from;
     } else {
@@ -767,54 +807,70 @@
     }
     const x = target + view.glide;
     Object.assign(view, { target, x, at: now });
+    return x;
+  }
+
+  // Draws the lines in `shown` (index -> element) beside line `base`, which
+  // stays where it is, all with their tracks level.
+  function placeLines(tab, { strip, sizes }, shown, base, unit) {
+    const groups = [...shown.values()];
+    for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (!groups.includes(el)) unmarkLine(el);
+    const staffTop = (index) => {
+      const group = shown.get(index);
+      return group.offsetTop + group.clientTop + sizes.get(index).staff * unit;
+    };
+    view.staffTop = staffTop(base);
+    view.shift.clear();
+    for (const [index, group] of shown) {
+      const size = sizes.get(index);
+      const dx = (strip.places.get(index).start - strip.places.get(base).start) * unit;
+      const dy = view.staffTop - staffTop(index);
+      const tracks = trackShifts(size, strip.staves);
+      view.shift.set(group, { dx, dy, tracks, size, unit });
+      const svg = tracks && group.querySelector(':scope > svg');
+      if (!svg) {
+        unlevel(group);
+        continue;
+      }
+      levelTracks(svg, size, tracks);
+      levelled.add(svg);
+      // Songsterr's buttons on the line (autoswitch) go with their track.
+      for (const el of group.children) {
+        const at = el === svg ? NaN : parseFloat(el.style.top);
+        if (Number.isFinite(at)) setVar('--sc-im-dy', `${dy + tracks[lastUpTo(size.tops, at)] * unit}px`, el);
+      }
+    }
+    for (const [group, { dx, dy }] of view.shift) {
+      group.setAttribute('data-sc-im-line', '');
+      setVar('--sc-im-dx', `${dx}px`, group);
+      setVar('--sc-im-dy', `${dy}px`, group);
+    }
+  }
+
+  function showScroll(tab, model, cursor, room, now) {
+    const { strip, sizes } = model;
+    if (!strip.runs.length) return false;
+    const zoom = scrollZoom(strip, room);
+    const across = room.width / zoom;      // tab units in sight
+    const target = browse ? browse.x : positionAt(strip.runs, cursor);
+    const x = glideTo(target, across, model, now);
 
     // The line under the cursor's place keeps its real position.
-    const places = strip.places;
+    const { places } = strip;
     let base = -1;
     for (const [index, p] of places) if (base < 0 || p.left <= x) base = index;
-    const from = x - across * (ANCHOR + 0.1);
-    const to = x + across * (1.1 - ANCHOR);
+    const from = x - across * (ANCHOR + SPARE);
+    const to = x + across * (1 + SPARE - ANCHOR);
     const shown = new Map();
     for (const [index, p] of places) {
       const group = (index === base || (p.right > from && p.left < to)) && groupOf(tab, index);
       if (group) shown.set(index, group);
     }
-    const own = shown.get(base);
-    if (!own) return false;
+    if (!shown.has(base)) return false;
     const unit = view.width / sizes.get(base).width;
-    const staffTop = (index, group) => group.offsetTop + group.clientTop + sizes.get(index).staff * unit;
     const lines = [...shown.keys()].join();
     if (lines !== view.lines || base !== view.line || now - view.measuredAt > IDLE_MS || view.model !== model) {
-      for (const el of tab.querySelectorAll('[data-sc-im-line]')) {
-        if (![...shown.values()].includes(el)) unmarkLine(el);
-      }
-      view.staffTop = staffTop(base, own);
-      view.shift.clear();
-      for (const [index, group] of shown) {
-        const dx = index === base ? 0 : (places.get(index).start - places.get(base).start) * unit;
-        const dy = index === base ? 0 : view.staffTop - staffTop(index, group);
-        const size = sizes.get(index);
-        const tracks = trackShifts(size, strip.staves);
-        view.shift.set(group, { dx, dy, tracks, size, unit });
-        const svg = tracks && group.querySelector(':scope > svg');
-        if (!svg) {
-          unlevel(group);
-          continue;
-        }
-        levelTracks(svg, size, strip.staves);
-        levelled.add(svg);
-        // Songsterr's buttons on the line (autoswitch) go with their track.
-        for (const el of group.children) {
-          const at = el === svg ? NaN : parseFloat(el.style.top);
-          if (Number.isFinite(at)) setVar('--sc-im-dy', `${dy + tracks[trackAt(size.tops, at)] * unit}px`, el);
-        }
-      }
-      for (const [group, { dx, dy }] of view.shift) {
-        group.setAttribute('data-sc-im-line', '');
-        for (const [name, value] of [['--sc-im-dx', `${dx}px`], ['--sc-im-dy', `${dy}px`]]) {
-          if (group.style.getPropertyValue(name) !== value) group.style.setProperty(name, value);
-        }
-      }
+      placeLines(tab, model, shown, base, unit);
       Object.assign(view, { lines, line: base, measuredAt: now });
     }
     const scale = zoom / unit;
@@ -835,10 +891,7 @@
     unlevel(el);
     el.removeAttribute('data-sc-im-line');
     el.removeAttribute('data-sc-im-mid');
-    el.style.removeProperty('--sc-im-dx');
-    el.style.removeProperty('--sc-im-dy');
-    el.style.removeProperty('--sc-im-clip');
-    el.style.removeProperty('--sc-im-ink');
+    for (const name of LINE_VARS) el.style.removeProperty(name);
   }
 
   // Songsterr works out which line and beat was hit from the pointer's place
@@ -863,16 +916,15 @@
       }
     }
   }
-  const moved = new WeakSet();
 
   // How far off a height on a levelled line is from where Songsterr has it.
   function trackOff(y, { tracks, size: { tops } }) {
-    let i = tops.length - 1;
-    while (i > 0 && tops[i] + tracks[i] > y) i--;
+    const i = lastUpTo(tops.map((top, k) => top + tracks[k]), y);
     // (the room added under a track still belongs to it)
     const end = i + 1 < tops.length ? tops[i + 1] : Infinity;
     return y - Math.min(y - tracks[i], end - 1);
   }
+
   // The ghost isn't part of the tab: a click on it does nothing.
   for (const type of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick']) {
     window.addEventListener(type, (event) => {
@@ -889,31 +941,38 @@
   // One pass. Returns false when Immerse mode can't be shown right now.
   function update() {
     const tab = document.getElementById('tablature');
-    if (!tab || !tab.isConnected) return false;
+    if (!tab) return false;
     const state = readState();
-    if (!state || (state.queryContent && state.queryContent.open === 'editor')) return false;
+    if (!state || state.queryContent?.open === 'editor') return false;
     // Revision comparisons and previews have a #tablature of their own.
-    if (state.routeContent && state.routeContent.page && state.routeContent.page !== 'tab') return false;
-    if (state.multiPart && state.multiPart.view && state.multiPart.view.renderInfo && state.multiPart.view.renderInfo.print) return false;
+    const page = state.routeContent?.page;
+    if (page && page !== 'tab') return false;
+    if (state.multiPart?.view?.renderInfo?.print) return false;
     const style = root.classList.contains('sc-immerse-scroll') ? 'scroll' : 'pages';
     if (view && (view.tab !== tab || (view.style && view.style !== style))) leave();
     if (!view && !enter(tab)) return false;
     const now = performance.now();
     if (!view.room || now - view.roomAt > IDLE_MS) Object.assign(view, { room: roomLeft(), roomAt: now });
     const room = view.room;
-    if (!(room.width > 100) || !(room.height > 60)) return false;
+    if (!(room.width > MIN_WIDTH) || !(room.height > MIN_HEIGHT)) return false;
     const model = modelFor(state, room);
     if (!model) return false;
     const cursor = cursorOf(state);
     if (browse && (playing(state) || browse.cursor !== cursor || browse.model !== model)) browse = null;
-    const index = style === 'scroll' ? -1 : browse ? browse.page : pageAt(model, cursor);
-    if (style === 'pages' && index < 0) return false;
+    let index = -1;
+    if (style === 'pages') {
+      index = browse ? browse.page : pageAt(model, cursor);
+      if (index < 0) return false;
+    }
     // Pinning changes what offsetTop is measured from, so it comes first.
     setVar('--sc-im-w', `${view.width}px`);
     setVar('--sc-im-h', `${view.height}px`);
     if (!view.hold.hasAttribute('data-sc-im-hold')) view.hold.setAttribute('data-sc-im-hold', '');
     if (root.getAttribute('data-sc-immersed') !== style) root.setAttribute('data-sc-immersed', style);
-    if (!(style === 'scroll' ? showScroll(tab, model, cursor, room, now) : showPage(tab, model, index, room, state, cursor, now))) return false;
+    const up = style === 'scroll'
+      ? showScroll(tab, model, cursor, room, now)
+      : showPage(tab, model, index, room, state, cursor, now);
+    if (!up) return false;
     Object.assign(view, { style, model, page: index, cursor, playing: playing(state) });
     return true;
   }
@@ -965,27 +1024,29 @@
   }
 
   function onWheel(event) {
-    if (!view || !view.model || !root.hasAttribute('data-sc-immersed') || event.ctrlKey) return;
+    if (!view.model || event.ctrlKey) return;
     if (event.target instanceof Element && event.target.closest(NOT_THE_TAB)) return;
     if (scrollsItself(event.target)) return;
     event.preventDefault();
-    const now = performance.now();
     if (view.playing) return;
     const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    const { model, cursor } = view;
     if (view.style === 'scroll') {
-      const px = event.deltaMode ? delta * 30 : delta;
-      const x = Math.max(0, Math.min(view.model.strip.width, (browse ? browse.x : view.x) + px / scrollZoom(view.model.strip, view.room)));
-      browse = { x, cursor: view.cursor, model: view.model };
+      const { strip } = model;
+      const px = event.deltaMode ? delta * WHEEL_LINE : delta;
+      const x = (browse ? browse.x : view.x) + px / scrollZoom(strip, view.room);
+      browse = { x: clamp(x, 0, strip.width), cursor, model };
       return;
     }
+    const now = performance.now();
     if (now - wheelAt < WHEEL_REST_MS) return;
     wheelSum = Math.sign(wheelSum) === Math.sign(delta) ? wheelSum + delta : delta;
     // (deltaMode 1: Firefox counts in lines, three to a notch)
     if (Math.abs(wheelSum) < (event.deltaMode ? 1 : WHEEL_STEP)) return;
-    const page = Math.max(0, Math.min(view.model.pages.length - 1, view.page + Math.sign(wheelSum)));
+    const page = clamp(view.page + Math.sign(wheelSum), 0, model.pages.length - 1);
     wheelSum = 0;
     wheelAt = now;
-    browse = { page, cursor: view.cursor, model: view.model };
+    browse = { page, cursor, model };
   }
 
   tick();

@@ -25,7 +25,9 @@
 
   const EVENT = 'sc-classic:meta';
   const POLL_MS = 500;
-  // (multitrack: -s27t0_1; content.js pageFromUrl has the same pattern)
+  const MAX_NODES = 500;        // the store sits near the top of the Preact tree
+  // ...-s<song>[t<tracks>][/r<revision>[t<tracks>]][/editor], multitrack being
+  // t0_1. content.js pageFromUrl has the same pattern.
   const PAGE = /-s(\d+)(?:t\d+(?:_\d+)*)?(?:\/r(\d+)(?:t\d+(?:_\d+)*)?)?(?:\/editor)?\/?$/;
   const oldViews = new Set();   // revision ids opened by a /r<id> address
   let store = null;
@@ -45,7 +47,7 @@
     const el = document.getElementById('root');
     if (!el || !el.__k) return null;
     const queue = [el.__k];
-    for (let seen = 0; queue.length && seen < 500; seen++) {
+    for (let seen = 0; queue.length && seen < MAX_NODES; seen++) {
       const node = queue.shift();
       if (!node) continue;
       const found = storeIn(node.props);

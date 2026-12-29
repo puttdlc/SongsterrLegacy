@@ -46,6 +46,9 @@ html.sc-enabled.sc-layout-classic {
   /* Popups that hang off the pane sit flush with the right edge. */
   --controls-panel-right: 0px;
   --sc-bottom-inset: var(--sc-classic-h);   /* Legacy sidebar stops above the bar */
+
+  /* Width of the floating video panel (classic.video): the Fusion pane's. */
+  --sc-video-w: min(var(--controls-panel-width, 360px), 100vw - 16px);
 }
 html.sc-enabled.sc-layout-classic.sc-density-comfortable {
   --sc-classic-h: 66px;
@@ -62,7 +65,7 @@ html.sc-enabled.sc-layout-classic:not(#sc-specificity) {
   --bottombar-height: var(--sc-classic-h);
 }
 html.sc-enabled.sc-layout-classic.sc-menu-fusion:not(#sc-specificity) {
-  --bottombar-height: calc(var(--sc-nav-h, 32px) + 1px + var(--sc-classic-h));
+  --bottombar-height: calc(var(--sc-nav-h) + 1px + var(--sc-classic-h));
 }
 
 /* ---------------------------------------------------------------------------
@@ -133,9 +136,14 @@ html.sc-enabled.sc-layout-classic #controls #mixer-button {
   gap: 0;
   order: 3;
 }
-html.sc-enabled.sc-layout-classic #controls #mixer-button { order: 1; flex-shrink: 0; }
-html.sc-enabled.sc-layout-classic #controls :is(#c-play, [class*="_itemPlayButtonInChords"])       { order: 2; flex-shrink: 0; }
-html.sc-enabled.sc-layout-classic #controls #c-speed      { flex-shrink: 0; }  /* keep "100%" readable */
+/* The track selector, then play: first in the row, boxes of their own height. */
+html.sc-enabled.sc-layout-classic #controls :is(#mixer-button, #c-play, [class*="_itemPlayButtonInChords"]) {
+  align-self: center;
+  height: auto;
+  margin-right: 28px;
+}
+html.sc-enabled.sc-layout-classic #controls #mixer-button { order: 1; }
+html.sc-enabled.sc-layout-classic #controls :is(#c-play, [class*="_itemPlayButtonInChords"]) { order: 2; }
 
 /* ---------------------------------------------------------------------------
  * classic.buttons: flat, icon over an uppercase label
@@ -276,7 +284,8 @@ html.sc-enabled.sc-layout-classic #controls [id^="control-"]:where(:not([class*=
 }
 /* The buttons are now full bar height with a label underneath, so corner
    badges would land on the label. Pin them to the icon's corners instead:
-   Plus top-right, lock bottom-right. Same badge, same size. */
+   Plus top-right, lock bottom-right, 8px past the icon (half its 28px + 8px
+   = 22px from the middle). Same badge, same size. */
 html.sc-enabled.sc-layout-classic #controls [id^="control-"]:where(:not([class*="_actions"] > *)) > [class*="_plus"] {
   top: 4px;
   right: calc(50% - 22px);
@@ -322,11 +331,6 @@ html.sc-enabled.sc-layout-classic #controls #control-speed [class*="_textSpeed"]
  * classic.trackSelector: the mixer button as a wide "instrument / track" box
  * with an up-chevron segment, opening Songsterr's own track list.
  * ------------------------------------------------------------------------- */
-html.sc-enabled.sc-layout-classic #controls #mixer-button {
-  align-self: center;
-  height: auto;
-  margin-right: 28px;
-}
 html.sc-enabled.sc-layout-classic #controls #control-mixer {
   position: relative;
   box-sizing: border-box;
@@ -395,14 +399,9 @@ html.sc-enabled.sc-layout-classic #controls #control-mixer:disabled {
 }
 
 /* ---------------------------------------------------------------------------
- * classic.play: big green play button, audio-source toggle joined on the
- * right with its two options stacked.
+ * classic.play: big play button in the accent color, audio-source toggle
+ * joined on the right with its two options stacked.
  * ------------------------------------------------------------------------- */
-html.sc-enabled.sc-layout-classic #controls :is(#c-play, [class*="_itemPlayButtonInChords"]) {
-  align-self: center;
-  height: auto;
-  margin-right: 28px;
-}
 html.sc-enabled.sc-layout-classic #controls #item-play-button {
   display: flex;
   width: auto;
@@ -556,7 +555,7 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] {
   right: 0;
   bottom: 2px;                       /* sit on the base line */
   width: auto;
-  height: calc(var(--sc-classic-h) - 3px);
+  height: calc(var(--sc-classic-h) - 3px);   /* minus the base line and the 1px top border */
   z-index: calc(var(--zIndexControls, 60) + 1);
 }
 /* Chords page: the strip lives in Songsterr's fixed _rightStack (a stacking
@@ -572,15 +571,15 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] > [class*="_controls
   box-sizing: border-box;
   display: flex;
   align-items: stretch;
-  gap: 0;
+  gap: 12px;
   width: auto;
   max-width: none;
   height: 100%;
-  padding: 0 8px 0 12px;
+  padding: 0 14px 0 16px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  box-shadow: none;
+  box-shadow: inset 1px 0 0 var(--sc-divider);   /* hairline between strip and button row */
   pointer-events: auto;
 }
 /* No `display` here: Songsterr hides some slots (e.g. "to start") on desktop. */
@@ -598,7 +597,7 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite, #c-ed
 }
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] #display-mode-button {
   height: 30px;
-  margin: 0 8px;
+  margin: 0;
   border: 1px solid var(--sc-border);
   border-radius: 2px;
   background: var(--sc-surface-sunken);
@@ -606,7 +605,7 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] #display-mode-button
   color: var(--sc-text);
   font: var(--sc-font-size) / 1 var(--sc-font);
 }
-html.sc-enabled.sc-layout-classic [data-controls-top-panel] #display-mode-button :is([class*="_placeholder"], [class*="_valueText"]) {
+html.sc-enabled.sc-layout-classic [data-controls-top-panel] #display-mode-button [class*="_placeholder"] {
   color: var(--sc-text);
 }
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] #display-mode-button svg {
@@ -619,17 +618,7 @@ html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#deletion, #reco
   height: 100%;
 }
 
-/* classic.stripSpacing: Favorite, the Tab select and Editor get room to
-   breathe (they sat edge to edge), with a hairline separating the strip from
-   the button row. */
-html.sc-enabled.sc-layout-classic [data-controls-top-panel] > [class*="_controlsTopPanel"] {
-  gap: 12px;
-  padding: 0 14px 0 16px;
-  box-shadow: inset 1px 0 0 var(--sc-divider);
-}
-html.sc-enabled.sc-layout-classic [data-controls-top-panel] #display-mode-button {
-  margin: 0;
-}
+/* Favorite and Editor: more room than the row's buttons (classic.buttons). */
 html.sc-enabled.sc-layout-classic [data-controls-top-panel] :is(#favorite-toggle, #control-editor) {
   min-width: 64px;
   padding: 2px 10px 0;
@@ -655,9 +644,6 @@ html.sc-enabled.sc-layout-classic.sc-menu-fusion #sc-nav-toggle:not([hidden]) {
  * view, so it floats above the right end of the bar instead, at the width the
  * Fusion pane has. Hidden panels (_panelHidden) are left alone.
  * ------------------------------------------------------------------------- */
-html.sc-enabled.sc-layout-classic {
-  --sc-video-w: min(var(--controls-panel-width, 360px), 100vw - 16px);
-}
 /* The wrapper is a still, see-through frame over the bar's right end that
    clips what leaves it (overflow: hidden) and lets clicks through; 24px of
    padding on the top and left leave room for the panel's shadow. The panel
@@ -741,7 +727,7 @@ html.sc-enabled.sc-layout-classic.sc-video-collapsed #sc-video-toggle svg {
  * every item here has the same `order`, so the DOM order shows. While
  * dragging it keeps the DOM still and moves items with --arrange-slot,
  * which the rule below passes on. The track selector and play stay pinned
- * (classic.bar); the selector shows as fixed, like Songsterr's play.
+ * (classic.row); the selector shows as fixed, like Songsterr's play.
  * ------------------------------------------------------------------------- */
 html.sc-enabled.sc-layout-classic #controls > [data-testid="controls-panel-arrange-bar"] {
   position: fixed;

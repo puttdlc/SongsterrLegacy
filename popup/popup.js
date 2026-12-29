@@ -33,7 +33,7 @@
     flashColor: 'orange',
     flashCustom: '#f76707'
   };
-  const BOOLEAN_KEYS = new Set(['enabled', 'showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse']);
+  const ACCENT_COLORS = { blue: '#3a82e4', green: '#2f9e44', red: '#d64545', off: '#8b8f97' };
 
   const form = document.getElementById('settings');
   document.getElementById('version').textContent = `V${chrome.runtime.getManifest().version}`;
@@ -45,66 +45,62 @@
   }
 
   function effectiveAccent(settings) {
-    if (settings.accent && settings.accent !== 'auto') return settings.accent;
+    if (settings.accent !== 'auto') return settings.accent;
     return settings.layout === 'classic' ? 'green' : 'blue';
   }
 
   const pickers = {};        // setting name -> its color picker
 
+  function setSwatch(id, color) {
+    document.getElementById(id).style.setProperty('--swatch', color);
+  }
+
+  /** Shows a custom color in its input, picker and swatch. Returns it (the default if it isn't a color). */
+  function renderCustom(name, value, swatchId) {
+    const color = /^#[0-9a-f]{6}$/i.test(value) ? value : DEFAULTS[name];
+    form.elements[name].value = color;
+    pickers[name].set(color);
+    setSwatch(swatchId, color);
+    return color;
+  }
+
   function render(settings) {
-    for (const [key, value] of Object.entries(settings)) {
-      const input = form.querySelector(`input[type="radio"][name="${key}"][value="${String(value)}"]`);
-      if (input) input.checked = true;
-    }
     // "auto" has no button of its own: show the color it currently means.
     const accent = effectiveAccent(settings);
-    const accentInput = form.querySelector(`input[name="accent"][value="${accent}"]`);
-    if (accentInput) accentInput.checked = true;
-    const custom = /^#[0-9a-f]{6}$/i.test(String(settings.accentCustom)) ? settings.accentCustom : DEFAULTS.accentCustom;
-    form.elements.accentCustom.value = custom;
-    pickers.accentCustom?.set(custom);
-    document.getElementById('custom-swatch').style.setProperty('--swatch', custom);
+    for (const [key, value] of Object.entries({ ...settings, accent })) {
+      const input = form.querySelector(`input[type="radio"][name="${key}"][value="${value}"]`);
+      if (input) input.checked = true;
+    }
+
+    const accentCustom = renderCustom('accentCustom', settings.accentCustom, 'custom-swatch');
+    const accentColor = accent === 'custom' ? accentCustom : ACCENT_COLORS[accent];
+    renderCustom('flashCustom', settings.flashCustom, 'flash-custom-swatch');
+    setSwatch('flash-theme-swatch', accentColor);
     document.getElementById('custom-row').hidden = accent !== 'custom';
-    document.documentElement.dataset.accent = accent;
-    const flashCustom = /^#[0-9a-f]{6}$/i.test(String(settings.flashCustom)) ? settings.flashCustom : DEFAULTS.flashCustom;
-    form.elements.flashCustom.value = flashCustom;
-    pickers.flashCustom?.set(flashCustom);
-    document.getElementById('flash-custom-swatch').style.setProperty('--swatch', flashCustom);
-    document.getElementById('flash-theme-swatch').style.setProperty('--swatch',
-      { blue: '#3a82e4', green: '#2f9e44', red: '#d64545', custom, off: '#8b8f97' }[accent]);
     document.getElementById('flash-color-row').hidden = !settings.noteFlash;
     document.getElementById('flash-custom-row').hidden = !settings.noteFlash || settings.flashColor !== 'custom';
-    document.documentElement.dataset.gradients = String(settings.gradients !== false);
-    const base = { green: '#2f9e44', red: '#d64545', custom }[accent];
-    if (base) document.documentElement.style.setProperty('--sc-accent-base', base);
 
-    const off = settings.enabled === false;
+    const root = document.documentElement;
+    root.dataset.accent = accent;
+    root.dataset.gradients = String(settings.gradients);
+    root.style.setProperty('--sc-accent-base', accentColor);
+
+    const off = !settings.enabled;
+    // Settings that don't exist in every layout.
+    const unavailable = {
+      navCollapsed: settings.navLayout !== 'fusion',
+      classicBar: settings.layout !== 'classic',
+      keepOpen: settings.layout !== 'fusion',
+      paneMinimized: settings.layout !== 'fusion',
+      videoCollapsed: settings.layout === 'fusion'
+    };
     for (const input of form.querySelectorAll('input:not([name="enabled"])')) {
-      input.disabled = off;
+      input.disabled = off || unavailable[input.name];
     }
     for (const picker of Object.values(pickers)) picker.disable(off);
-    // Collapsing the nav bar only exists in the Fusion quick menu.
-    for (const input of form.querySelectorAll('input[name="navCollapsed"]')) {
-      input.disabled = off || settings.navLayout !== 'fusion';
-    }
-    // Bar buttons style only exists in the Classic layout.
-    for (const input of form.querySelectorAll('input[name="classicBar"]')) {
-      input.disabled = off || settings.layout !== 'classic';
-    }
-    // Minimising and Stay open only exist in the Fusion layout.
-    for (const input of form.querySelectorAll('input[name="keepOpen"]')) {
-      input.disabled = off || settings.layout !== 'fusion';
-    }
-    for (const input of form.querySelectorAll('input[name="paneMinimized"]')) {
-      input.disabled = off || settings.layout !== 'fusion';
-    }
-    // The floating video panel only exists in Classic and Legacy.
-    for (const input of form.querySelectorAll('input[name="videoCollapsed"]')) {
-      input.disabled = off || settings.layout === 'fusion';
-    }
     // Sub menus show their feature's state while folded.
     for (const state of form.querySelectorAll('.sub-state')) {
-      const on = !off && settings[state.dataset.state] === true;
+      const on = !off && settings[state.dataset.state];
       state.textContent = on ? 'On' : 'Off';
       state.classList.toggle('on', on);
     }
@@ -114,35 +110,28 @@
   let current = { ...DEFAULTS };
 
   chrome.storage.sync.get(DEFAULTS).then((stored) => {
-    current = { ...DEFAULTS, ...stored };
+    current = stored;
     render(current);
   });
+
+  function save(patch) {
+    current = { ...current, ...patch };
+    render(current);
+    chrome.storage.sync.set(patch);
+  }
 
   form.addEventListener('change', (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || !input.name) return;
-    const value = BOOLEAN_KEYS.has(input.name) ? input.value === 'true' : input.value;
-    // Picking a custom color also switches the accent to Custom.
-    if (input.name === 'accentCustom' && current.accent !== 'custom') {
-      current = { ...current, accent: 'custom', accentCustom: value };
-      render(current);
-      chrome.storage.sync.set({ accent: 'custom', accentCustom: value });
-      return;
-    }
-    // Same for the flash color.
-    if (input.name === 'flashCustom' && current.flashColor !== 'custom') {
-      current = { ...current, flashColor: 'custom', flashCustom: value };
-      render(current);
-      chrome.storage.sync.set({ flashColor: 'custom', flashCustom: value });
-      return;
-    }
+    const value = typeof DEFAULTS[input.name] === 'boolean' ? input.value === 'true' : input.value;
     const patch = { [input.name]: value };
+    // Picking a custom color also switches its setting to Custom.
+    if (input.name === 'accentCustom') patch.accent = 'custom';
+    if (input.name === 'flashCustom') patch.flashColor = 'custom';
     // Turning Immerse mode on doesn't zoom in yet: it puts the button on the
     // page, out, and has it explain itself.
     if (input.name === 'immerse' && value) Object.assign(patch, { immerseView: false, immerseHint: true });
-    current = { ...current, ...patch };
-    render(current);
-    chrome.storage.sync.set(patch);
+    save(patch);
   });
 
   // While a color is being picked, the Songsterr tabs in view show it too
@@ -194,9 +183,7 @@
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.name !== 'accent') return;
     if (current.accent !== 'auto' || input.value !== effectiveAccent(current)) return;
-    current = { ...current, accent: input.value };
-    render(current);
-    chrome.storage.sync.set({ accent: input.value });
+    save({ accent: input.value });
   });
 
   darkQuery.addEventListener('change', () => applyPopupTheme(current.theme));
@@ -254,10 +241,8 @@
   }
 
   for (const row of form.querySelectorAll('.row')) {
-    const input = row.querySelector('input[name]');
     const legend = row.querySelector('legend');
-    const text = input && TIPS[input.name];
-    if (!legend || !text) continue;
+    const text = TIPS[row.querySelector('input[name]').name];
     const icon = document.createElement('button');
     icon.type = 'button';
     icon.className = 'info';
@@ -286,6 +271,7 @@
   // (the height still changes while the settings load)
   function syncMoreBelow() {
     if (moreBelowDone) return;
+    // (a few px either way are no reason to show it, or to call it scrolled)
     const fits = document.documentElement.scrollHeight - window.innerHeight <= 24;
     if (window.scrollY > 8 || (fits && !moreBelow.hidden)) dismissMoreBelow();
     else moreBelow.hidden = fits;
@@ -326,16 +312,17 @@
   // settings mirror from them) and show the welcome card again.
   const wipeBtn = document.getElementById('wipe');
   const wipeStatus = document.getElementById('wipe-status');
+  const WIPE_LABEL = wipeBtn.textContent;
   const WIPE_IDLE = wipeStatus.textContent;
   const WIPE_ARM_MS = 4000;
   let wipeArmed = 0;
 
-  function disarmWipe(message) {
+  function disarmWipe(message = WIPE_IDLE) {
     clearTimeout(wipeArmed);
     wipeArmed = 0;
     wipeBtn.classList.remove('armed');
-    wipeBtn.textContent = 'Wipe Cache & Settings';
-    wipeStatus.textContent = message || WIPE_IDLE;
+    wipeBtn.textContent = WIPE_LABEL;
+    wipeStatus.textContent = message;
   }
 
   wipeBtn.addEventListener('click', async () => {
@@ -363,15 +350,14 @@
   const diagStatus = document.getElementById('diag-status');
   const diagResults = document.getElementById('diag-results');
 
-  function el(tag, attrs, text) {
+  function el(tag, attrs = {}, text = '') {
     const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
-    if (text !== undefined) node.textContent = text;
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    node.textContent = text;
     return node;
   }
 
   function showResults(response) {
-    diagResults.replaceChildren();
     const table = el('table');
     const head = el('tr');
     head.append(el('th', {}, 'Selector'), el('th', {}, 'Matches'));
@@ -393,7 +379,7 @@
       );
       table.append(tr);
     }
-    diagResults.append(table);
+    diagResults.replaceChildren(table);
     diagResults.hidden = false;
   }
 

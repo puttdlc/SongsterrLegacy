@@ -30,6 +30,7 @@ html.sc-enabled.sc-menu-minimal {
   --sc-side-w: 90px;
   --sc-side-logo-h: 54px;
   --sc-left-inset: var(--sc-side-w);   /* what other layouts keep clear of */
+  --sc-page-gap: 34px;                 /* from the bars to the tab (minimalMenu.page) */
 }
 /* Songsterr hides the bar (narrow windows, data-plus, until data-ready);
    then nothing needs to keep clear of it. */
@@ -68,15 +69,10 @@ html.sc-enabled.sc-menu-minimal:not(.sc-layout-classic):not(#sc-specificity) {
   inherits: true;
   initial-value: 90px;
 }
-html.sc-enabled.sc-menu-minimal {
-  --sc-page-gap: 34px;
-}
 @media screen and (width >= 880px) {
-  /* Where Songsterr's Lyrics editor starts: past the sidebar. */
   html.sc-enabled.sc-menu-minimal:not(#sc-specificity) {
+    /* Where Songsterr's Lyrics editor starts: past the sidebar. */
     --bottombar-pill-left: calc(var(--sc-left-inset) + 15px);
-  }
-  html.sc-enabled.sc-menu-minimal:not(#sc-specificity) {
     --app-tab-horizontal-margin: calc((var(--sc-left-inset) + var(--sc-right-inset, 0px)) / 2 + var(--sc-page-gap));
   }
   html.sc-enabled.sc-menu-minimal :is(#header, #apptab) {
@@ -142,13 +138,13 @@ html.sc-enabled.sc-menu-minimal #tablist > div {
   & > [data-sc-nav="plus"]        { order: 5; }
   & > [data-sc-nav="help"]        { order: 6; }
   & > [data-sc-nav="inbox"]       { order: 7; }
-  & > :is([data-sc-nav="account"], [data-sc-nav="signin"]) { order: 8; }
+  & > [data-sc-nav="account"]     { order: 8; }
 }
 /* Cluster gaps, before New tab, Plus and Inbox (before Account / Sign in
    when there's no inbox, e.g. logged out). */
 html.sc-enabled.sc-menu-minimal #tablist {
   & > div > :is([data-sc-nav="newtab"], [data-sc-nav="plus"], [data-sc-nav="inbox"]),
-  &:not([data-sc-inbox]) > div > :is([data-sc-nav="account"], [data-sc-nav="signin"]) {
+  &:not([data-sc-inbox]) > div > [data-sc-nav="account"] {
     margin-top: clamp(10px, 5vh, 48px);
   }
 }
@@ -198,7 +194,6 @@ html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"]:active {
   background: var(--sc-btn-pressed);
 }
 html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"]:is(:hover, :active) [class*="_icon"] {
-  background: none;
   fill: var(--sc-text);
 }
 html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"]:is(:hover, :active) [class*="_text"] {
@@ -219,7 +214,6 @@ html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"][aria-active="true"] {
   box-shadow: inset 3px 0 0 var(--sc-accent);
 }
 html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"][aria-active="true"] [class*="_icon"] {
-  background: none;
   fill: var(--sc-selected-fg);
 }
 html.sc-enabled.sc-menu-minimal #tablist a[id^="menu-"][aria-active="true"] [class*="_text"] {
