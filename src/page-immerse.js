@@ -24,7 +24,8 @@
  *                              tab's own inline `translate` instead: a variable
  *                              on <html> would restyle the page every frame)
  * and data-sc-im-line on the tab lines shown (the others are hidden), with, in
- * pages, --sc-im-clip: the part of the line that shows.
+ * pages, --sc-im-clip: the part of the line that shows (--sc-im-ink: the same
+ * for all but the cursor).
  *
  * Side scroll: Songsterr has broken the song into lines, one under the other.
  * The line in view stays as it is; the ones before and after it are drawn
@@ -555,6 +556,12 @@
     return `polygon(${l}px ${T}, ${box(from, to)}, ${from}px ${T}, ${r}px ${T}, ${r}px ${B}, ${l}px ${B})`;
   }
 
+  // The same page edges for everything on the line but the cursor, in tab
+  // units: the cursor's window must not uncover the next bar's real notes.
+  function inkClip(l, r) {
+    return `polygon(${l}px -9999px, ${r}px -9999px, ${r}px 9999px, ${l}px 9999px)`;
+  }
+
   function showPage(tab, model, index, room, state, cursor, now) {
     const page = model.pages[index];
     const group = groupOf(tab, page.line);
@@ -577,6 +584,7 @@
     }
     showGhost(tab, model, next, shown, page.right * unit, top + size.staff * unit, unit, size);
     setVar('--sc-im-clip', clipFor(cursorAt(group), left, left + width, beside, unit), group);
+    setVar('--sc-im-ink', inkClip(page.left - EDGE, page.right + EDGE), group);
     const key = [index, top, left, width + beside, height, zoom, room.left, room.top, room.width, room.height].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
@@ -825,6 +833,7 @@
     el.style.removeProperty('--sc-im-dx');
     el.style.removeProperty('--sc-im-dy');
     el.style.removeProperty('--sc-im-clip');
+    el.style.removeProperty('--sc-im-ink');
   }
 
   // Songsterr works out which line and beat was hit from the pointer's place

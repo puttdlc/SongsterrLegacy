@@ -115,6 +115,36 @@ html.sc-enabled #note-editing-menu button:is([class*="_groupActive"], [class*="_
 }
 
 /* ---------------------------------------------------------------------------
+ * bar.menu: the three-dot button at a bar's foot and the small menu it opens
+ * (edit, loop ...), inside the tab. The accent where Songsterr has its gold.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled #tablature :is([data-tab-control="bar-dots"], [class*="_barMenu"]) {
+  --text: var(--sc-text);
+  --popup-surface: var(--sc-surface);
+  --bar-dots-button-surface: var(--sc-btn-bg);
+  --context-menu-item-surface: var(--sc-btn-bg);
+  --context-menu-item-active: var(--sc-accent-bg);
+  --context-menu-item-hover: var(--sc-accent-bg-hover);
+  --context-menu-icon-hover: var(--sc-on-accent);
+  --dots-button-icon-hover: var(--sc-on-accent);
+  --context-menu-submenu-surfase: var(--sc-surface-sunken);
+  --submenu-marker: var(--sc-text-muted);
+  --submenu-marker-hover: var(--sc-on-accent);
+  --plus-table-item-background: var(--sc-divider);
+}
+html.sc-enabled #tablature [class*="_barMenu"] > [class*="_surface"] {
+  border-radius: var(--sc-radius-panel);
+  box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev), var(--sc-bevel);
+}
+html.sc-enabled #tablature [class*="_barMenu"] button[class*="_group"] {
+  box-shadow: inset 0 0 0 1px var(--sc-border), var(--sc-bevel);
+}
+html.sc-enabled #tablature [data-tab-control="bar-dots"] button[class*="_group"] {
+  border-color: var(--sc-border);   /* it has a border of its own */
+  box-shadow: var(--sc-bevel);
+}
+
+/* ---------------------------------------------------------------------------
  * 2. Color remap inside chrome containers
  * ------------------------------------------------------------------------- */
 html.sc-enabled :is(
@@ -418,6 +448,11 @@ html.sc-layout-minimal #sc-immerse-stage {
   }
   html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-line] {
     clip-path: var(--sc-im-clip, none);
+  }
+  /* The cursor may hang over the page's edge; the notes there may not show through. */
+  html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-line] > svg > g > g > :not(use[href^="#cursor-playhead"], [clip-path], defs, clipPath),
+  html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-line] > svg > g:last-child {
+    clip-path: var(--sc-im-ink) view-box;
   }
   html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-mid] [id$="-ptnm"] {
     visibility: hidden;   /* multitrack's track names */
