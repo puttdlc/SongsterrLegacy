@@ -269,6 +269,26 @@ body {
 }
 
 .btn { border-radius: var(--sc-radius); }
+.btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* ---------- Stepper (Video pitch) ---------- */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stepper [data-pitch-step="-1"],
+.stepper [data-pitch-step="1"] { width: 34px; }
+.stepper [data-pitch-step="0"] { margin-left: auto; }
+.stepper output {
+  min-width: 32px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Accent picker ---------- */
 .seg-tight label { min-width: 0; }

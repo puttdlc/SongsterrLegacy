@@ -54,6 +54,29 @@
         "src/page-flash.js",
         "src/page-immerse.js"
       ]
+    },
+    {
+      "matches": [
+        "*://www.youtube.com/embed/*"
+      ],
+      "include_globs": [
+        "*origin=*songsterr.com*"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "js": [
+        "src/video-pitch.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/pitch-worklet.js"
+      ],
+      "matches": [
+        "*://www.youtube.com/*"
+      ]
     }
   ],
   "action": {

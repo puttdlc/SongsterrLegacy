@@ -171,6 +171,24 @@
       </fieldset>
     </details>
 
+    <details class="sub">
+      <summary>
+        <svg viewBox="0 0 6 10" width="6" height="10" aria-hidden="true"><path d="M1 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="sub-name">Video pitch</span><span class="tag">Experimental</span>
+        <span class="sub-state muted" data-state="videoPitch"></span>
+      </summary>
+      <fieldset class="row">
+        <legend>Semitones</legend>
+        <input type="hidden" name="videoPitch">
+        <div class="stepper" role="group" aria-label="Video pitch in semitones (experimental)">
+          <button type="button" class="btn" data-pitch-step="-1" aria-label="One semitone lower">&minus;</button>
+          <output id="pitch-value" aria-live="polite">0</output>
+          <button type="button" class="btn" data-pitch-step="1" aria-label="One semitone higher">+</button>
+          <button type="button" class="btn" data-pitch-step="0">Reset</button>
+        </div>
+      </fieldset>
+    </details>
+
     <fieldset class="row">
       <legend>Author</legend>
       <div class="seg" role="radiogroup" aria-label="Show tab author">

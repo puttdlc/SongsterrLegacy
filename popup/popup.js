@@ -31,8 +31,10 @@
     immerseHint: false,      // its one-time explanation is due
     immerseStyle: 'pages',
     flashColor: 'orange',
-    flashCustom: '#f76707'
+    flashCustom: '#f76707',
+    videoPitch: 0            // semitones, read by src/video-pitch.js
   };
+  const PITCH_MAX = 12;
   const ACCENT_COLORS = { blue: '#3a82e4', green: '#2f9e44', red: '#d64545', off: '#8b8f97' };
 
   const form = document.getElementById('settings');
@@ -49,6 +51,7 @@
     return settings.layout === 'classic' ? 'green' : 'blue';
   }
 
+  const pitchButtons = form.querySelectorAll('[data-pitch-step]');
   const pickers = {};        // setting name -> its color picker
 
   function setSwatch(id, color) {
@@ -86,6 +89,12 @@
     root.style.setProperty('--sc-accent-base', accentColor);
 
     const off = !settings.enabled;
+    const pitch = settings.videoPitch;
+    document.getElementById('pitch-value').textContent = `${pitch > 0 ? '+' : pitch < 0 ? '\u2212' : ''}${Math.abs(pitch)}`;
+    for (const btn of pitchButtons) {
+      const step = Number(btn.dataset.pitchStep);
+      btn.disabled = off || (step ? Math.abs(pitch + step) > PITCH_MAX : !pitch);
+    }
     // Settings that don't exist in every layout.
     const unavailable = {
       navCollapsed: settings.navLayout !== 'fusion',
@@ -173,6 +182,11 @@
     });
   }
 
+  for (const btn of pitchButtons) {
+    const step = Number(btn.dataset.pitchStep);
+    btn.addEventListener('click', () => save({ videoPitch: step ? current.videoPitch + step : 0 }));
+  }
+
   // While the accent is "auto", the color it stands for is shown checked, and
   // clicking a checked radio fires no change event. Treat that click as
   // picking the color, so it stays when the layout changes.
@@ -215,6 +229,7 @@
     noteFlash: 'Experimental. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. Tied notes light up and fade as one. May stop working with future Songsterr updates.',
     flashColor: 'Color of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
     flashCustom: 'Pick any color for the note flash.',
+    videoPitch: 'Experimental. Plays the YouTube video (Orig.) higher or lower without changing its speed. Best within 2 or 3 semitones. It stays set for every song until you reset it, and the tab itself doesn\u2019t change.',
     showAuthor: 'Shows “Last edited by <name>” under the song title. The name opens the tab’s History.',
     navCollapsed: 'Fusion quick menu only. Collapsed tucks the bottom-left menu away. The tab at the bottom left of the page does the same.',
     paneMinimized: 'Fusion controls only. Minimised keeps just the favourite / display mode / editor strip. The chevron at the end of that strip does the same.',
