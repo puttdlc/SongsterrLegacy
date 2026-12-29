@@ -21,7 +21,7 @@ The only data the extension saves is its own settings:
 | Reskin | on / off |
 | Controls and Quick menu layouts | Classic / Legacy / Fusion |
 | Classic bar buttons | spread / icons |
-| Theme, color theme and custom color | choices you make in the popup |
+| Theme, color theme, custom color and logo | choices you make in the popup |
 | Density and tab line thickness | choices you make in the popup |
 | Author line, animations, gradients, Stay open | on / off |
 | Note flash and its color | on / off, color |

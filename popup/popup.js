@@ -14,6 +14,7 @@
     classicBar: 'spread',
     accent: 'auto',          // auto = Classic green, Fusion / Legacy blue (see content.js)
     accentCustom: '#2f9e44',
+    logo: 'auto',
     theme: 'auto',
     density: 'compact',
     tabLines: 'default',
@@ -48,6 +49,8 @@
     return settings.layout === 'classic' ? 'green' : 'blue';
   }
 
+  const pickers = {};        // setting name -> its color picker
+
   function render(settings) {
     for (const [key, value] of Object.entries(settings)) {
       const input = form.querySelector(`input[type="radio"][name="${key}"][value="${String(value)}"]`);
@@ -59,13 +62,13 @@
     if (accentInput) accentInput.checked = true;
     const custom = /^#[0-9a-f]{6}$/i.test(String(settings.accentCustom)) ? settings.accentCustom : DEFAULTS.accentCustom;
     form.elements.accentCustom.value = custom;
-    if (document.activeElement?.id !== 'custom-hex') document.getElementById('custom-hex').value = custom;
+    pickers.accentCustom?.set(custom);
     document.getElementById('custom-swatch').style.setProperty('--swatch', custom);
     document.getElementById('custom-row').hidden = accent !== 'custom';
     document.documentElement.dataset.accent = accent;
     const flashCustom = /^#[0-9a-f]{6}$/i.test(String(settings.flashCustom)) ? settings.flashCustom : DEFAULTS.flashCustom;
     form.elements.flashCustom.value = flashCustom;
-    if (document.activeElement?.id !== 'flash-custom-hex') document.getElementById('flash-custom-hex').value = flashCustom;
+    pickers.flashCustom?.set(flashCustom);
     document.getElementById('flash-custom-swatch').style.setProperty('--swatch', flashCustom);
     document.getElementById('flash-theme-swatch').style.setProperty('--swatch',
       { blue: '#3a82e4', green: '#2f9e44', red: '#d64545', custom, off: '#8b8f97' }[accent]);
@@ -79,6 +82,7 @@
     for (const input of form.querySelectorAll('input:not([name="enabled"])')) {
       input.disabled = off;
     }
+    for (const picker of Object.values(pickers)) picker.disable(off);
     // Collapsing the nav bar only exists in the Fusion quick menu.
     for (const input of form.querySelectorAll('input[name="navCollapsed"]')) {
       input.disabled = off || settings.navLayout !== 'fusion';
@@ -141,21 +145,19 @@
     chrome.storage.sync.set(patch);
   });
 
-  // The hex code is a text field: typing a valid code (3 or 6 digits, # optional)
-  // picks that color through the color input's own change path.
-  for (const field of form.querySelectorAll('.hex-input')) {
-    const picker = form.elements[field.dataset.for];
-    field.addEventListener('input', () => {
-      let v = field.value.trim().replace(/^#?/, '#');
-      if (/^#[0-9a-f]{3}$/i.test(v)) v = '#' + [...v.slice(1)].map((c) => c + c).join('');
-      if (!/^#[0-9a-f]{6}$/i.test(v)) return;
-      v = v.toLowerCase();
-      if (picker.value === v && field.value === v) return;
-      picker.value = v;
-      picker.dispatchEvent(new Event('change', { bubbles: true }));
+  // The color pickers (color-picker.js) each work on a hidden input: moving one
+  // only shows here, settling on a color goes down the form's change path.
+  for (const host of form.querySelectorAll('.color-pick')) {
+    const name = host.dataset.for;
+    const input = form.elements[name];
+    pickers[name] = window.scColorPicker(host, {
+      label: host.dataset.label,
+      onPreview: (hex) => render({ ...current, [name]: hex }),
+      onPick: (hex) => {
+        input.value = hex;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     });
-    // Leaving the field with half a code puts the saved color back.
-    field.addEventListener('blur', () => { field.value = picker.value; });
   }
 
   // While the accent is "auto", the color it stands for is shown checked, and
@@ -193,6 +195,7 @@
     classicBar: 'Classic controls only. Spread: a label under every icon, buttons spaced equally across the bar. Icons: icons only, packed to the left.',
     accent: 'The accent color of pressed buttons, highlights and the play button. Off: no accent, buttons match the Dark or Light theme. Until you pick one, Classic uses green and the other layouts blue.',
     accentCustom: 'Pick any color for the accent. Its lighter and darker shades are worked out from it.',
+    logo: 'Songsterr’s logo on the color theme. Light: always white. Dark: always near-black. Auto: white, or near-black when the color is too pale for white.',
     theme: 'Dark or light controls, menus and panels. Auto follows Songsterr’s own theme setting, so the controls and the tab stay in the same scheme.',
     density: 'Size of the player buttons: Compact is 32px tall, Comfortable 38px.',
     animations: 'On: windows, menus and buttons slide and fade. Off: they open and change instantly. The tab and the playback cursor are not affected.',

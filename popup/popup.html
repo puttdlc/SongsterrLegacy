@@ -66,11 +66,18 @@
       </div>
     </fieldset>
 
-    <fieldset class="row" id="custom-row" hidden>
+    <fieldset class="row row-pick" id="custom-row" hidden>
       <legend>Custom</legend>
-      <div class="color-pick">
-        <input type="color" name="accentCustom" aria-label="Custom accent color">
-        <input type="text" id="custom-hex" class="hex-input" data-for="accentCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom accent color hex code">
+      <input type="hidden" name="accentCustom">
+      <div class="color-pick" data-for="accentCustom" data-label="Custom accent color"></div>
+    </fieldset>
+
+    <fieldset class="row">
+      <legend>Logo</legend>
+      <div class="seg" role="radiogroup" aria-label="Songsterr logo">
+        <label title="White, whatever the color theme"><input type="radio" name="logo" value="light"><span>Light</span></label>
+        <label title="Near-black, whatever the color theme"><input type="radio" name="logo" value="dark"><span>Dark</span></label>
+        <label title="White, or near-black on a pale color theme"><input type="radio" name="logo" value="auto"><span>Auto</span></label>
       </div>
     </fieldset>
 
@@ -156,12 +163,10 @@
         </div>
       </fieldset>
 
-      <fieldset class="row" id="flash-custom-row" hidden>
+      <fieldset class="row row-pick" id="flash-custom-row" hidden>
         <legend>Custom</legend>
-        <div class="color-pick">
-          <input type="color" name="flashCustom" aria-label="Custom note flash color">
-          <input type="text" id="flash-custom-hex" class="hex-input" data-for="flashCustom" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Custom note flash color hex code">
-        </div>
+        <input type="hidden" name="flashCustom">
+        <div class="color-pick" data-for="flashCustom" data-label="Custom note flash color"></div>
       </fieldset>
     </details>
 
@@ -232,6 +237,7 @@
     <svg viewBox="0 0 10 6" width="10" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
 
+  <script src="color-picker.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

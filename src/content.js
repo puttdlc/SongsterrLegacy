@@ -27,6 +27,7 @@
     classicBar: 'spread',   // Classic controls: spread (labels, equal spacing) | icons (packed, no labels)
     accent: 'auto',         // auto | blue | green | red | custom | off
     accentCustom: '#2f9e44', // #rrggbb, used when accent = custom
+    logo: 'auto',           // Songsterr's logo: light (white) | dark | auto (whichever reads on the color theme) (header.css)
     theme: 'auto',          // dark | light | auto
     density: 'compact',     // compact | comfortable
     tabLines: 'default',    // tab string + bar line weight: thin (0.5px) | default (Songsterr's 1px) | thick (1.5px) | heavy (2px) (base.css notes.lines)
@@ -50,6 +51,7 @@
     navLayout: ['fusion', 'classic', 'minimal'],
     classicBar: ['spread', 'icons'],
     accent: ['auto', 'blue', 'green', 'red', 'custom', 'off'],
+    logo: ['light', 'dark', 'auto'],
     theme: ['dark', 'light', 'auto'],
     density: ['compact', 'comfortable'],
     tabLines: ['thin', 'default', 'thick', 'heavy'],
@@ -81,6 +83,7 @@
     if (!VALID.classicBar.includes(s.classicBar)) s.classicBar = DEFAULTS.classicBar;
     if (!VALID.accent.includes(s.accent)) s.accent = DEFAULTS.accent;
     if (!/^#[0-9a-f]{6}$/i.test(String(s.accentCustom))) s.accentCustom = DEFAULTS.accentCustom;
+    if (!VALID.logo.includes(s.logo)) s.logo = DEFAULTS.logo;
     if (!VALID.theme.includes(s.theme)) s.theme = DEFAULTS.theme;
     if (!VALID.density.includes(s.density)) s.density = DEFAULTS.density;
     if (!VALID.tabLines.includes(s.tabLines)) s.tabLines = DEFAULTS.tabLines;
@@ -141,6 +144,7 @@
     if (s.showAuthor) list.push('sc-show-author');
     if (!s.animations) list.push('sc-no-motion');
     if (!s.gradients) list.push('sc-flat');
+    if (s.logo !== 'auto') list.push(`sc-logo-${s.logo}`);
     if (s.noteFlash) list.push('sc-note-flash');
     if (s.immerse) list.push('sc-immerse-button');
     if (s.immerse && s.immerseView) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);
