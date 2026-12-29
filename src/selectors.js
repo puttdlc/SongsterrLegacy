@@ -188,11 +188,21 @@
       menu: { sel: '#tablature [class*="_barMenu"]', tier: 'stem', note: 'The small menu it opens: edit, loop ...' }
     },
 
+    editorCursor: {
+      status: 'styled',
+      square: { sel: '#tablature path[class*="_border0"]', tier: 'stem', note: 'The square on the selected note; 0-3 is the voice, _borderHover0-3 while hovering. Edge and shadow only (base.css editor.cursor).' }
+    },
+
+    detectedChords: {
+      status: 'styled',
+      names: { sel: '#tablature [class*="_aiDetected"]', tier: 'stem', note: 'Detected chord names over the tab, edit mode (base.css tab.header).' }
+    },
+
     // Never styled: listed so nobody adds rules here by accident.
     notation: {
       status: 'off-limits',
       apptab:    { sel: '#apptab', tier: 'id', note: 'Tab page section. Only its background may be adjusted.' },
-      tablature: { sel: '#tablature', tier: 'id', note: 'Notation renderer output. Do not style (exceptions: note flash adds its own copies; barMenu; Tab lines sets the strings path stroke-width).' }
+      tablature: { sel: '#tablature', tier: 'id', note: 'Notation renderer output. Do not style (exceptions: note flash adds its own copies; barMenu; editorCursor; detectedChords; Tab lines sets the strings path stroke-width).' }
     }
   };
 

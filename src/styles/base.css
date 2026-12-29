@@ -115,6 +115,24 @@ html.sc-enabled #note-editing-menu button:is([class*="_groupActive"], [class*="_
 }
 
 /* ---------------------------------------------------------------------------
+ * editor.cursor: the square on the selected note (one color per voice, all
+ * Songsterr's: user's choice). Only the finish is ours: a darker edge of the
+ * same color and the tight shadow our buttons have. Its outline is redrawn by
+ * Songsterr on every move, so the shape stays as it is.
+ * ------------------------------------------------------------------------- */
+@media screen {
+  html.sc-enabled #tablature path:is([class*="_border0"], [class*="_borderHover0"]) { --sc-cursor-fill: var(--editor-cursor-bg-0); }
+  html.sc-enabled #tablature path:is([class*="_border1"], [class*="_borderHover1"]) { --sc-cursor-fill: var(--editor-cursor-bg-1); }
+  html.sc-enabled #tablature path:is([class*="_border2"], [class*="_borderHover2"]) { --sc-cursor-fill: var(--editor-cursor-bg-2); }
+  html.sc-enabled #tablature path:is([class*="_border3"], [class*="_borderHover3"]) { --sc-cursor-fill: var(--editor-cursor-bg-3); }
+  html.sc-enabled #tablature path:is([class*="_border0"], [class*="_border1"], [class*="_border2"], [class*="_border3"], [class*="_borderHover"]) {
+    stroke: color-mix(in srgb, var(--sc-cursor-fill) 62%, black);
+    stroke-width: 1px;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * bar.menu: the three-dot button at a bar's foot and the small menu it opens
  * (edit, loop ...), inside the tab. The accent where Songsterr has its gold.
  * ------------------------------------------------------------------------- */
@@ -1249,6 +1267,11 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
   }
   html.sc-enabled header#header [class*="_trackForPrint"] {
     font-family: var(--sc-font);
+  }
+  /* Detected chords over the tab (edit mode): the accent, not Songsterr's
+     green. While hovered they keep its own color. */
+  html.sc-enabled #tablature [class*="_aiDetected"]:not([style*="--chord-active-toggle: on"]) {
+    fill: var(--sc-accent);
   }
 }
 
