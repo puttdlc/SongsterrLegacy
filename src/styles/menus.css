@@ -2405,8 +2405,9 @@ html.sc-enabled #chatbot [class*="_fileAttachmentInfo"] {
 
 /* ---------------------------------------------------------------------------
  * menus.plus: Plus / pricing / payment pages and popups. Songsterr's own
- * sales pages, so their brand colors stay; only the rounded boxes are
- * squared, and the highlighted price box takes the accent instead of blue.
+ * sales pages, so their brand colors stay; the rounded boxes are squared, the
+ * highlighted price box takes the accent instead of blue, and the buttons are
+ * the bevelled ones of the rest (accent, or grey; also the round close).
  * ------------------------------------------------------------------------- */
 html.sc-enabled [class*="_priceBox"] {
   border-radius: var(--sc-radius);
@@ -2421,8 +2422,68 @@ html.sc-enabled [class*="_priceBoxRight"] :is([class*="_priceBoxTitle"], [class*
 html.sc-enabled :is([class*="_words"]:not([class*="_words"] *), [class*="_appStoreLink"], [class*="_descriptionRight"]) {
   border-radius: var(--sc-radius);
 }
-html.sc-enabled [class*="_buttonFooter"] {
-  border-radius: 2px;
+html.sc-enabled :is([class*="_tableFootPrice"], [class*="_buttonFooter"], [class*="_playVideo"]) {
+  box-sizing: border-box;
+  border: 1px solid var(--sc-accent-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-accent-shine);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled :is([class*="_tableFootPrice"], [class*="_buttonFooter"], [class*="_playVideo"]):hover {
+  background: var(--sc-accent-shine-hover);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled :is([class*="_tableFootPrice"], [class*="_buttonFooter"], [class*="_playVideo"]):active {
+  box-shadow: var(--sc-accent-pressed-shade);
+}
+html.sc-enabled [class*="_playVideo"] svg {
+  fill: var(--sc-on-accent);
+}
+html.sc-enabled :is([class*="_buttonVideo"], [class*="_buttonTeachers"], [class*="_wordsButtons"] > button, [class*="_closePlus"]) {
+  box-sizing: border-box;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+}
+html.sc-enabled :is([class*="_buttonVideo"], [class*="_buttonTeachers"], [class*="_wordsButtons"] > button, [class*="_closePlus"]):hover {
+  background: var(--sc-btn-bg-hover);
+  color: var(--sc-text);
+}
+html.sc-enabled :is([class*="_buttonVideo"], [class*="_buttonTeachers"], [class*="_wordsButtons"] > button, [class*="_closePlus"]):active {
+  background: var(--sc-btn-pressed);
+  box-shadow: var(--sc-bevel-pressed);
+}
+html.sc-enabled [class*="_closePlus"] {
+  width: 44px;
+  height: 44px;
+}
+html.sc-enabled [class*="_closePlus"] [class*="_closeIcon"],
+html.sc-enabled [class*="_closePlus"]:hover [class*="_closeIcon"] {
+  fill: var(--sc-text);
+}
+
+/* ---------------------------------------------------------------------------
+ * menus.onboarding: Songsterr's yellow bubbles that point out a feature (and
+ * the drum toolbar's): the theme's raised surface, like the tooltips. The
+ * rings pulsing around what they point at take the accent. The gold "Tutorial
+ * mode" tag uses the same variable and keeps it (tags.look).
+ * ------------------------------------------------------------------------- */
+html.sc-enabled :is([class*="_onboarding"], [class*="_onboardingFixed"], [class*="_drumToolbarOnboarding"]) {
+  --onboarding-surface: var(--sc-surface-raised);
+  --onboarding-text: var(--sc-text);
+  --onboarding-hotkey-shadow: 0 1px 0 0 var(--sc-border);
+  border-radius: var(--sc-radius-panel);
+  box-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev), var(--sc-bevel);
+  font-family: var(--sc-font);
+}
+html.sc-enabled :is([class*="_onboarding"], [class*="_onboardingFixed"], [class*="_drumToolbarOnboarding"]) [class*="_close"]:is(:hover, :focus, :active) {
+  stroke: var(--sc-accent);
+}
+html.sc-enabled :is([class*="_pulseCircle"], [class*="_pulseRect"], [class*="_pulsePropagate"], [class*="_pulseOverlay"], [class*="_controlsTargetPulse"]) {
+  border-color: var(--sc-accent);
 }
 
 /* ---------------------------------------------------------------------------

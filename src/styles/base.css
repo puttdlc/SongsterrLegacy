@@ -1250,6 +1250,14 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
     --green-active-color-light: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
     --green-active-color-dark: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
     --song-versions-link: var(--sc-accent);
+    /* Finger dots and note markers in chord and neck diagrams (the AI
+       Assistant's too): green in the dark theme. */
+    --chord-finger-position: var(--sc-accent);
+    --chord-finger-number: var(--sc-on-accent);
+  }
+  /* Color theme Off: the accent is the text's color, and so is what goes on it. */
+  html.sc-enabled:not(#sc-specificity).sc-accent-off {
+    --chord-finger-number: var(--sc-surface);
   }
   html.sc-enabled header#header,
   html.sc-enabled [class*="_infoRow"] {
