@@ -441,17 +441,17 @@ body {
   #more-below svg { animation: none; }
 }
 
-/* ---------- Wipe Cache & Settings ---------- */
+/* ---------- Show Welcome Card, Wipe Cache & Settings ---------- */
 .wipe {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-#wipe { flex: none; min-width: 152px; }
+:is(#welcome, #wipe) { flex: none; min-width: 156px; }
 #wipe.armed,
 #wipe.armed:hover {
   border-color: #8f2d2d;
   background: #c23b3b;
   color: #fff;
 }
-#wipe-status { font-size: 11px; }
+:is(#welcome-status, #wipe-status) { font-size: 11px; }

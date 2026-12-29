@@ -1785,7 +1785,7 @@
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area !== 'sync') return;
       // true: "Got it." (here or in another tab). false: the popup's
-      // "Wipe Cache & Settings", which shows the card again.
+      // "Show Welcome Card" or "Wipe Cache & Settings": it shows again.
       if (changes[WELCOME_KEY]) {
         welcomePending = changes[WELCOME_KEY].newValue === false;
         syncWelcome();

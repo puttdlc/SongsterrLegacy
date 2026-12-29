@@ -272,6 +272,23 @@
   new ResizeObserver(syncMoreBelow).observe(document.body);
   syncMoreBelow();
 
+  // ---------- Show Welcome Card ----------
+  // `welcomed: false` brings the card up in open Songsterr tabs (content.js
+  // syncWelcome), or on the next one opened. No setting is touched.
+  const welcomeStatus = document.getElementById('welcome-status');
+  document.getElementById('welcome').addEventListener('click', async () => {
+    if (!current.enabled) {
+      welcomeStatus.textContent = 'Turn the skin on first: the card is part of it.';
+      return;
+    }
+    try {
+      await chrome.storage.sync.set({ welcomed: false });
+      welcomeStatus.textContent = 'Done. The card is on Songsterr until you press \u201cGot it.\u201d';
+    } catch (_) {
+      welcomeStatus.textContent = 'Couldn\u2019t show the card. Try again.';
+    }
+  });
+
   // ---------- Wipe Cache & Settings ----------
   // Two clicks (or a double-click): the first arms the button for a few
   // seconds, the second clears chrome.storage.sync and sets `welcomed: false`,
