@@ -1242,6 +1242,9 @@ html.sc-enabled :is([class*="_planBadge"], [class*="_plusBadge"]) svg {
     /* The greens everything else hovers to: links, account and button links,
        close / loop / chord hovers all derive from these two, and the "Last
        edited by" pill reads --song-versions-link (a separate bright green). */
+    /* (one variable each since late Dec 2026; the -light / -dark pairs before) */
+    --green-color: var(--sc-accent);
+    --green-active-color: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));
     --green-color-light: var(--sc-accent);
     --green-color-dark: var(--sc-accent);
     --green-active-color-light: color-mix(in srgb, var(--sc-accent) 70%, var(--text, currentColor));

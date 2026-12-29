@@ -107,7 +107,7 @@ html.sc-enabled.sc-layout-minimal #controls [class*="_controlsCard"] > div {
   gap: 4px;
   width: 100%;
   height: 100%;
-  max-height: none;
+  max-height: none !important;   /* Songsterr writes its own player's height inline */
   margin: 0;
   padding: 10px 0;
   overflow: hidden auto;

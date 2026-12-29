@@ -223,10 +223,15 @@
   // Several bars of rest in a row are drawn as a single one, with one long rest
   // in the middle; each still has a slice of it as its layout. (Not in every
   // view: a lead sheet draws them one by one, see modelFor.)
-  // Two bars belong to the same one if Songsterr says so (multiRestGroupStart,
-  // gone from its data in Dec 2026), or if both are whole rests without a
-  // place of their own for the rest sign, and nothing is written between them.
+  // Two bars belong to the same one if Songsterr says so (the layout's
+  // multiRest { start, end }; the measure's multiRestGroupStart before Dec
+  // 2026). Without either: if both are whole rests without a place of their
+  // own for the rest sign, and nothing is written between them.
   function sameRest(a, b) {
+    if ('multiRest' in b.layout) {
+      const [one, two] = [a.layout.multiRest, b.layout.multiRest];
+      return !!one && !!two && one.start === two.start;
+    }
     const group = b.measure.multiRestGroupStart;
     if (group !== undefined) return group === a.measure.multiRestGroupStart;
     const joined = (bar) => (bar.measure.rest === true || bar.measure.restType === 'whole') && bar.layout.centerWholeRest === false;
