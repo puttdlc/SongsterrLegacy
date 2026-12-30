@@ -469,6 +469,8 @@
     const group = groupOf(tab, line.index);
     const at = group ? cursorAt(group) : NaN;
     const bar = drawnBar(model, next.layout);
+    // The same bar again: its cursor being there says nothing.
+    if (bar === drawnBar(model, visits[i].layout)) return cursor;
     if (!(at >= bar.x - EDGE && at <= bar.x + bar.width + EDGE)) return cursor;
     return looping ? loop.start : next.t0;
   }

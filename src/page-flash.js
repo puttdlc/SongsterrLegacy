@@ -457,11 +457,13 @@
     for (const line of lyricsFor(data).lines) {
       const { syllables } = line;
       const index = syllables.length && syllables[0].start <= cursor ? lastStarted(syllables, cursor) : -1;
-      const from = line.last === null ? index : line.last + 1;   // null: playback just started here
+      const fresh = line.last === null;   // playback just started, or jumped, here
+      const from = fresh ? index : line.last + 1;
       line.last = index;
       for (let i = Math.max(0, from); i <= index; i++) {
         const { start, end } = syllables[i];
-        if (end < cursor - LATE_MS) continue;   // long over (the window was hidden, say)
+        // Already over: not this playing's, or missed for long (the window was hidden, say).
+        if (end <= cursor - (fresh ? 0 : LATE_MS)) continue;
         const songMs = Math.max(end - Math.max(start, cursor), Math.min(LATE_MS, end - start));
         flashSyllable(data, syllables[i], Math.max(MIN_FADE_MS, Math.min(MAX_FADE_MS, songMs / rate)), single);
       }
