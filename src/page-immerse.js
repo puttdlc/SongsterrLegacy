@@ -29,6 +29,7 @@
  *                              same for all but the cursor)
  *   --sc-im-own                the same edges, on marks drawn with a shift of
  *                              their own (repeat signs, ending brackets)
+ *   data-sc-im-out             pages: on the words that belong to another page
  *   data-sc-im-mid             pages: this page doesn't start its line
  *   --sc-im-dx / -dy           side scroll: how far the line is drawn from its
  *                              real place
@@ -55,6 +56,8 @@
  * that bar is also on the page. Lines that are jumped to are copied while
  * Songsterr has them loaded; with no copy to be had there is no ghost, never a
  * wrong one.
+ * Words under the tab don't keep to the bar lines, so they aren't cut there:
+ * each shows whole, on the page of the bar it is sung in (fitWords).
  *
  * Reads, from Songsterr's store (as page-flash.js does):
  *   services.playerRuntime.getPlayer('tab').getCursor()   position, playing
@@ -482,9 +485,11 @@
     const copy = svg.cloneNode(true);
     for (const el of copy.querySelectorAll('defs, symbol, .sc-flash, [id$="-ptnm"], use[href^="#cursor-playhead"]')) el.remove();
     for (const el of [copy, ...copy.querySelectorAll('*')]) {
+      const bar = isHyphen(el) ? '-' : barOfWord(el);
       for (const { name } of [...el.attributes]) {
         if (name === 'id' || name === 'role' || name === 'tabindex' || name.startsWith('data-') || name.startsWith('aria-')) el.removeAttribute(name);
       }
+      if (bar === '-' || bar >= 0) el.setAttribute('data-sc-bar', bar);   // (its id said so)
     }
     return copy;
   }
@@ -560,20 +565,21 @@
   }
 
   // Stands the ghost at `left`, its strings level with the page's (`beside`).
+  // Returns whether it was drawn anew.
   function showGhost(tab, model, layout, width, left, staffTop, unit, beside) {
     const line = layout?.line.index;
     const live = layout && lineSvg(tab, line);
     const source = live || (layout && model.copies.get(line)?.svg);
     if (!source) {
       dropGhost();
-      return;
+      return false;
     }
     const size = model.sizes.get(line);
     const top = staffTop - size.staff * unit;
     const key = [line, layout.x, width, left, top, unit, beside.index].join();
     if (ghost && ghost.isConnected && ghost.parentNode === tab && view.ghostKey === key && view.ghostSource === source) {
       const redrawn = view.checkInk && live && inkOf(live) !== view.ghostInk;
-      if (!redrawn) return;
+      if (!redrawn) return false;
     }
     const copy = copyOf(source);
     levelTracks(copy, size, trackShifts(size, beside.tracks.map((y) => y - beside.staff)));
@@ -589,6 +595,7 @@
     ghost.replaceChildren(copy);
     if (ghost.parentNode !== tab) tab.append(ghost);
     Object.assign(view, { ghostKey: key, ghostSource: source, ghostInk: live ? inkOf(live) : '' });
+    return true;
   }
 
   function dropGhost() {
@@ -629,7 +636,8 @@
   // to the next bar's first note, so it gets a window of its own out there
   // (joined to the page's by a line without height). Sideways only: what
   // stands above and below the line stays whole.
-  function clipFor(head, left, right, beside, unit) {
+  // `words`: what else shows, see fitWords.
+  function clipFor(head, left, right, beside, unit, words) {
     const from = (head - CURSOR_HALF) * unit;
     const to = (head + CURSOR_HALF) * unit;
     const near = to > left && from < right + beside;
@@ -638,14 +646,106 @@
     const T = '-100vh';
     const B = 'calc(100% + 100vh)';
     const box = (a, b) => `${a}px ${T}, ${b}px ${T}, ${b}px ${B}, ${a}px ${B}`;
-    if (!near || from <= right) return `polygon(${box(l, r)})`;
-    return `polygon(${l}px ${T}, ${box(from, to)}, ${from}px ${T}, ${r}px ${T}, ${r}px ${B}, ${l}px ${B})`;
+    if (!near || from <= right) return `polygon(${box(l, r)}${windows(l, T, words)})`;
+    return `polygon(${l}px ${T}, ${box(from, to)}, ${from}px ${T}, ${r}px ${T}, ${r}px ${B}, ${l}px ${B}${windows(l, T, words)})`;
+  }
+
+  // More windows [left, right, top, bottom] for a clip that starts at its top
+  // left corner, each joined to that corner by a line without width.
+  function windows(left, top, boxes) {
+    return boxes.map(([l, r, t, b]) => `, ${left}px ${top}, ${l}px ${t}px, ${r}px ${t}px, ${r}px ${b}px, ${l}px ${b}px, ${l}px ${t}px, ${left}px ${top}`).join('');
   }
 
   // The same page edges for everything on the line but the cursor, in tab
   // units: the cursor's window must not uncover the next bar's real notes.
-  function inkClip(l, r) {
-    return `polygon(${l}px -9999px, ${r}px -9999px, ${r}px 9999px, ${l}px 9999px)`;
+  function inkClip(l, r, words = []) {
+    return `polygon(${l}px -9999px, ${r}px -9999px, ${r}px 9999px, ${l}px 9999px${windows(l, '-9999px', words)})`;
+  }
+
+  // --- Words under the tab (pages) -------------------------------------------
+  // The measure a word is sung in, from Songsterr's id for it (or our copy's note
+  // of that); -1 for anything else.
+  function barOfWord(el) {
+    if (el.localName !== 'text') return -1;
+    const match = /^(?:vocal|part)Lyrics-(\d+)-/.exec(el.id);
+    return match ? Number(match[1]) : Number(el.getAttribute('data-sc-bar') ?? -1);
+  }
+
+  // Between two syllables Songsterr draws the hyphen as a text of its own, right
+  // after the first of them.
+  function isHyphen(el) {
+    return el.localName === 'text' && (el.getAttribute('data-sc-bar') === '-' || /Lyrics-hyphen$/.test(el.getAttribute('data-test-id') || ''));
+  }
+
+  // Shows the words sung between `left` and `right` (tab units) of a line and
+  // hides its others. Returns the ones that show, blanks aside.
+  function sortWords(el, model, line, left, right) {
+    const shown = [];
+    let out = false;
+    for (const text of el.querySelectorAll('text')) {
+      const bar = barOfWord(text);
+      if (bar >= 0) {
+        const layout = model.part.measures[bar]?.layouts?.find((l) => l?.line?.index === line);
+        const middle = layout ? layout.x + layout.width / 2 : NaN;
+        out = middle < left || middle > right;
+      } else if (!text.classList.contains('sc-flash') && !isHyphen(text)) {
+        continue;
+      }   // (a hyphen or a flash goes with the word before it)
+      if (!out && text.textContent.trim() && !text.classList.contains('sc-flash')) shown.push(text);
+      text.toggleAttribute('data-sc-im-out', out);
+    }
+    return shown;
+  }
+
+  // Where words stand inside `el`, in its own px before zooming, for those that
+  // reach past `left` or `right`.
+  function hanging(words, el, left, right) {
+    const frame = el.getBoundingClientRect();
+    const scale = frame.width / el.offsetWidth;
+    if (!(scale > 0)) return [];
+    return words.map((word) => {
+      const rect = word.getBoundingClientRect();
+      const [l, r] = [(rect.left - frame.left) / scale, (rect.right - frame.left) / scale];
+      return { word, box: [l - 1, r + 1, (rect.top - frame.top) / scale - 1, (rect.bottom - frame.top) / scale + 1] };
+    }).filter(({ box }) => box[0] < left || box[1] > right);
+  }
+
+  // A word stands around its note and may reach over the bar line, or be pushed
+  // past it by the words before. It isn't cut there: the page shows the words
+  // sung in its own bars, whole, and the ghost those of its bar.
+  function fitWords(model, group, page, next, shown, unit) {
+    const [left, right] = [page.left - EDGE, page.right + EDGE];
+    const words = sortWords(group, model, page.line, left, right);
+    const over = hanging(words, group, left * unit, right * unit);
+    view.words = over.map(({ box }) => box);
+    // The same windows in the clip of the part of the drawing the word is in.
+    const parts = new Map();
+    for (const { word } of over) {
+      const part = word.closest('[data-sc-im-line] > svg > g > g > *');
+      if (!part) continue;
+      const { x, y, width, height } = word.getBBox();
+      parts.set(part, [...(parts.get(part) || []), [x - 1, x + width + 1, y - 1, y + height + 1]]);
+    }
+    for (const el of group.querySelectorAll('[style*="--sc-im-ink"]')) if (!parts.has(el)) el.style.removeProperty('--sc-im-ink');
+    for (const [el, boxes] of parts) setVar('--sc-im-ink', inkClip(left, right, boxes), el);
+
+    const svg = next && ghost?.isConnected && ghost.firstElementChild;
+    if (!svg) return;
+    const theirs = sortWords(ghost, model, next.line.index, next.x, next.x + next.width);
+    // After a jump the ghost is another part of the song: no word over a word.
+    const taken = words.map((word) => word.getBoundingClientRect());
+    let hit = false;
+    const free = theirs.filter((word) => {
+      const a = word.getBoundingClientRect();
+      hit = (hit && isHyphen(word)) || taken.some((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
+      if (hit) word.setAttribute('data-sc-im-out', '');
+      return !hit;
+    });
+    const end = shown * unit;
+    // (a bar cut short fades out at its end: nothing hangs over that)
+    const boxes = hanging(free, ghost, 0, end).map(({ box }) => box)
+      .filter((box) => !ghost.hasAttribute('data-sc-cut') || box[1] <= end);
+    svg.style.clipPath = boxes.length ? `polygon(0px -100vh, ${end}px -100vh, ${end}px calc(100% + 100vh), 0px calc(100% + 100vh)${windows(0, '-100vh', boxes)})` : '';
   }
 
   // Repeat signs, ending brackets and the like are drawn around 0 and shifted
@@ -656,6 +756,11 @@
       const match = /^\s*translate\(\s*(-?[\d.]+)[^)]*\)\s*$/.exec(el.getAttribute('transform'));
       setVar('--sc-im-own', match ? `${inkClip(l - match[1], r - match[1])} view-box` : 'none', el);
     }
+  }
+
+  function unfitWords(line) {
+    for (const part of line.querySelectorAll('[style*="--sc-im-ink"]')) part.style.removeProperty('--sc-im-ink');
+    for (const word of line.querySelectorAll('[data-sc-im-out]')) word.removeAttribute('data-sc-im-out');
   }
 
   function showPage(tab, model, index, room, state, cursor, now) {
@@ -678,22 +783,35 @@
       view.measuredAt = now;
       keepCopies(tab, model);
     }
-    showGhost(tab, model, next, shown, page.right * unit, top + size.staff * unit, unit, size);
-    setVar('--sc-im-clip', clipFor(cursorAt(group), left, left + width, beside, unit), group);
+    const redrawn = showGhost(tab, model, next, shown, page.right * unit, top + size.staff * unit, unit, size);
     const ink = inkClip(page.left - EDGE, page.right + EDGE);
     // (looked at again now and then: Songsterr may redraw the line)
-    if (view.checkInk || group.style.getPropertyValue('--sc-im-ink') !== ink) clipShifted(group, page.left - EDGE, page.right + EDGE);
+    const turned = group.style.getPropertyValue('--sc-im-ink') !== ink;
+    if (view.checkInk || turned) clipShifted(group, page.left - EDGE, page.right + EDGE);
     setVar('--sc-im-ink', ink, group);
     const key = [index, top, left, width + beside, height, zoom, room.left, room.top, room.width, room.height].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
     // Track names start with the line: further on only their end would show.
     group.toggleAttribute('data-sc-im-mid', page.left > size.bars[0].left);
-    if (key === view.shown) return true;
-    setVar('--sc-im-s', String(zoom));
-    setVar('--sc-im-x', `${room.left + (room.width - (width + beside) * zoom) / 2 - left * zoom}px`);
-    setVar('--sc-im-y', `${room.top + (room.height - height * zoom) / 2 - top * zoom}px`);
-    Object.assign(view, { shown: key, line: page.line });
+    if (key !== view.shown) {
+      setVar('--sc-im-s', String(zoom));
+      setVar('--sc-im-x', `${room.left + (room.width - (width + beside) * zoom) / 2 - left * zoom}px`);
+      setVar('--sc-im-y', `${room.top + (room.height - height * zoom) / 2 - top * zoom}px`);
+      Object.assign(view, { shown: key, line: page.line });
+    }
+    // (after the zoom: words measured before it stayed at the last page's size)
+    if (view.checkInk || turned || redrawn) {
+      view.words = [];
+      // The tab comes first: without its words' windows it is as good as whole.
+      try {
+        fitWords(model, group, page, next, shown, unit);
+      } catch (_) {   // cut at the bar line, then
+        view.words = [];
+        unfitWords(group);
+      }
+    }
+    setVar('--sc-im-clip', clipFor(cursorAt(group), left, left + width, beside, unit, view.words), group);
     return true;
   }
 
@@ -703,7 +821,7 @@
     view = {
       tab, width, height, hold: tab.parentElement, minHeight: tab.style.minHeight,
       style: '', model: null, visit: -1, line: -1, lostAt: 0, room: null, roomAt: 0,
-      page: -1, shown: '',                                          // pages
+      page: -1, shown: '', words: [],                                          // pages
       shift: new Map(), lines: '', measuredAt: 0, move: '', glide: 0   // side scroll
     };
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -945,6 +1063,7 @@
     el.removeAttribute('data-sc-im-mid');
     for (const name of LINE_VARS) el.style.removeProperty(name);
     for (const mark of el.querySelectorAll('[style*="--sc-im-own"]')) mark.style.removeProperty('--sc-im-own');
+    unfitWords(el);
   }
 
   // Songsterr works out which line and beat was hit from the pointer's place
