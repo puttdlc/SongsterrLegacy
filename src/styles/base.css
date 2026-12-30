@@ -478,6 +478,11 @@ html.sc-layout-minimal #sc-immerse-stage {
   html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-line] > svg > g:last-child {
     clip-path: var(--sc-im-ink) view-box;
   }
+  /* Marks with a shift of their own (repeat signs, ending brackets) see those
+     edges from their own place (page-immerse.js clipShifted). */
+  html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-line] > svg > g > g > [transform]:not(#sc-specificity, use[href^="#cursor-playhead"], [clip-path]) {
+    clip-path: var(--sc-im-own, none);
+  }
   html.sc-enabled[data-sc-immersed="pages"] #tablature [data-sc-im-mid] [id$="-ptnm"] {
     visibility: hidden;   /* multitrack's track names */
   }

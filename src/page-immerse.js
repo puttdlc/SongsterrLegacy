@@ -27,6 +27,8 @@
  *   data-sc-im-line            on the lines shown (the others are hidden)
  *   --sc-im-clip / -ink        pages: the part of the line that shows (ink: the
  *                              same for all but the cursor)
+ *   --sc-im-own                the same edges, on marks drawn with a shift of
+ *                              their own (repeat signs, ending brackets)
  *   data-sc-im-mid             pages: this page doesn't start its line
  *   --sc-im-dx / -dy           side scroll: how far the line is drawn from its
  *                              real place
@@ -425,15 +427,50 @@
     const { visits } = model;
     let i = browse ? visits.findIndex((v) => v.page === index) : visitAt(visits, cursor);
     if (i < 0) return null;
-    // A loop set by the user goes back to its start.
-    const { loopStart, loopEnd } = state.cursor?.position || {};
-    const looping = !browse && loopEnd > 0 && cursor < loopEnd;
+    const loop = browse ? null : loopOf(state, cursor);
     for (; ; i++) {
       const next = visits[i + 1];
-      if (looping && (!next || next.t0 >= loopEnd - 1)) return drawnBar(model, visits[visitAt(visits, loopStart)].layout);
+      if (loopsAt(loop, next)) return drawnBar(model, visits[visitAt(visits, loop.start)].layout);
       if (!next) return null;
       if (!playsOn(visits[i], next)) return drawnBar(model, next.layout);
     }
+  }
+
+  // The loop set by the user, if the cursor is on its way to the end of it.
+  function loopOf(state, cursor) {
+    const { loopStart, loopEnd } = state.cursor?.position || {};
+    return loopEnd > 0 && cursor < loopEnd ? { start: loopStart, end: loopEnd } : null;
+  }
+
+  // Does the loop go back to its start rather than on to this visit?
+  function loopsAt(loop, next) {
+    return !!loop && (!next || next.t0 >= loop.end - 1);
+  }
+
+  // --- Songsterr's cursor, early at a jump -----------------------------------
+  // Before a repeat, a jump or a new line, Songsterr's cursor is at the next bar
+  // a moment ahead of the beat, to run up to its first note. Go along with it, or
+  // it is out of sight until the beat: from then on this returns the time the
+  // next bar starts at. (Where the next bar stands right beside this one the
+  // cursor just runs on, and the view changes on the beat.)
+  function withCursor(tab, model, state, cursor, style) {
+    const { visits } = model;
+    const i = visitAt(visits, cursor);
+    // Just moved here (a seek): Songsterr's cursor may still be where it was.
+    const settled = view.model === model && view.visit === i;
+    view.visit = i;
+    const loop = loopOf(state, cursor);
+    const looping = loopsAt(loop, visits[i + 1]);
+    const next = looping ? visits[visitAt(visits, loop.start)] : visits[i + 1];
+    if (!settled || !next) return cursor;
+    const { line } = next.layout;
+    const sameLine = line.index === visits[i].layout.line.index;
+    if (followsOn(next.x0 - visits[i].x1) && (sameLine || style === 'scroll')) return cursor;
+    const group = groupOf(tab, line.index);
+    const at = group ? cursorAt(group) : NaN;
+    const bar = drawnBar(model, next.layout);
+    if (!(at >= bar.x - EDGE && at <= bar.x + bar.width + EDGE)) return cursor;
+    return looping ? loop.start : next.t0;
   }
 
   // A plain copy of a tab line's drawing: no track name (multitrack), ids, data
@@ -609,6 +646,16 @@
     return `polygon(${l}px -9999px, ${r}px -9999px, ${r}px 9999px, ${l}px 9999px)`;
   }
 
+  // Repeat signs, ending brackets and the like are drawn around 0 and shifted
+  // into place, and a clip is measured before that shift: each gets the page's
+  // edges as seen from its own place. Shifted in any other way: not clipped.
+  function clipShifted(group, l, r) {
+    for (const el of group.querySelectorAll(':scope > svg > g > g > [transform]')) {
+      const match = /^\s*translate\(\s*(-?[\d.]+)[^)]*\)\s*$/.exec(el.getAttribute('transform'));
+      setVar('--sc-im-own', match ? `${inkClip(l - match[1], r - match[1])} view-box` : 'none', el);
+    }
+  }
+
   function showPage(tab, model, index, room, state, cursor, now) {
     const page = model.pages[index];
     const group = groupOf(tab, page.line);
@@ -631,7 +678,10 @@
     }
     showGhost(tab, model, next, shown, page.right * unit, top + size.staff * unit, unit, size);
     setVar('--sc-im-clip', clipFor(cursorAt(group), left, left + width, beside, unit), group);
-    setVar('--sc-im-ink', inkClip(page.left - EDGE, page.right + EDGE), group);
+    const ink = inkClip(page.left - EDGE, page.right + EDGE);
+    // (looked at again now and then: Songsterr may redraw the line)
+    if (view.checkInk || group.style.getPropertyValue('--sc-im-ink') !== ink) clipShifted(group, page.left - EDGE, page.right + EDGE);
+    setVar('--sc-im-ink', ink, group);
     const key = [index, top, left, width + beside, height, zoom, room.left, room.top, room.width, room.height].map((n) => Math.round(n * 1000)).join();
     for (const el of tab.querySelectorAll('[data-sc-im-line]')) if (el !== group) unmarkLine(el);
     if (!group.hasAttribute('data-sc-im-line')) group.setAttribute('data-sc-im-line', '');
@@ -650,7 +700,7 @@
     if (!(width > 0) || !tab.parentElement) return false;
     view = {
       tab, width, height, hold: tab.parentElement, minHeight: tab.style.minHeight,
-      style: '', model: null, line: -1, lostAt: 0, room: null, roomAt: 0,
+      style: '', model: null, visit: -1, line: -1, lostAt: 0, room: null, roomAt: 0,
       page: -1, shown: '',                                          // pages
       shift: new Map(), lines: '', measuredAt: 0, move: '', glide: 0   // side scroll
     };
@@ -892,6 +942,7 @@
     el.removeAttribute('data-sc-im-line');
     el.removeAttribute('data-sc-im-mid');
     for (const name of LINE_VARS) el.style.removeProperty(name);
+    for (const mark of el.querySelectorAll('[style*="--sc-im-own"]')) mark.style.removeProperty('--sc-im-own');
   }
 
   // Songsterr works out which line and beat was hit from the pointer's place
@@ -959,9 +1010,10 @@
     if (!model) return false;
     const cursor = cursorOf(state);
     if (browse && (playing(state) || browse.cursor !== cursor || browse.model !== model)) browse = null;
+    const time = browse ? cursor : withCursor(tab, model, state, cursor, style);
     let index = -1;
     if (style === 'pages') {
-      index = browse ? browse.page : pageAt(model, cursor);
+      index = browse ? browse.page : pageAt(model, time);
       if (index < 0) return false;
     }
     // Pinning changes what offsetTop is measured from, so it comes first.
@@ -970,8 +1022,8 @@
     if (!view.hold.hasAttribute('data-sc-im-hold')) view.hold.setAttribute('data-sc-im-hold', '');
     if (root.getAttribute('data-sc-immersed') !== style) root.setAttribute('data-sc-immersed', style);
     const up = style === 'scroll'
-      ? showScroll(tab, model, cursor, room, now)
-      : showPage(tab, model, index, room, state, cursor, now);
+      ? showScroll(tab, model, time, room, now)
+      : showPage(tab, model, index, room, state, time, now);
     if (!up) return false;
     Object.assign(view, { style, model, page: index, cursor, playing: playing(state) });
     return true;
