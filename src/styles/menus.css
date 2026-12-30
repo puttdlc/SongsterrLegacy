@@ -2517,7 +2517,7 @@ html.sc-enabled [class*="_radioButtonDefault"] [class*="_radio"] {
 html.sc-enabled :is(#lyrics-popup, #cleanup-confirm-modal > div, [class*="_autoAlignConfirmation"] > div) {
   border: 1px solid var(--sc-border);
   border-radius: 0;
-  background: var(--sc-bg);
+  background: var(--sc-surface);
   box-shadow: var(--sc-elev);
   color: var(--sc-text);
   font-family: var(--sc-font);

@@ -177,7 +177,7 @@ html.sc-enabled #tablature [data-tab-control="bar-dots"] button[class*="_group"]
  * 2. Color remap inside chrome containers
  * ------------------------------------------------------------------------- */
 html.sc-enabled :is(
-  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"],
+  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [id="lyrics-popup"], [id="cleanup-confirm-modal"], [role="menu"], [role="listbox"],
   #controls, [data-controls-top-panel], [class*="_bottomBarWide"]
 ) {
   /* text */
@@ -303,7 +303,7 @@ html.sc-enabled :is(
  * 3. Typography + focus
  * ------------------------------------------------------------------------- */
 html.sc-enabled :is(
-  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"],
+  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [id="lyrics-popup"], [id="cleanup-confirm-modal"], [role="menu"], [role="listbox"],
   #controls, [data-controls-top-panel], [class*="_bottomBarWide"]
 ) {
   font-family: var(--sc-font);
@@ -337,7 +337,7 @@ html.sc-enabled #controls :is([class*="_badge "], [class$="_badge"], [class*="_s
 /* One consistent ring for every restyled control. Drawn inset so joined
    (segmented) buttons don't have it clipped by their neighbours. */
 html.sc-enabled :is(
-  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], #controls
+  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [id="lyrics-popup"], [id="cleanup-confirm-modal"], [role="menu"], [role="listbox"], #controls
 ) :is(button, a, input, [role="button"], [role="menuitem"], [role="combobox"]):focus-visible {
   outline: 2px solid var(--sc-focus);
   outline-offset: -2px;
@@ -346,7 +346,7 @@ html.sc-enabled :is(
 /* Not text fields: their label and keycaps (Help "Ask AI Assistant", Cmd K)
    are siblings drawn over them, and a lifted field covered them on focus. */
 html.sc-enabled :is(
-  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"], #controls
+  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [id="lyrics-popup"], [id="cleanup-confirm-modal"], [role="menu"], [role="listbox"], #controls
 ) input:not([type="button"], [type="submit"]):focus-visible {
   z-index: auto;
 }
@@ -356,14 +356,14 @@ html.sc-enabled :is(
    In Chrome any scrollbar-color / -width switches those off, and a Mac's
    floating scrollbars take no room: only Firefox may get them. */
 @supports not selector(::-webkit-scrollbar) {
-  html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"]) {
+  html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [id="lyrics-popup"], [id="cleanup-confirm-modal"], [role="menu"], [role="listbox"]) {
     scrollbar-color: var(--sc-divider) transparent;
     scrollbar-width: thin;
   }
 }
 html.sc-enabled :is(
-  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [role="menu"], [role="listbox"],
-  main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [role="menu"] *, [role="listbox"] *
+  main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [id="lyrics-popup"], [id="cleanup-confirm-modal"], [role="menu"], [role="listbox"],
+  main[id^="panel-"] *, [role="dialog"] *, [id="audio-upload-modal-content"] *, [id="lyrics-popup"] *, [id="cleanup-confirm-modal"] *, [role="menu"] *, [role="listbox"] *
 ) {
   &::-webkit-scrollbar {
     width: 12px;
