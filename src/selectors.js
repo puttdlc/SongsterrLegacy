@@ -164,7 +164,8 @@
       status: 'styled (opt-in, own copies only)',
       fretPaths:  { sel: '#tablature [data-part-id] path[data-notes-measure]', tier: 'data', note: 'Each measure\'s fret numbers as one path; voices > 0 in a second one ("<n>o"). Fallback with one track shown: #tablature path[data-notes-measure]. Never modified, only cloned.' },
       trackGroup: { sel: '#tablature g[data-part-id]', tier: 'data', note: 'One per track and line; picks the right track in the multitrack view (no fallback there).' },
-      copies:     { sel: '#tablature path.sc-flash', tier: 'id', note: 'Ours: clipped, fading copies laid over the original path (base.css notes.flash).' }
+      lyrics:     { sel: '#tablature text[id^="vocalLyrics-"], #tablature text[id^="partLyrics-"]', tier: 'id', note: 'One per syllable, id "<type>Lyrics-<measure>-<beat>-l". Never modified, only cloned; without them only the notes flash.' },
+      copies:     { sel: '#tablature .sc-flash', tier: 'id', note: 'Ours: fading copies laid over the original path (clipped) or text (base.css notes.flash).' }
     },
 
     immerse: {

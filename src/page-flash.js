@@ -5,6 +5,8 @@
  * color when its beat is reached and fades back over the note's
  * length. Notes tied to it light up and fade with it, as one long note.
  * On only while <html> has sc-enabled and sc-note-flash (the popup's "Note flash").
+ * With sc-flash-lyrics too (its "Lyrics"), the words under the tab light up the
+ * same way as they are sung, on any track.
  *
  * Reads, from Songsterr's store (found in its Preact tree, it isn't global):
  *   <player>.getCursor()          song position in ms (the clock the synth
@@ -27,7 +29,14 @@
  * a second one with "o" appended, except in drums and standard notation),
  * in the line's own coordinates: digits centred on beat.layout.absoluteX,
  * strings 12px apart.
- * The flash is a copy of that path, clipped to the played notes and colored
+ * Lyrics are one <text> per syllable. When each is sung comes with the shown
+ * track's own beats, whichever track the words belong to:
+ *   beat.lyrics[], .partLyrics[]  { text, offset, measureIndex, beatIndex }: sung
+ *                                 `offset` percent into the beat ("___": the one
+ *                                 before is held)
+ *   text[id="vocalLyrics-<measureIndex>-<beatIndex>-l"]   ("partLyrics-..." for
+ *                                 partLyrics), one per entry, in order
+ * The flash is a copy of that path (or text), clipped to the played notes and colored
  * by base.css (notes.flash); Songsterr's elements are never changed.
  *
  * Each dependency has a source, a fallback where a safe one exists, and
@@ -47,12 +56,15 @@
  *                -> #tablature path[data-notes-measure=<n>(o)] (one track
  *                shown only, so it can't pick another track's) -> none
  *   geometry     beat.layout.absoluteX, line intervalSize -> 12px -> skip
+ *   lyrics       as above -> none (the notes go on without them)
  *
  * Guarantees:
  *   - Read-only towards Songsterr: no dispatch, no patched functions.
  *   - Failures stay small: a bad beat is skipped, a track that keeps
  *     failing is dropped (the others go on), and the loop itself never
  *     stops on an error; the store is looked up again when it goes stale.
+ *   - Lyrics have their own state, error count and try/catch, and run after the
+ *     notes: whatever breaks there, the notes still flash.
  *   - Note lengths are scaled by how fast that clock really runs (measured,
  *     not the speed setting): a recording's tempo isn't the score's.
  *   - Off (or not playing): no per-frame work, only a 4Hz check of the play
@@ -77,11 +89,16 @@
   const MIN_RATE = 0.1;          // song ms per real ms: slower is a stall,
   const MAX_RATE = 4;            // faster a seek
   const MAX_TRACK_ERRORS = 20;   // per track, before it is left out
+  const LYRICS = { lyrics: 'vocal', partLyrics: 'part' };   // a beat's list -> its texts' type
+  const HELD = /^_*$/;           // a syllable's text while the one before is held
+  const LONGEST_BREATH_MS = 1200;   // song ms: a syllable lasts up to the next one if that is no further off,
+  const LONGEST_SYLLABLE_MS = 2000; // else to the end of its beat, and at most this (unless held)
   const MAX_NODES = 500;         // the store sits near the top of the Preact tree
 
   let store = null;
   const cache = new WeakMap(); // part -> { ok, errors, timestamps, entryAt, part, partId }
   const lastIndex = new Map(); // partId -> last flashed beat index
+  const lyricsOf = new WeakMap();   // trackData -> { lines, errors } (see lyricsFor)
   let lastTracks = [];     // the tracks of the previous frame
   let lastStep = null;     // { cursor, at } of the previous frame
   let clock = null;        // { cursor, at, rate }: song ms per real ms, smoothed
@@ -89,6 +106,10 @@
 
   function enabled() {
     return root.classList.contains('sc-enabled') && root.classList.contains('sc-note-flash');
+  }
+
+  function lyricsEnabled() {
+    return enabled() && root.classList.contains('sc-flash-lyrics');
   }
 
   function storeIn(props) {
@@ -348,14 +369,137 @@
       const copy = path.cloneNode(false);
       copy.removeAttribute('data-notes-measure');
       copy.setAttribute('class', 'sc-flash');
-      copy.setAttribute('aria-hidden', 'true');
       copy.setAttribute('clip-path', `url(#${clip.id})`);
-      copy.style.setProperty('--sc-flash-ms', `${Math.round(ms)}ms`);
-      const done = () => { copy.remove(); clip.remove(); };
-      copy.addEventListener('animationend', done, { once: true });
-      setTimeout(done, ms + 500);   // in case no animation ran (style missing)
-      path.after(clip, copy);
+      path.after(clip);
+      fade(clip, copy, ms, () => clip.remove());
     }
+  }
+
+  // Lays our copy over what it is a copy of, until it has faded.
+  function fade(after, copy, ms, onDone) {
+    copy.setAttribute('aria-hidden', 'true');
+    copy.style.setProperty('--sc-flash-ms', `${Math.round(ms)}ms`);
+    const done = () => {
+      copy.remove();
+      if (onDone) onDone();
+    };
+    copy.addEventListener('animationend', done, { once: true });
+    setTimeout(done, ms + 500);   // in case no animation ran (style missing)
+    after.after(copy);
+  }
+
+  // --- Lyrics ----------------------------------------------------------------
+  // Every syllable in the order sung, repeats unrolled: { start, end, texts },
+  // in song ms, texts being where it is written (then where it is held).
+  // The same rules as Songsterr's karaoke view.
+  function syllablesOf(data, list) {
+    const ts = data.timestamps;
+    const syllables = [];
+    for (let i = 0; i < ts.length; i++) {
+      const entry = data.entryAt(ts[i]);
+      for (const beat of (entry && entry.beats) || []) {
+        const words = beat && !beat.voice && beat[list];
+        if (!Array.isArray(words) || !words.length) continue;
+        const beatEnd = timeAt(data, endIndex(data, i, beat));
+        words.forEach((word, nth) => {
+          if (!word || typeof word.text !== 'string') return;
+          const start = ts[i] + (beatEnd - ts[i]) * (Number(word.offset) || 0) / 100;
+          const text = { id: `${LYRICS[list]}Lyrics-${word.measureIndex}-${word.beatIndex}-l`, nth, of: words.length };
+          if (!HELD.test(word.text.trim())) {
+            syllables.push({ start, beatEnd, heldTo: 0, texts: [text] });
+          } else if (syllables.length) {
+            const held = syllables[syllables.length - 1];
+            held.heldTo = beatEnd;
+            held.texts.push(text);
+          }
+        });
+      }
+    }
+    syllables.sort((a, b) => a.start - b.start);
+    syllables.forEach((s, i) => {
+      const next = syllables[i + 1];
+      const own = Math.max(s.heldTo, Math.min(s.beatEnd, s.start + LONGEST_SYLLABLE_MS));
+      s.end = next && next.start - Math.max(s.beatEnd, s.heldTo) <= LONGEST_BREATH_MS ? next.start : own;
+    });
+    return syllables;
+  }
+
+  // A track's lyrics, worked out once: one list per line of words under it.
+  function lyricsFor(data) {
+    let lyrics = lyricsOf.get(data);
+    if (!lyrics) {
+      lyrics = { lines: [], errors: 0 };
+      lyricsOf.set(data, lyrics);   // (first, so a failure isn't tried again)
+      lyrics.lines = Object.keys(LYRICS).map((list) => ({ syllables: syllablesOf(data, list), last: null }))
+        .filter((line) => line.syllables.length);
+    }
+    return lyrics;
+  }
+
+  function flashSyllable(data, { texts }, ms, single) {
+    for (const { id, nth, of } of texts) {
+      let drawn = document.querySelectorAll(`#tablature [data-part-id="${data.partId}"] text[id="${id}"]`);
+      if (!drawn.length && single) drawn = document.querySelectorAll(`#tablature text[id="${id}"]`);
+      // A beat's syllables share an id. Not all there: no telling which is which.
+      if (drawn.length % of) continue;
+      drawn.forEach((text, i) => {
+        if (i % of !== nth || !text.textContent.trim()) return;
+        const copy = text.cloneNode(true);
+        for (const name of ['id', 'data-test-id', 'data-lyrics-type']) copy.removeAttribute(name);
+        copy.classList.add('sc-flash');   // (Songsterr's own class sets the font)
+        fade(text, copy, ms);
+      });
+    }
+  }
+
+  // The syllables that started since the last frame.
+  function stepLyrics(data, cursor, rate, single) {
+    for (const line of lyricsFor(data).lines) {
+      const { syllables } = line;
+      const index = syllables.length && syllables[0].start <= cursor ? lastStarted(syllables, cursor) : -1;
+      const from = line.last === null ? index : line.last + 1;   // null: playback just started here
+      line.last = index;
+      for (let i = Math.max(0, from); i <= index; i++) {
+        const { start, end } = syllables[i];
+        if (end < cursor - LATE_MS) continue;   // long over (the window was hidden, say)
+        const songMs = Math.max(end - Math.max(start, cursor), Math.min(LATE_MS, end - start));
+        flashSyllable(data, syllables[i], Math.max(MIN_FADE_MS, Math.min(MAX_FADE_MS, songMs / rate)), single);
+      }
+    }
+  }
+
+  function lastStarted(syllables, t) {
+    let lo = 0;
+    let hi = syllables.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (syllables[mid].start <= t) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+
+  // Never throws, so the notes go on whatever happens here.
+  function tryLyrics(tracks, cursor, rate) {
+    const on = lyricsEnabled();
+    for (const data of tracks) {
+      try {
+        const lyrics = on ? lyricsFor(data) : lyricsOf.get(data);
+        if (!lyrics || lyrics.errors > MAX_TRACK_ERRORS) continue;
+        if (on) stepLyrics(data, cursor, rate, tracks.length === 1);
+        else for (const line of lyrics.lines) line.last = null;
+      } catch (_) {
+        const lyrics = lyricsOf.get(data);
+        if (lyrics) lyrics.errors++;
+      }
+    }
+  }
+
+  // Playback jumped or stopped: start afresh, with nothing still lit.
+  function forget() {
+    clearAll();
+    lastIndex.clear();
+    for (const data of lastTracks) for (const line of lyricsOf.get(data)?.lines || []) line.last = null;
   }
 
   function clearAll() {
@@ -422,8 +566,7 @@
     const now = performance.now();
     // Another track on screen: its notes aren't the ones still fading.
     if (active.tracks.length !== lastTracks.length || active.tracks.some((t, i) => t !== lastTracks[i])) {
-      if (lastTracks.length) clearAll();
-      lastIndex.clear();
+      forget();
       lastTracks = active.tracks;
     }
     const last = lastStep;
@@ -431,10 +574,7 @@
     const moved = last ? cursor - last.cursor : 0;
     // A seek or a loop going back: what was still ringing has stopped.
     const jumped = last && (moved < -JUMP_MS || moved > (now - last.at) * MAX_RATE + JUMP_MS);
-    if (jumped) {
-      clearAll();
-      lastIndex.clear();
-    }
+    if (jumped) forget();
     // The clock stands still during a count-in, before the first note and
     // between loops: a beat is only played once the clock moves on it.
     if (moved === 0 || jumped) {
@@ -455,6 +595,7 @@
       }
       if (data.errors > MAX_TRACK_ERRORS) data.ok = false;   // left out from the next frame
     }
+    tryLyrics(active.tracks, cursor, rate);
   }
 
   // Either frame() or idle() is scheduled at any time, never both.
@@ -466,8 +607,7 @@
     } catch (_) { /* this frame only */ }
     if (active) requestAnimationFrame(frame);
     else {   // paused, stopped or turned off: a long (tied) fade ends too
-      clearAll();
-      lastIndex.clear();
+      forget();
       clock = null;
       lastStep = null;
       lastTracks = [];
@@ -485,7 +625,10 @@
   }
 
   // Turning the setting off removes any flash still fading.
-  new MutationObserver(() => { if (!enabled()) clearAll(); })
+  new MutationObserver(() => {
+    if (!enabled()) clearAll();
+    else if (!lyricsEnabled()) for (const el of document.querySelectorAll('#tablature text.sc-flash')) el.remove();
+  })
     .observe(root, { attributes: true, attributeFilter: ['class'] });
 
   idle();

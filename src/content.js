@@ -43,6 +43,7 @@
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
     gradients: true,        // false = buttons and title strips filled flat, bevels kept (tokens.css)
     noteFlash: false,       // experimental: tab numbers flash during playback (page-flash.js)
+    flashLyrics: true,      // Note flash: the words under the tab too
     immerse: false,         // experimental: a button on the page that zooms in on the bars being played (page-immerse.js)
     immerseView: true,      // that button: pressed = zoomed in, otherwise the normal page (turning Immerse mode on leaves it out)
     immerseHint: false,     // set when Immerse mode is turned on: its button explains itself once
@@ -62,7 +63,7 @@
     immerseStyle: ['pages', 'scroll'],
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
-  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'immerse', 'immerseView', 'immerseHint'];
+  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'flashLyrics', 'immerse', 'immerseView', 'immerseHint'];
   const COLORS = ['accentCustom', 'flashCustom'];
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
   // Mirror of the last-known settings in the page's localStorage. It is read
@@ -207,7 +208,10 @@
     if (!s.animations) list.push('sc-no-motion');
     if (!s.gradients) list.push('sc-flat');
     if (s.logo !== 'auto') list.push(`sc-logo-${s.logo}`);
-    if (s.noteFlash) list.push('sc-note-flash');
+    if (s.noteFlash) {
+      list.push('sc-note-flash');
+      if (s.flashLyrics) list.push('sc-flash-lyrics');
+    }
     if (s.immerse) {
       list.push('sc-immerse-button');
       if (s.immerseView) list.push('sc-immerse', `sc-immerse-${s.immerseStyle}`);

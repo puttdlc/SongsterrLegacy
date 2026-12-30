@@ -26,6 +26,7 @@
     animations: true,
     gradients: true,
     noteFlash: false,
+    flashLyrics: true,
     immerse: false,
     immerseView: true,       // the button on the page
     immerseHint: false,      // its one-time explanation is due
@@ -77,6 +78,7 @@
     renderCustom('flashCustom', settings.flashCustom, 'flash-custom-swatch');
     setSwatch('flash-theme-swatch', accentColor);
     document.getElementById('custom-row').hidden = accent !== 'custom';
+    document.getElementById('flash-lyrics-row').hidden = !settings.noteFlash;
     document.getElementById('flash-color-row').hidden = !settings.noteFlash;
     document.getElementById('flash-custom-row').hidden = !settings.noteFlash || settings.flashColor !== 'custom';
 
@@ -213,6 +215,7 @@
     immerse: 'Experimental. Puts a button at the top left of the page that zooms in on the bars being played and hides the rest of the tab, like a tab tutorial video; press it again for the normal tab. A second button beside it goes fullscreen with only the tab: move the mouse to bring the player back for a moment, Esc to leave. Steps aside while the tab editor is open.',
     immerseStyle: 'Pages: a few bars fill the window (about 2 to 4, depending on how dense they are), then the next ones appear; the faded bar on the right is the one that plays next. Side scroll: the tab glides past as one long line, so you can read ahead. While paused, the mouse wheel moves through the tab in both.',
     noteFlash: 'Experimental. While the tab plays (Synth or Orig.), each tab number lights up and fades out over the note’s length. Tied notes light up and fade as one. May stop working with future Songsterr updates.',
+    flashLyrics: 'On songs with lyrics under the tab, each word lights up as it is sung, whichever track you are looking at.',
     flashColor: 'Color of the note flash. Orange stands out from Songsterr’s blue playback cursor. Theme uses your Color theme.',
     flashCustom: 'Pick any color for the note flash.',
     showAuthor: 'Shows “Last edited by <name>” under the song title. The name opens the tab’s History.',

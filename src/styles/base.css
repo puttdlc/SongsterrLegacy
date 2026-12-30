@@ -408,17 +408,18 @@ html.sc-enabled.sc-no-motion :not(#tablature, #tablature *)::after {
  * over the note's length (--sc-flash-ms). The copy is the same glyphs, so the
  * number looks recolored. Animation: Off keeps the color for the note's
  * length and drops it without a fade (steps), since motion.off skips the tab.
+ * Lyrics (sc-flash-lyrics): the same, with a copy of the syllable's text.
  * ------------------------------------------------------------------------- */
 @keyframes sc-note-flash {
   from { opacity: 1; }
   to { opacity: 0; }
 }
-html.sc-enabled.sc-note-flash #tablature path.sc-flash {
+html.sc-enabled.sc-note-flash #tablature :is(path, text).sc-flash {
   fill: var(--sc-flash-color, var(--sc-accent));
   pointer-events: none;
   animation: sc-note-flash var(--sc-flash-ms, 200ms) cubic-bezier(0.4, 0, 0.7, 0.2) forwards;
 }
-html.sc-enabled.sc-note-flash.sc-no-motion #tablature path.sc-flash {
+html.sc-enabled.sc-note-flash.sc-no-motion #tablature :is(path, text).sc-flash {
   animation-timing-function: steps(1, end);
 }
 
