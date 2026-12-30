@@ -2507,6 +2507,176 @@ html.sc-enabled [class*="_radioButtonDefault"] [class*="_radio"] {
 }
 
 /* ---------------------------------------------------------------------------
+ * menus.lyrics: Edit lyrics (editor), the "are you sure" windows it opens
+ * (Cleanup annotations, Auto-align) and the "Add lyrics" button on the tab.
+ * Rounded slabs and a pill of a header -> the title strip, square x, bevelled
+ * buttons and sunken field of the other windows. The words being played are
+ * marked on a layer behind the field: it has to keep the field's own font,
+ * size and padding, so set those on neither.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled :is(#lyrics-popup, #cleanup-confirm-modal > div, [class*="_autoAlignConfirmation"] > div) {
+  border: 1px solid var(--sc-border);
+  border-radius: 0;
+  background: var(--sc-bg);
+  box-shadow: var(--sc-elev);
+  color: var(--sc-text);
+  font-family: var(--sc-font);
+}
+html.sc-enabled :is(#lyrics-popup, #cleanup-confirm-modal > div, [class*="_autoAlignConfirmation"] > div) > [class*="_header"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: calc(var(--sc-ctl-h) + 4px);
+  padding: 4px 36px;
+  border-bottom: 1px solid var(--sc-border);
+  border-radius: 0;
+  background: var(--sc-toolbar-bg);
+  box-shadow: inset 0 1px 0 var(--sc-highlight);
+  & > [class*="_title"] {
+    color: var(--sc-text);
+    font: 600 15px / 1.2 var(--sc-font);
+    text-transform: none;
+  }
+}
+html.sc-enabled :is(#cleanup-confirm-modal, [class*="_autoAlignConfirmation"]) > div > [class*="_header"] {
+  padding: 4px 12px;   /* no x to stay clear of */
+}
+html.sc-enabled #lyrics-popup > [class*="_header"] > [class*="_close"] {
+  top: 50%;
+  right: 4px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: var(--sc-icon);
+  transform: translateY(-50%);
+  & > svg {
+    display: none;
+  }
+  &::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: currentColor;
+    -webkit-mask: var(--sc-close-mark);
+    mask: var(--sc-close-mark);
+  }
+  &:hover {
+    border-color: var(--sc-border);
+    background: var(--sc-btn-bg-hover);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-text);
+  }
+  &:active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+}
+html.sc-enabled :is(#lyrics-popup > [class*="_wrapper"], #cleanup-confirm-modal [class*="_body"], [class*="_autoAlignConfirmation"] [class*="_body"]) {
+  margin-top: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+html.sc-enabled #lyrics-popup > [class*="_wrapper"] {
+  gap: 12px;
+  padding: 14px 20px 18px;   /* (the field's width counts on 20px at the sides) */
+}
+html.sc-enabled :is(#cleanup-confirm-modal, [class*="_autoAlignConfirmation"]) :is([class*="_text"], [class*="_autoAlignWarning"]) {
+  padding: 16px 20px 0;
+  font: 400 14px / 1.45 var(--sc-font);
+  text-wrap: pretty;
+}
+html.sc-enabled :is(#cleanup-confirm-modal, [class*="_autoAlignConfirmation"]) [class*="_footer"] {
+  padding: 16px 20px 18px;
+}
+html.sc-enabled :is(#lyrics-popup [class*="_toolbar"] > button, #cleanup-confirm-modal [class*="_actions"] > button, [class*="_autoAlignConfirmation"] [class*="_actions"] > button) {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+  font: 500 13px / 1 var(--sc-font);
+  &:not(:disabled):hover {
+    background: var(--sc-btn-bg-hover);
+    color: var(--sc-text);
+  }
+  &:not(:disabled):active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--sc-focus);
+    outline-offset: 1px;
+  }
+}
+/* Cleanup, Align anyway: the window's action, the accent button. */
+html.sc-enabled :is(#cleanup-confirm-modal [class*="_actions"] > button, [class*="_autoAlignConfirmation"] [class*="_actions"] > button):last-child {
+  border-color: var(--sc-accent-border);
+  background: var(--sc-accent-shine);
+  color: var(--sc-on-accent);
+  &:not(:disabled):hover {
+    background: var(--sc-accent-shine-hover);
+    color: var(--sc-on-accent);
+  }
+  &:not(:disabled):active {
+    box-shadow: var(--sc-accent-pressed-shade);
+  }
+}
+/* Auto-align at work: Songsterr's line runs under its label. */
+html.sc-enabled #lyrics-popup [class*="_toolbar"] > button[class*="_processing"] {
+  --button-progress-line: var(--sc-on-accent);
+  border-color: var(--sc-accent-border);
+  background: var(--sc-accent-bg);
+  color: var(--sc-on-accent);
+}
+html.sc-enabled #lyrics-popup [class*="_lyricsContainer"] {
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-surface-sunken);
+  box-shadow: inset 0 1px 2px var(--sc-shade);
+  &:focus-within {
+    border-color: var(--sc-focus);
+  }
+}
+html.sc-enabled #lyrics-popup :is([class*="_highlight"], [class*="_trailingSpace"]) {
+  --sc-lyrics-mark: var(--sc-accent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--sc-lyrics-mark) 45%, transparent);
+}
+html.sc-enabled #lyrics-popup [class*="_trailingSpace"] {
+  background: color-mix(in srgb, var(--sc-lyrics-mark) 18%, transparent);
+}
+html.sc-enabled.sc-accent-off #lyrics-popup :is([class*="_highlight"], [class*="_trailingSpace"]) {
+  --sc-lyrics-mark: var(--sc-text-muted);
+}
+html.sc-enabled #tablature button[class*="_addLyricsButton"] {
+  border: 1px solid var(--sc-border);
+  border-radius: 2px;
+  background: var(--sc-btn-bg);
+  box-shadow: var(--sc-bevel);
+  color: var(--sc-text);
+  font-family: var(--sc-font);
+  &:hover {
+    background: var(--sc-btn-bg-hover);
+    box-shadow: var(--sc-bevel);
+  }
+  &:active {
+    background: var(--sc-btn-pressed);
+    box-shadow: var(--sc-bevel-pressed);
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * menus.fretboard: the Fretboard window (editor): a square window with a
  * hairline, square board outline, theme font on the labels, icon-colored gear
  * (Songsterr's was always green; accent on hover / open), the square x of the
