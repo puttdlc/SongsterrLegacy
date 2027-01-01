@@ -1329,7 +1329,8 @@ html.sc-enabled #sc-welcome {
     max-width: 100%;
     max-height: 100%;
     overflow-y: auto;
-    padding: 10px 20px;
+    scroll-padding-bottom: 92px;   /* the foot and its fade */
+    padding: 10px 20px 0;
     border: 1px solid var(--sc-border);
     border-radius: var(--sc-radius-panel);
     background: var(--sc-surface);
@@ -1655,13 +1656,50 @@ html.sc-enabled #sc-welcome {
   & .sc-wl-pic-theme-auto i  { background: linear-gradient(135deg, #dfe2e7 50%, #3a3d44 50%); }
 
   & .sc-wl-more {
-    margin: 8px 0;
+    margin: 8px 0 0;
     padding: 6px 10px;
     border-left: 3px solid var(--sc-accent);
     border-radius: 2px;
     background: var(--sc-surface-sunken);
     color: var(--sc-text-muted);
     font-size: 12px;
+  }
+  /* "Got it." never scrolls away. With more under it: a fade and an arrow. */
+  & .sc-wl-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -20px;
+    padding: 8px 20px 10px;
+    background: var(--sc-surface);
+  }
+  & .sc-wl-foot::before,
+  & .sc-wl-foot::after {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+  & .sc-wl-foot::before {
+    left: 0;
+    right: 0;
+    height: 44px;
+    background: linear-gradient(to bottom, transparent, var(--sc-surface) 75%);
+  }
+  & .sc-wl-foot::after {
+    left: calc(50% - 5px);
+    bottom: calc(100% + 1px);
+    width: 9px;
+    height: 9px;
+    border: solid var(--sc-text);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  &.sc-wl-below .sc-wl-foot::before,
+  &.sc-wl-below .sc-wl-foot::after {
+    opacity: 1;
   }
   & .sc-wl-done {
     display: block;

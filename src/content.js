@@ -1595,8 +1595,17 @@
         chrome.storage.sync.set({ [WELCOME_KEY]: true });
       } catch (_) { /* extension reloaded */ }
     });
-    card.append(extras, make('p', 'sc-wl-more', 'More settings: the Classic Skin icon in your browser toolbar, or under the puzzle piece.'), done);
+    const foot = make('div', 'sc-wl-foot');
+    foot.append(done);
+    card.append(extras, make('p', 'sc-wl-more', 'More settings: the Classic Skin icon in your browser toolbar, or under the puzzle piece.'), foot);
     el.append(card);
+    // The foot stays in view; while there is more under it, it says so
+    // (base.css: a fade and an arrow). The extras grow when one is turned on.
+    const more = () => el.classList.toggle('sc-wl-below', card.scrollHeight - card.clientHeight - card.scrollTop > 10);   // (less: only a margin)
+    card.addEventListener('scroll', more, { passive: true });
+    const resized = new ResizeObserver(more);
+    resized.observe(card);
+    resized.observe(extras);
     el.addEventListener('keydown', onWelcomeKey);
     return el;
   }
@@ -1680,7 +1689,11 @@
       // (nothing chosen, e.g. a custom color: the row must stay reachable)
       if (!row.querySelector('[aria-checked="true"]')) row.firstElementChild.tabIndex = 0;
     }
-    for (const group of welcomeEl.querySelectorAll('[data-under]')) group.hidden = !settings[group.dataset.under];
+    for (const group of welcomeEl.querySelectorAll('[data-under]')) {
+      const opened = group.hidden && settings[group.dataset.under];
+      group.hidden = !settings[group.dataset.under];
+      if (opened && welcomeEl.isConnected) group.scrollIntoView({ block: 'nearest' });   // not under the foot
+    }
     welcomeEl.dataset.flash = settings.flashColor;   // the preview's color
     welcomeEl.style.setProperty('--sc-wl-custom', preview.flashCustom || settings.flashCustom);
   }
