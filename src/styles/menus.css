@@ -220,8 +220,8 @@ html.sc-enabled main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"])[c
 /* ---------------------------------------------------------------------------
  * panels.playlists: My tabs > Playlists, the column of names (#playlist-menu).
  * Rows like the song lists', in line with "Create playlist" above; "Edit" a
- * bevelled button; renaming and naming a new one in a sunken field. The
- * sort drop-down stays a bare icon, like the other list filters.
+ * bevelled button, and so is the sort drop-down across from it (the list
+ * filters stay bare icons); renaming and naming a new one in a sunken field.
  * ------------------------------------------------------------------------- */
 html.sc-enabled #playlist-menu {
   & > [class*="_container"] {
@@ -229,9 +229,43 @@ html.sc-enabled #playlist-menu {
   }
   & [class*="_sortContainer"] {
     min-height: 26px;
-    padding-left: 10px;
   }
-  & ul > li {
+  & [class*="_sortContainer"] > [class*="_selectWrapper"] {
+    flex: none;
+    width: auto;
+    height: auto;
+    border: 0;
+  }
+  & #playlistSort-button {
+    --filter-name: var(--sc-icon);
+    --link-color: var(--sc-text);
+    box-sizing: border-box;
+    justify-content: center;
+    width: auto;
+    height: 26px;
+    padding: 0 6px 0 8px;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    & [class*="_icon"] path {
+      fill: var(--filter-name);
+    }
+    &:not(:disabled):hover {
+      --filter-name: var(--sc-text);
+      background: var(--sc-btn-bg-hover);
+    }
+    &:not(:disabled):is(:active, [aria-expanded="true"]) {
+      --filter-name: var(--sc-text);
+      background: var(--sc-btn-pressed);
+      box-shadow: var(--sc-bevel-pressed);
+    }
+    &:focus-visible {
+      outline-offset: 1px;
+    }
+  }
+  /* Not the sort drop-down's options, which sit in here too */
+  & > [class*="_container"] > ul > li {
     min-height: 32px;
     padding: 6px 10px;
     border-bottom: 1px solid var(--sc-divider);
@@ -323,6 +357,25 @@ html.sc-enabled #playlist-selection-edit {
   }
   &:disabled {
     opacity: 0.5;
+  }
+}
+/* The two lines to drag a song by, in place of its number under the mouse: an
+   image with Songsterr's green baked in. Kept but invisible; ours is a mask
+   over the color of the three dots in the same row. A row about to be removed
+   has its own image, which stays. */
+html.sc-enabled main[id^="panel-"] [data-song]:not([class*="_removal"]) [class*="_sortIndex"] > [class*="_dragHandle"] {
+  position: relative;
+  & img {
+    opacity: 0;
+  }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--button-link-color);
+    --sc-picture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 8'%3E%3Cpath d='M0 0h18v2H0zM0 6h18v2H0z'/%3E%3C/svg%3E");
+    -webkit-mask: var(--sc-picture) center / 18px 8px no-repeat;
+    mask: var(--sc-picture) center / 18px 8px no-repeat;
   }
 }
 /* "Songs: 12" above the lists */
@@ -419,8 +472,9 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_group"] > [da
  * menus.dropdowns: drop-downs on pages and in windows: bevelled buttons.
  *   `_chosenValue`        value + arrow (New tab's AI settings, Language ...)
  *   `_advToggle`          "Show settings" on New tab
- * The list filters (`_toggleWithDefault`: Search, My tabs, the playlist sort)
- * stay bare icons on purpose: they were boxed once and taken out again.
+ * The list filters (`_toggleWithDefault`: Search, My tabs) stay bare icons on
+ * purpose: they were boxed once and taken out again. The playlist sort is the
+ * exception (panels.playlists): it sits beside a button.
  * ------------------------------------------------------------------------- */
 html.sc-enabled main[id^="panel-"] [role="combobox"] {
   border-radius: 2px;
@@ -3151,6 +3205,10 @@ html.sc-enabled [role="dialog"]:is([class*="_anchoredDialog"], [class*="_mobileD
 /* Phones: larger rows and edges, to touch */
 html.sc-enabled [role="dialog"][class*="_mobileDialog"] {
   --sc-edge: 20px;
+  & [class*="_destinations"] {
+    flex: 0 1 auto;
+    max-height: min(35vh, 264px);   /* Songsterr's own: six rows */
+  }
   & [class*="_content"] button:is([class*="_destination"], [class*="_newPlaylist"]) {
     min-height: 44px;
   }
