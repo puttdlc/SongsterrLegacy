@@ -99,6 +99,10 @@ html.sc-enabled :is(ol, ul)[class*="_trackList"] [class*="_track"] > [class*="_i
 html.sc-enabled [id^="mixer-item-"][class*="_itemWithTrackVolume"] [class*="_iconWrapper"] > svg[class*="_icon"] {
   margin-bottom: 12px;
 }
+/* ... and the playing dot beside it. */
+html.sc-enabled [id^="mixer-item-"][class*="_itemWithTrackVolume"] [class*="_indicationWrapper"] {
+  padding-bottom: 12px;
+}
 
 /* ---------------------------------------------------------------------------
  * tracklist.soloMute: two joined buttons
