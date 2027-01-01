@@ -197,6 +197,7 @@ html.sc-enabled.sc-layout-classic {
   & #control-settings      { --sc-label: "More"; }
   & #control-pitchshift    { --sc-label: "Pitch"; }
   & #control-tuner         { --sc-label: "Tuner"; }
+  & #control-play-analysis { --sc-label: "Analysis"; }   /* some users, from January 2027 */
   & #control-transpose     { --sc-label: "Transpose"; }
   & #control-concertpitch  { --sc-label: "Concert"; }
   & #control-fretboard     { --sc-label: "Fretboard"; }

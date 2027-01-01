@@ -517,7 +517,7 @@ html.sc-enabled button:has(> svg[class*="_icon "]:is([class*="_iconMinus"], [cla
 /* Plain action buttons in the player's windows (Download formats, History
    "Comment" ...): flat dark pills -> bevelled buttons. Submit buttons
    (Print) keep the accent fill. */
-html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button[class*="_actionsButton"] {
+html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button:is([class*="_actionsButton"], [class*="_editorButton"]) {
   &:not([class*="_buttonSubmit"]) {
     border: 1px solid var(--sc-border);
     border-radius: var(--sc-radius);
@@ -1032,10 +1032,12 @@ html.sc-enabled #help-menu [class*="_defaultOutput"] a[class*="_link"] {
 }
 
 /* ---------------------------------------------------------------------------
- * menus.inbox: a list window like the track list. "Mark all as read" sits
- * in a title strip; notifications become flat rows split by hairlines (were
- * 10px-radius cards with gaps); unread ones get an accent bar, read ones
- * keep Songsterr's muted text.
+ * menus.inbox: a list window like the track list. The title and "Mark all
+ * as read" sit in a title strip; notifications become flat rows split by
+ * hairlines; unread ones get an accent bar, read ones keep Songsterr's
+ * muted text. Since January 2027 Songsterr groups them by song or by kind
+ * (`_row` with a `_tile` icon, lines are `_groupLink`); `_item` is its
+ * older look, still used for kinds of notification it doesn't know.
  * ------------------------------------------------------------------------- */
 html.sc-enabled #inbox-popup {
   border: 1px solid var(--sc-border);
@@ -1083,6 +1085,78 @@ html.sc-enabled #inbox-popup :is([class*="_subject"], [class*="_body"]) {
 }
 html.sc-enabled #inbox-popup [class*="_empty"]:not([class*="_empty"] *) {
   padding: 12px 14px;
+}
+html.sc-enabled #inbox-popup {
+  --inbox-text-second: var(--sc-text-muted);
+  --inbox-tile-surface: var(--sc-surface-sunken);
+  --inbox-person: var(--sc-selected-fg);
+  --inbox-person-surface: var(--sc-selected-bg);
+  & [class*="_heading"] {
+    font: 600 15px / 1.4 var(--sc-font);
+  }
+  & [class*="_actions"]:not(button) {
+    padding-left: 14px;
+  }
+  & [class*="_row"] {
+    padding: 10px 12px 10px 14px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--sc-divider);
+  }
+  & :is([class*="_link"], [class*="_groupLink"], [class*="_more"]) {
+    border-radius: 0;
+  }
+  & :is([class*="_link"], [class*="_groupLink"], [class*="_more"]):hover {
+    background: var(--sc-row-hover);
+  }
+  & [class*="_tile"] {
+    box-sizing: border-box;
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+  }
+  /* Unread: Songsterr's dot becomes a bar on the window's edge, as tall as
+     the notification, or as its own line within a group (those lines start
+     50px in: row padding + icon + gap - their own 6px overhang). */
+  & [class*="_unread"] {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    height: auto;
+    border-radius: 0;
+    background: var(--sc-accent);
+  }
+  & :is([class*="_groupLink"], [class*="_more"]) [class*="_unread"] {
+    top: 0;
+    left: -50px;
+  }
+  /* A comment someone wrote */
+  & [class*="_quote"] {
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+  }
+  /* "New tab" on a failed one; "Refresh" when the list didn't load */
+  & :is([class*="_main"] > [class*="_buttonThin"], [class*="_bottomButtonWrapper"] > a) {
+    border: 1px solid var(--sc-border);
+    border-radius: var(--sc-radius);
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    color: var(--sc-text);
+    &:hover {
+      background: var(--sc-btn-bg-hover);
+    }
+    &:active {
+      background: var(--sc-btn-pressed);
+      box-shadow: var(--sc-bevel-pressed);
+    }
+  }
+  /* How many in a group, and "Moderator": the look in tags.look */
+  & [class*="_count"] {
+    display: inline-block;
+    min-width: 16px;
+    vertical-align: 1px;
+    background: var(--sc-surface-raised);
+    color: var(--sc-text);
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -2677,6 +2751,156 @@ html.sc-enabled #tablature button[class*="_addLyricsButton"] {
 }
 
 /* ---------------------------------------------------------------------------
+ * menus.details: "Edit tab details" (a click on the title or artist while
+ * editing), its twin "Creating and editing a copy" and "Add track" / "Edit
+ * track" (menus.addTrack below): fields in Songsterr's shared window frame. Same title strip, sunken
+ * fields and bevelled buttons as Edit lyrics. The label sits on top of its
+ * field, so a field keeps its size and padding.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled :is(#rename-form, #copy-tab-form, [data-tab-control="add-track"]) {
+  & [class*="_popup"] {
+    border: 1px solid var(--sc-border);
+    border-radius: 0;
+    background: var(--sc-surface);
+    box-shadow: var(--sc-elev);
+    color: var(--sc-text);
+    font-family: var(--sc-font);
+  }
+  & [class*="_header"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: calc(var(--sc-ctl-h) + 4px);
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--sc-border);
+    border-radius: 0;
+    background: var(--sc-toolbar-bg);
+    box-shadow: inset 0 1px 0 var(--sc-highlight);
+  }
+  & [class*="_title"]:is(h2) {
+    color: var(--sc-text);
+    font: 600 15px / 1.2 var(--sc-font);
+    text-transform: none;
+  }
+  & [class*="_popup"] > [class*="_body"] {
+    margin-top: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  & :is([class*="_bodyResult"], [class*="_text"]:is(p)) {
+    font: 400 14px / 1.45 var(--sc-font);
+    text-wrap: pretty;
+  }
+  & [class*="_field"] :is(input, textarea) {
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-surface-sunken);
+    box-shadow: inset 0 1px 2px var(--sc-shade);
+    color: var(--sc-text);
+    font-family: var(--sc-font);
+    font-weight: 400;
+    &:focus {
+      border-color: var(--sc-focus);
+    }
+  }
+  & [class*="_field"] > label, & [class*="_field"] [class*="_label"] {
+    color: var(--sc-text-muted);
+    font-family: var(--sc-font);
+    font-weight: 400;
+  }
+  & [class*="_fieldError"] {
+    & :is(input, textarea) {
+      border-color: var(--error);
+    }
+    & [class*="_label"] {
+      color: var(--error);
+    }
+  }
+  & [class*="_footer"] {
+    padding: 16px 20px 18px;
+  }
+  & [class*="_actions"] > button {
+    box-sizing: border-box;
+    height: 30px;
+    padding: 0 14px;
+    font: 500 13px / 1 var(--sc-font);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * menus.addTrack: the rest of "Add track" / "Edit track". Flat dark selects
+ * and icon tiles with accent arrows -> the bevelled drop-down buttons of the
+ * video panel, neutral icons; the rounded AI note -> a framed square.
+ * Songsterr computes this window's height: keep the total the same.
+ * ------------------------------------------------------------------------- */
+/* 6px less than the other windows: our title strip is that much taller. */
+html.sc-enabled:not(#sc-specificity) [data-tab-control="add-track"] [class*="_popup"] > [class*="_footer"] {
+  padding-block: 13px 15px;
+}
+html.sc-enabled #add-track-body {
+  /* Arrows and icons (not in the error line: its links keep their color) */
+  & :is([class*="_group"], [class*="_details"], [class*="_transcriptionOptions"], [role="group"]) {
+    --link-color: var(--sc-icon);
+    --link-color-active: var(--sc-text);
+  }
+  & button:is([class*="_chosenValue"], [class*="_tuningDetailsButton"], [class*="_playButton"], #instrument-search-toggle, [class*="_tuningDecreaseButton"], [class*="_tuningIncreaseButton"]) {
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    &:not(:disabled):hover {
+      background: var(--sc-btn-bg-hover);
+    }
+    &:not(:disabled):active {
+      background: var(--sc-btn-pressed);
+      box-shadow: var(--sc-bevel-pressed);
+    }
+    &:disabled {
+      box-shadow: none;
+    }
+  }
+  /* Playing the preview, search open */
+  & button:is([class*="_playButtonActive"], #instrument-search-toggle[class*="_buttonActive"]) {
+    border-color: var(--sc-accent-border);
+    background: var(--sc-accent-bg);
+    &:not(:disabled):is(:hover, :active) {
+      background: var(--sc-accent-bg-hover);
+    }
+    & svg {
+      fill: var(--sc-on-accent);
+    }
+  }
+  & :is([class*="_chosenValue"] [class*="_placeholder"], [class*="_tuningDetailsButton"] > span) {
+    height: 30px;   /* inside the border */
+    font: 500 14px / 20px var(--sc-font);
+  }
+  & [class*="_tuningDetailsButton"] > [class*="_arrow"] {
+    top: 12px;   /* counted from inside the button's border */
+  }
+  & [class*="_itemTitle"] {
+    font: 500 14px / 1 var(--sc-font);
+  }
+  & [class*="_dropdown"] input {
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    box-shadow: inset 0 1px 2px var(--sc-shade);
+    font: 400 14px / 20px var(--sc-font);
+  }
+  & [class*="_aiTuningWarning"] {
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    padding: 9px 11px;
+    box-shadow: inset 0 1px 0 var(--sc-highlight);
+    font: 500 12px / 16px var(--sc-font);
+  }
+  & [class*="_tuningControls"] button {
+    border-radius: 0;
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * menus.fretboard: the Fretboard window (editor): a square window with a
  * hairline, square board outline, theme font on the labels, icon-colored gear
  * (Songsterr's was always green; accent on hover / open), the square x of the
@@ -3001,6 +3225,7 @@ html.sc-enabled :is(
   span[class*="_versionDate"]:not([class*="_versionDateContainer"]),
   [class*="_speedSliderBubble"]
 ),
+html.sc-enabled #inbox-popup [class*="_row"] :is([class*="_count"], [class*="_badge"]),
 html.sc-enabled #tablist :is([class$="_badge"], [class*="_badge "]),
 html.sc-enabled #controls [id^="control-"] :is([class$="_badge"], [class*="_badge "]):not([class*="_date"]) {
   box-sizing: border-box;

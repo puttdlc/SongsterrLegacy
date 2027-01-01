@@ -53,7 +53,6 @@ html.sc-enabled:not(#sc-specificity) {
   --filter-shadow:  0 0 0 1px var(--sc-border), var(--sc-elev);
   --alert-shadow:   0 0 0 1px var(--sc-border), var(--sc-elev);
   --notification-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
-  --e-popup-drop-down-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
   --diff-line-pair-controls-shadow: 0 0 0 1px var(--sc-border), var(--sc-elev);
   --logo-shadow: var(--sc-elev);
 
