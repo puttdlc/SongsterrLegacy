@@ -675,9 +675,11 @@ html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="
 /* Submit buttons (Print, the mixer's "Add track" link in the editor ...):
    flat accent slab -> the bevelled accent button of the Classic play button.
    The inbox's "Mark all as read" was one until January 2027; Songsterr made it
-   a plain action button. [id=...], not #: the nested rules share its weight. */
+   a plain action button. "Done" in My tabs' Select mode is a text link there.
+   [id...], not # or main: the nested rules share the heaviest one's weight. */
 html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"],
-html.sc-enabled [id="inbox-popup"] button[class*="_actionsButtonThin"] {
+html.sc-enabled [id="inbox-popup"] button[class*="_actionsButtonThin"],
+html.sc-enabled [id^="panel-"] button[data-selection-done] {
   border: 1px solid var(--sc-accent-border);
   border-radius: var(--sc-radius);
   background: var(--sc-accent-shine);
@@ -698,6 +700,17 @@ html.sc-enabled [id="inbox-popup"] button[class*="_actionsButtonThin"] {
     box-shadow: none;
     color: var(--sc-text-muted);
     opacity: 0.7;
+  }
+}
+
+/* ... and sized like "Add to playlist" / "Remove" beside it (phones: Songsterr's
+   44px min-height wins). */
+html.sc-enabled [id^="panel-"] button[data-selection-done] {
+  height: 26px;
+  padding: 0 15px;
+  line-height: 24px;
+  &:is(:hover, :active) {
+    text-decoration: none;
   }
 }
 
