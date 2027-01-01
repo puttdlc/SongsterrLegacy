@@ -198,23 +198,32 @@ html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wr
 }
 
 /* ---------------------------------------------------------------------------
- * panels.rows: song lists (search results, favourites, playlists ...)
- * Flat rows, hairline separated; current song gets a left accent bar.
- * Segmented-control tabs also carry aria-selected, so they are excluded.
+ * panels.rows: song lists (Search and My tabs). Each song in its own
+ * sunken box; the one that is open gets the selected look with an accent bar.
+ * In Select mode the box is the row around the checkbox and the song
+ * (`_desktopSelectionRow`), so the song inside it has none.
  * ------------------------------------------------------------------------- */
-html.sc-enabled main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"]) {
-  border-radius: 0;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--sc-divider);
-}
-html.sc-enabled main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"], [aria-selected="true"]):hover {
-  background-color: var(--sc-row-hover);
-}
-html.sc-enabled main[id^="panel-"] a[aria-selected="true"]:not([class*="_groupItem"]),
-html.sc-enabled main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"])[class*="_active"] {
-  background-color: var(--sc-selected-bg);
-  box-shadow: inset 3px 0 0 var(--sc-accent);
+html.sc-enabled main[id^="panel-"] :is([data-song], [class*="_desktopSelectionRow"], [data-list="contributions"] > *):not([class*="_desktopSelectionRow"] > *) {
+  box-sizing: border-box;
+  margin-bottom: 6px;
+  border: 1px solid var(--sc-border);
+  border-radius: var(--sc-radius);
+  box-shadow: inset 0 1px 2px var(--sc-shade);
+  &:not([class*="_removal"]) {
+    background-color: var(--sc-surface-sunken);
+  }
+  &:not([class*="_removal"]):is(:hover, :focus-within, [class*="_focused"], [class*="_selected"]) {
+    background-color: var(--sc-surface-raised);   /* --sc-row-hover hardly shows on a light box */
+  }
+  &:not([class*="_removal"]):is([class*="_active"], [data-active="true"]) {
+    background-color: var(--sc-selected-bg);
+    box-shadow: inset 3px 0 0 var(--sc-accent);
+  }
+  /* An empty checkbox is sunken too: lighter here, or it can't be seen */
+  & [class*="_checkboxInput"]:not(:checked) + * [class*="_marker"]:not([class*="_markerWrapper"]) {
+    border-color: var(--sc-text-muted);
+    background: var(--sc-surface-raised);
+  }
 }
 
 /* ---------------------------------------------------------------------------
