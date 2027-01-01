@@ -3045,6 +3045,125 @@ html.sc-enabled [class*="_popup"] > [class*="_body"] {
 }
 
 /* ---------------------------------------------------------------------------
+ * menus.playlistPicker: "Add to playlist" in My tabs' Select mode, a small
+ * window under its button (`_anchoredDialog`; `_mobileDialog`, centered with
+ * the shared title strip, on phones). Title strip, playlists as rows, "New
+ * playlist" and the progress line under them, all on one left edge.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled [role="dialog"]:is([class*="_anchoredDialog"], [class*="_mobileDialog"]) {
+  --sc-edge: 12px;
+  font-family: var(--sc-font);
+  & [class*="_content"] {
+    padding-top: 0;
+  }
+  & [class*="_content"] > h2[class*="_title"] {
+    flex: none;
+    box-sizing: border-box;
+    padding: 8px var(--sc-edge);
+    border-bottom: 1px solid var(--sc-border);
+    background: var(--sc-toolbar-bg);
+    box-shadow: inset 0 1px 0 var(--sc-highlight);
+    color: var(--sc-text);
+    font: 600 13px/1.2 var(--sc-font);
+    letter-spacing: 0;
+  }
+  & :is([class*="_count"], [class*="_feedback"]) {
+    padding: 8px var(--sc-edge);
+    color: var(--sc-text-muted);
+    font: 400 12px/1.35 var(--sc-font);
+  }
+  & [class*="_count"] {
+    border-bottom: 1px solid var(--sc-divider);
+  }
+  & [class*="_feedback"] {
+    border-top: 1px solid var(--sc-divider);
+  }
+  & [class*="_destinations"] {
+    flex: none;
+    max-height: 165px;
+    margin: 0;
+  }
+  & [class*="_content"] button[class*="_destination"],
+  & [class*="_content"] button[class*="_newPlaylist"] {
+    width: 100%;
+    min-height: 32px;
+    padding: 6px var(--sc-edge);
+    border-radius: 0;
+    font: 600 13px/1.3 var(--sc-font);
+    text-decoration: none;
+    &:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+      background: var(--sc-row-hover);
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+  & [class*="_content"] button[class*="_destination"] {
+    border-bottom: 1px solid var(--sc-divider);
+    &, &:not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+      color: var(--sc-text);
+    }
+  }
+  & [class*="_destinationStatus"] {
+    color: var(--sc-text-muted);
+    font-size: 11px;
+    font-weight: 400;
+  }
+  & [class*="_content"] button[class*="_newPlaylist"] {
+    gap: 8px;
+    min-height: 36px;
+    &:disabled {
+      color: var(--sc-text);
+    }
+  }
+  & [class*="_createForm"] {
+    gap: 10px;
+    padding: 12px var(--sc-edge);
+  }
+  & [class*="_field"] {
+    margin-bottom: 0;
+  }
+  & [class*="_field"] > input {
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-surface-sunken);
+    box-shadow: inset 0 1px 2px var(--sc-shade);
+    color: var(--sc-text);
+    font-family: var(--sc-font);
+    font-size: 14px;
+    font-weight: 400;
+    padding-inline: 10px;
+    &:focus {
+      border-color: var(--sc-focus);
+    }
+  }
+  & [class*="_field"] > label {
+    left: 11px;
+    color: var(--sc-text-muted);
+    font-family: var(--sc-font);
+    font-weight: 400;
+  }
+  & [class*="_createForm"] > button {
+    height: 30px;
+    font: 600 13px/28px var(--sc-font);
+  }
+}
+/* Phones: larger rows and edges, to touch */
+html.sc-enabled [role="dialog"][class*="_mobileDialog"] {
+  --sc-edge: 20px;
+  & [class*="_content"] button:is([class*="_destination"], [class*="_newPlaylist"]) {
+    min-height: 44px;
+  }
+  & [class*="_field"] > input {
+    font-size: 16px;   /* below 16px, iPhones zoom in on the field */
+  }
+  & [class*="_createForm"] > button {
+    height: 44px;
+    line-height: 42px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * menus.details: "Edit tab details" (a click on the title or artist while
  * editing), its twin "Creating and editing a copy" and "Add track" / "Edit
  * track" (menus.addTrack below): fields in Songsterr's shared window frame. Same title strip, sunken
