@@ -205,10 +205,27 @@ html.sc-enabled main[id^="panel-"] button[class*="_button"]:is(:is(#favorites-wr
  * ------------------------------------------------------------------------- */
 html.sc-enabled main[id^="panel-"] :is([data-song], [class*="_desktopSelectionRow"], [data-list="contributions"] > *):not([class*="_desktopSelectionRow"] > *) {
   box-sizing: border-box;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   border: 1px solid var(--sc-border);
   border-radius: var(--sc-radius);
   box-shadow: inset 0 1px 2px var(--sc-shade);
+  /* 3px less above and below: gap and border included, a song takes the same
+     62px as Songsterr's, so as many fit on the screen */
+  &:is(a),
+  & > a {
+    min-height: 0;
+    padding-block: 8px;
+  }
+  /* Phones: 56px, and 48px in Select mode */
+  @media (width < 650px) or ((height < 480px) and (width < 990px) and (orientation: landscape)) {
+    &:is(a),
+    & > a {
+      padding-block: 5px;
+    }
+    &[class*="_selectionRow"] > label {
+      min-height: 42px;
+    }
+  }
   &:not([class*="_removal"]) {
     background-color: var(--sc-surface-sunken);
   }
