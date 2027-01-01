@@ -2751,6 +2751,88 @@ html.sc-enabled #tablature button[class*="_addLyricsButton"] {
 }
 
 /* ---------------------------------------------------------------------------
+ * menus.windows: the frame of Songsterr's editor windows and questions (Bend,
+ * Time Signature, Tuning, "Fix bars?", Publish ... about 50 of them, one
+ * component): `_popup` > `_header` > h2 `_title`, `_body`, `_footer` >
+ * `_actions`. Title strip instead of small capitals, 30px buttons. Some
+ * windows are sized by Songsterr's script, so the footer gives back what the
+ * strip takes and the total stays the same. Frame color, edge and radius come
+ * from the variables in base.css.
+ * ------------------------------------------------------------------------- */
+html.sc-enabled [class*="_popup"] > :is([class$="_header"], [class*="_header "]):not(#help-menu *, [data-tab-control="tuner"] *) {
+  /* badge | title | buttons: the sides only as wide as what they hold */
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) auto minmax(min-content, 1fr);
+  align-items: center;
+  box-sizing: border-box;
+  min-height: calc(var(--sc-ctl-h) + 4px);
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--sc-border);
+  border-radius: 0;
+  background: var(--sc-toolbar-bg);
+  box-shadow: inset 0 1px 0 var(--sc-highlight);
+  & > h2[class*="_title"] {
+    color: var(--sc-text);
+    font: 600 15px / 1.2 var(--sc-font);
+    text-transform: none;
+    text-wrap: balance;
+  }
+  & + [class*="_body"] {
+    margin-top: 0;
+    border-radius: 0;
+  }
+  & ~ [class*="_footer"] {
+    padding-block: 13px 15px;
+  }
+}
+html.sc-enabled [class*="_popup"] > [class*="_footer"] > [class*="_actions"] > :is(button, a) {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 14px;
+  font: 500 13px / 1 var(--sc-font);
+}
+html.sc-enabled [class*="_popup"] > [class*="_body"] {
+  & > [class*="_text"]:is(span) {
+    font: 400 14px / 1.45 var(--sc-font);
+    text-wrap: pretty;
+  }
+  /* Drop-downs and the small play button: the bevelled buttons of the video
+     panel, neutral arrows; accent while the preview plays. */
+  & button:is([class*="_chosenValue"], [class*="_tuningDetailsButton"], [class*="_playButton"]) {
+    --link-color: var(--sc-icon);
+    --link-color-active: var(--sc-text);
+    border: 1px solid var(--sc-border);
+    border-radius: 2px;
+    background: var(--sc-btn-bg);
+    box-shadow: var(--sc-bevel);
+    &:not(:disabled):hover {
+      background: var(--sc-btn-bg-hover);
+    }
+    &:not(:disabled):active {
+      background: var(--sc-btn-pressed);
+      box-shadow: var(--sc-bevel-pressed);
+    }
+    &:disabled {
+      box-shadow: none;
+    }
+  }
+  & button[class*="_playButtonActive"] {
+    border-color: var(--sc-accent-border);
+    background: var(--sc-accent-bg);
+    &:not(:disabled):is(:hover, :active) {
+      background: var(--sc-accent-bg-hover);
+    }
+    & svg {
+      fill: var(--sc-on-accent);
+    }
+  }
+  & [class*="_chosenValue"] [class*="_placeholder"] {
+    height: 30px;   /* inside the border */
+    font: 500 14px / 20px var(--sc-font);
+  }
+}
+
+/* ---------------------------------------------------------------------------
  * menus.details: "Edit tab details" (a click on the title or artist while
  * editing), its twin "Creating and editing a copy" and "Add track" / "Edit
  * track" (menus.addTrack below): fields in Songsterr's shared window frame. Same title strip, sunken
