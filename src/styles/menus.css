@@ -282,8 +282,11 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) button:is([class*="_cho
 }
 html.sc-enabled main[id^="panel-"] button[class*="_toggleWithDefault"] {
   --filter-name: var(--sc-icon);
+  background: var(--sc-filter-bg);
+  box-shadow: var(--sc-filter-shadow);
   &:not(:disabled):is(:hover, [aria-expanded="true"]) {
     --filter-name: var(--sc-text);
+    background: var(--sc-filter-bg-hover);
   }
   justify-content: center;
   height: 30px;
