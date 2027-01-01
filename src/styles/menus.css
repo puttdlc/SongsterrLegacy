@@ -568,19 +568,19 @@ html.sc-enabled button:has(> svg[class*="_icon "]:is([class*="_iconMinus"], [cla
 
 /* Plain action buttons in the player's windows (Download formats, History
    "Comment" ...): flat dark pills -> bevelled buttons. Submit buttons
-   (Print) keep the accent fill. */
+   (Print) and the inbox's "Mark all as read" keep the accent fill. */
 html.sc-enabled :is([role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) button:is([class*="_actionsButton"], [class*="_editorButton"]) {
-  &:not([class*="_buttonSubmit"]) {
+  &:not([class*="_buttonSubmit"], [id="inbox-popup"] *) {
     border: 1px solid var(--sc-border);
     border-radius: var(--sc-radius);
     background: var(--sc-btn-bg);
     box-shadow: var(--sc-bevel);
     color: var(--sc-text);
   }
-  &:not([class*="_buttonSubmit"]):not(:disabled):hover {
+  &:not([class*="_buttonSubmit"], [id="inbox-popup"] *):not(:disabled):hover {
     background: var(--sc-btn-bg-hover);
   }
-  &:not([class*="_buttonSubmit"]):not(:disabled):active {
+  &:not([class*="_buttonSubmit"], [id="inbox-popup"] *):not(:disabled):active {
     background: var(--sc-btn-pressed);
     box-shadow: var(--sc-bevel-pressed);
   }
@@ -673,8 +673,11 @@ html.sc-enabled main[id^="panel-"] :is(button, a)[class*="_button"]:is([class*="
 }
 
 /* Submit buttons (Print, the mixer's "Add track" link in the editor ...):
-   flat accent slab -> the bevelled accent button of the Classic play button. */
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"] {
+   flat accent slab -> the bevelled accent button of the Classic play button.
+   The inbox's "Mark all as read" was one until January 2027; Songsterr made it
+   a plain action button. [id=...], not #: the nested rules share its weight. */
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"], [id="audio-upload-modal-content"], [class*="_sidebar"]) :is(button, a)[class*="_buttonSubmit"],
+html.sc-enabled [id="inbox-popup"] button[class*="_actionsButtonThin"] {
   border: 1px solid var(--sc-accent-border);
   border-radius: var(--sc-radius);
   background: var(--sc-accent-shine);
@@ -1166,8 +1169,9 @@ html.sc-enabled #inbox-popup {
     border-radius: var(--sc-radius);
   }
   /* Unread: Songsterr's dot becomes a bar on the window's edge, as tall as
-     the notification, or as its own line within a group (those lines start
-     50px in: row padding + icon + gap - their own 6px overhang). */
+     the whole notification. In a group each unread line has its own dot;
+     with the lines unpositioned they all land on the row, as one bar (which
+     lines are unread still shows in their text). */
   & [class*="_unread"] {
     top: 0;
     bottom: 0;
@@ -1177,9 +1181,12 @@ html.sc-enabled #inbox-popup {
     border-radius: 0;
     background: var(--sc-accent);
   }
-  & :is([class*="_groupLink"], [class*="_more"]) [class*="_unread"] {
-    top: 0;
-    left: -50px;
+  & :is([class*="_groupLink"], [class*="_more"]) {
+    position: static;
+    & [class*="_unread"] {
+      top: 0;
+      left: 0;
+    }
   }
   /* A comment someone wrote */
   & [class*="_quote"] {
