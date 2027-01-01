@@ -252,14 +252,14 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) [class*="_group"] > [da
 /* ---------------------------------------------------------------------------
  * menus.dropdowns: drop-downs on pages and in windows: bevelled buttons.
  *   `_chosenValue`        value + arrow (New tab's AI settings, Language ...)
- *   `_toggleWithDefault`  icon + arrow, the chosen value under the icon
- *                         (Search / My tabs filters, the playlist sort)
  *   `_advToggle`          "Show settings" on New tab
+ * The list filters (`_toggleWithDefault`: Search, My tabs, the playlist sort)
+ * stay bare icons on purpose: they were boxed once and taken out again.
  * ------------------------------------------------------------------------- */
 html.sc-enabled main[id^="panel-"] [role="combobox"] {
   border-radius: 2px;
 }
-html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) button:is([class*="_chosenValue"], [class*="_toggleWithDefault"], [class*="_advToggle"]) {
+html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) button:is([class*="_chosenValue"], [class*="_advToggle"]) {
   --link-color: var(--sc-icon);
   --link-color-active: var(--sc-text);
   border: 1px solid var(--sc-border);
@@ -278,53 +278,6 @@ html.sc-enabled :is(main[id^="panel-"], [role="dialog"]) button:is([class*="_cho
   }
   & [class*="_placeholder"] {
     max-height: 100%;   /* inside the border (some are only as tall as their text) */
-  }
-}
-html.sc-enabled main[id^="panel-"] button[class*="_toggleWithDefault"] {
-  --filter-name: var(--sc-icon);
-  background: var(--sc-filter-bg);
-  box-shadow: var(--sc-filter-shadow);
-  &:not(:disabled):is(:hover, [aria-expanded="true"]) {
-    --filter-name: var(--sc-text);
-    background: var(--sc-filter-bg-hover);
-  }
-  justify-content: center;
-  height: 30px;
-  &:focus-visible {
-    outline-offset: 1px;   /* was 8px, around a bare icon */
-  }
-}
-/* The playlist sort, over the list of playlists: arrow on the right. */
-html.sc-enabled main[id^="panel-"] button[class*="_toggleWithDefault"][class*="_layouthorizontal"] {
-  padding: 0 8px;
-  & > [class*="_filter"] {
-    flex: 1;
-    justify-content: space-between;
-  }
-}
-/* Filters: one height with or without a value, the outer two in line with the
-   list's edges. On phones Songsterr spreads them over the row itself. */
-@media not ((width < 650px) or ((height < 480px) and (width < 990px) and (orientation: landscape))) {
-  html.sc-enabled main[id^="panel-"] #song-list-header {
-    & > [class*="_header"] {
-      padding-inline: 0;
-    }
-    & [class*="_cell"]:first-child {
-      justify-content: flex-start;
-    }
-    & [class*="_cell"]:last-child {
-      justify-content: flex-end;
-    }
-    & button[class*="_toggleWithDefault"] {
-      width: auto;
-      min-width: 62px;
-      height: 34px;
-      padding: 0 8px;
-    }
-    & [class*="_cell"]:first-child [class*="_scroll"] {
-      left: 0;
-      transform: none;
-    }
   }
 }
 
