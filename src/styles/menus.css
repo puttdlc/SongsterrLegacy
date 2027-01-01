@@ -125,6 +125,31 @@ html.sc-enabled main[id^="panel-"] #song-list-header {
   border-bottom: 1px solid var(--sc-divider);
 }
 
+/* panels.top: the same space above the title / search field on every page:
+   20px to the field, like Search, whose row (45px, things centered in it, 5px
+   below) My tabs gets here. Its tabs and filters are pinned under that row at
+   fixed heights: row 52px, + tabs 52px (Songsterr: 72 + 52; whole multiples
+   of 4px, see the panel's padding above). Phones have their own layout. */
+@media (width >= 650px) and ((height >= 480px) or (width >= 990px)) {
+  html.sc-enabled main[id^="panel-"] :is(#favorites-wrap, #mytabs-wrap, #playlists-wrap) {
+    & [class*="_searchContainer"] {
+      align-items: center;
+      height: 45px;
+      margin-bottom: 7px;
+    }
+    & [class*="_scrollArea"] > [class*="_group"] {
+      top: 52px;
+    }
+    & [class*="_scrollArea"] [class*="_header"]:not([class*="_header"] *) {
+      top: 104px;
+    }
+  }
+  html.sc-enabled main[id^="panel-"][class*="_mainPanel"]:not(#panel-search, #panel-favorites) > [class*="_wrap"] > [class*="_content"] {
+    min-height: calc(100% - 8px);
+    padding-top: 8px;
+  }
+}
+
 /* The bars that stay put while a list scrolls (title + search, the My tabs
    groups, the filters) sit edge to edge, and the topmost edge to edge with
    the scroll area. On fractional display scales or scroll positions the
