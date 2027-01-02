@@ -41,7 +41,7 @@
     videoCollapsed: false,  // Classic / Legacy: synced-video panel slid off to the right
     keepOpen: true,         // Fusion: undo Songsterr folding the player on its own
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
-    gradients: true,        // false = buttons and title strips filled flat, bevels kept (tokens.css)
+    gradients: false,       // false = buttons and title strips filled flat, bevels kept (tokens.css)
     noteFlash: false,       // experimental: tab numbers flash during playback (page-flash.js)
     flashLyrics: true,      // Note flash: the words under the tab too
     immerse: false,         // experimental: a button on the page that zooms in on the bars being played (page-immerse.js)

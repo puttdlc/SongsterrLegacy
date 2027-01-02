@@ -24,7 +24,7 @@
     videoCollapsed: false,
     keepOpen: true,
     animations: true,
-    gradients: true,
+    gradients: false,
     noteFlash: false,
     flashLyrics: true,
     immerse: false,
