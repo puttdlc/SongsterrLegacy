@@ -326,13 +326,14 @@ html.sc-enabled:not(#sc-specificity).sc-logo-dark #logo {
   --sc-logo-from: #ffffff;
   --sc-logo-mix: 80%;
 }
-/* The box follows the color theme: Blue keeps Songsterr's own gradient
-   (light to brand blue), Green / Red / Custom sweep into the accent color,
+/* The box follows the color theme: every color sweeps into itself (Songsterr's
+   own blue is duller than ours on the dark page, brighter on the light one),
    Off is a neutral slate. The stops are those of Songsterr's gradient. The sweep starts dark in the dark theme and light
    in the light one (--sc-logo-from / --sc-logo-mix in tokens.css). Gradient
    Off fills it with the theme color itself. */
-html.sc-enabled:is(.sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {
-  --logo-bg: linear-gradient(92deg, color-mix(in srgb, var(--sc-accent-base) var(--sc-logo-mix), var(--sc-logo-from)) 0.26%, var(--sc-accent-base) 99.91%);
+html.sc-enabled:is(.sc-accent-blue, .sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {
+  --sc-logo-color: var(--sc-accent-base, var(--sc-accent));   /* Blue has no base */
+  --logo-bg: linear-gradient(92deg, color-mix(in srgb, var(--sc-logo-color) var(--sc-logo-mix), var(--sc-logo-from)) 0.26%, var(--sc-logo-color) 99.91%);
 }
 html.sc-enabled.sc-accent-off #logo {
   --logo-bg: linear-gradient(92deg, color-mix(in srgb, #4b4f58 var(--sc-logo-mix), var(--sc-logo-from)) 0.26%, #4b4f58 99.91%);
