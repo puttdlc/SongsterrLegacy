@@ -136,6 +136,7 @@
       title:    { sel: 'main[id^="panel-"] h1', tier: 'id', note: '"Search tabs" / "My tabs" heading.' },
       field:    { sel: 'main[id^="panel-"] input[placeholder]', tier: 'id', note: 'Search / filter text field.' },
       tunings:  { sel: '#filterByTuningSelect-suggestions', tier: 'id', note: 'Open tuning filter list (ul of li[role=option]; a li[role=separator] heading). content.js puts #sc-tuning-filter before it.' },
+      songNames: { sel: 'main[id^="panel-"] [data-field="name"]', tier: 'data', note: 'Song titles in Search and My tabs. content.js (syncBrackets) paints what is in brackets; the artist has data-field="artist", phone Select rows only _selectionName > span.' },
       rows:     { sel: 'main[id^="panel-"] a[aria-selected]:not([class*="_groupItem"])', tier: 'aria', note: 'Song rows; aria-selected="true" = current song. The 2026-12 build has no such links: its rows are a[data-id][data-active].' },
       segments: { sel: '[class*="_group"]:has(> [class*="_groupItem"])', tier: 'stem', note: 'Segmented groups (Favorites / Contributions / Playlists).' }
     },

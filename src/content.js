@@ -264,6 +264,7 @@
     syncKeepOpen();
     syncWelcome();
     marksDirty = true;   // the skin may have just come on: mark what is already there
+    bracketsDirty = true;
     placePopups();
     schedule();
     try {
@@ -873,7 +874,52 @@
       placeClassicPopups();
       syncVideoToggle();
       syncTuningFilter();
+      syncBrackets();
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Song lists (selectors.js: panels.songNames): anything in brackets, e.g.
+  // "(Revised)" or "(feat. ...)", is painted in the muted text color
+  // (menus.css ::highlight(sc-brackets)). Like the tuning filter's matches it
+  // leaves Songsterr's text nodes alone.
+  // ---------------------------------------------------------------------------
+  const SONG_NAMES = 'main[id^="panel-"] :is([data-field="name"], [data-field="artist"], [class*="_selectionName"] span)';
+  let bracketsDirty = true;   // set by the observer
+
+  // [from, to] of every bracketed part; brackets inside brackets belong to the
+  // outer pair, and one that is never closed doesn't count.
+  function bracketParts(text) {
+    const parts = [];
+    const open = [];
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '(' || text[i] === '\uff08') open.push(i);
+      else if ((text[i] === ')' || text[i] === '\uff09') && open.length) {
+        const from = open.pop();
+        while (parts.length && parts[parts.length - 1][0] > from) parts.pop();
+        parts.push([from, i + 1]);
+      }
+    }
+    return parts;
+  }
+
+  function syncBrackets() {
+    if (!bracketsDirty || !settings.enabled || typeof Highlight !== 'function') return;
+    bracketsDirty = false;
+    const ranges = [];
+    for (const el of document.querySelectorAll(SONG_NAMES)) {
+      for (const node of el.childNodes) {
+        if (node.nodeType !== Node.TEXT_NODE) continue;
+        for (const [from, to] of bracketParts(node.data)) {
+          const range = document.createRange();
+          range.setStart(node, from);
+          range.setEnd(node, to);
+          ranges.push(range);
+        }
+      }
+    }
+    if (ranges.length) CSS.highlights.set('sc-brackets', new Highlight(...ranges));
+    else CSS.highlights.delete('sc-brackets');
   }
 
   // ---------------------------------------------------------------------------
@@ -1761,10 +1807,16 @@
 
   // 3. Safety net + upkeep triggers.
   new MutationObserver((records) => {
+    // Text written into an existing row (a list that was sorted or searched)
+    const texts = records.filter((r) => r.type === 'characterData');
+    if (texts.some((r) => r.target.parentElement?.matches(SONG_NAMES))) bracketsDirty = true;
+    else if (texts.length === records.length) return;
     for (const r of records) {
+      if (r.type === 'characterData') continue;
       // (the notation's lazily loaded lines churn while scrolling and hold nothing we mark)
       if (r.type === 'childList' ? !r.target.closest('#tablature') : hasStem(r.target, '_groupItem')) {
         marksDirty = true;
+        bracketsDirty = true;
         break;
       }
     }
@@ -1774,6 +1826,7 @@
     attributes: true,
     attributeFilter: ['class', 'data-ready', 'data-plus'],
     childList: true,
+    characterData: true,
     subtree: true
   });
   window.addEventListener('popstate', schedule);
