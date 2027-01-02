@@ -296,11 +296,11 @@ html.sc-enabled #logo svg {
     color: var(--sc-logo-ink);
     filter: drop-shadow(0 0 1px var(--sc-logo-line));
   }
-  html.sc-enabled.sc-accent-custom:is(.sc-theme-dark, .sc-theme-auto[color-scheme="dark"]):not(.sc-flat) #logo svg {
+  html.sc-enabled.sc-accent-custom:is(.sc-theme-dark, .sc-theme-auto[color-scheme="dark"]):not(.sc-logo-flat) #logo svg {
     --sc-logo-turn: 0.87;
   }
   @media (prefers-color-scheme: dark) {
-    html.sc-enabled.sc-accent-custom.sc-theme-auto:not([color-scheme="light"], .sc-flat) #logo svg {
+    html.sc-enabled.sc-accent-custom.sc-theme-auto:not([color-scheme="light"], .sc-logo-flat) #logo svg {
       --sc-logo-turn: 0.87;
     }
   }
@@ -329,8 +329,8 @@ html.sc-enabled:not(#sc-specificity).sc-logo-dark #logo {
 /* The box follows the color theme: every color sweeps into itself (Songsterr's
    own blue is duller than ours on the dark page, brighter on the light one),
    Off is a neutral slate. The stops are those of Songsterr's gradient. The sweep starts dark in the dark theme and light
-   in the light one (--sc-logo-from / --sc-logo-mix in tokens.css). Gradient
-   Off fills it with the theme color itself. */
+   in the light one (--sc-logo-from / --sc-logo-mix in tokens.css). Logo
+   gradient Off fills it with the theme color itself. */
 html.sc-enabled:is(.sc-accent-blue, .sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {
   --sc-logo-color: var(--sc-accent-base, var(--sc-accent));   /* Blue has no base */
   --logo-bg: linear-gradient(92deg, color-mix(in srgb, var(--sc-logo-color) var(--sc-logo-mix), var(--sc-logo-from)) 0.26%, var(--sc-logo-color) 99.91%);
@@ -338,10 +338,10 @@ html.sc-enabled:is(.sc-accent-blue, .sc-accent-green, .sc-accent-red, .sc-accent
 html.sc-enabled.sc-accent-off #logo {
   --logo-bg: linear-gradient(92deg, color-mix(in srgb, #4b4f58 var(--sc-logo-mix), var(--sc-logo-from)) 0.26%, #4b4f58 99.91%);
 }
-html.sc-enabled.sc-flat:is(.sc-accent-blue, .sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {
+html.sc-enabled.sc-logo-flat:is(.sc-accent-blue, .sc-accent-green, .sc-accent-red, .sc-accent-custom) #logo {
   --logo-bg: var(--sc-accent);   /* the theme color itself */
 }
-html.sc-enabled.sc-flat.sc-accent-off #logo {
+html.sc-enabled.sc-logo-flat.sc-accent-off #logo {
   --logo-bg: #4b4f58;            /* the slate the gradient ends on */
 }
 

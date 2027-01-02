@@ -25,6 +25,7 @@
     keepOpen: true,
     animations: true,
     gradients: false,
+    logoGradient: true,
     noteFlash: false,
     flashLyrics: true,
     immerse: false,
@@ -111,8 +112,10 @@
 
   let current = { ...DEFAULTS };
 
-  chrome.storage.sync.get(DEFAULTS).then((stored) => {
-    current = stored;
+  chrome.storage.sync.get(null).then((stored) => {
+    current = { ...DEFAULTS, ...stored };
+    // Up to 0.7.6 Gradient: Off flattened the logo too: it stays that way (as in content.js normalize).
+    if (stored.gradients === false && !('logoGradient' in stored)) current.logoGradient = false;
     render(current);
   });
 
@@ -130,6 +133,8 @@
     // Turning Immerse mode on doesn't zoom in yet: it puts the button on the
     // page, out, and has it explain itself.
     if (input.name === 'immerse' && value) Object.assign(patch, { immerseView: false, immerseHint: true });
+    // Stored together, so an Off from before the logo had its own setting can be told apart.
+    if (input.name === 'gradients') patch.logoGradient = current.logoGradient;
     save(patch);
   });
 
@@ -201,7 +206,7 @@
   // row's legend; the tip is one shared element placed under (or above) it.
   const TIPS = {
     enabled: 'Turns the whole reskin on or off. Off brings back Songsterr’s own look at once, no reload needed.',
-    gradients: 'On: buttons and title bars have a soft top-to-bottom shine. Off: they are filled with a flat color. Their bevelled edges stay either way, so buttons still look raised.',
+    gradients: 'On: buttons and title bars have a soft top-to-bottom shine. Off: they are filled with a flat color. Their bevelled edges stay either way, so buttons still look raised. The logo has its own setting.',
     layout: 'How the player controls are laid out. Fusion: a compact strip docked bottom right. Classic: the older Songsterr player, one full-width bar along the bottom. Legacy: the 2020-era column of icon buttons down the right edge.',
     navLayout: 'Where the site menu (Search, My tabs, Help …) sits. Fusion: docked bottom left, and it can be collapsed. Classic: a bar along the top, each icon above its label. Legacy: the 2020-era sidebar down the left edge.',
     tabLines: 'Thickness of the tab’s string lines and bar lines. Default is Songsterr’s own 1px. Thin is lighter; Thick and Heavy are easier to follow.',
@@ -209,6 +214,7 @@
     accent: 'The accent color of pressed buttons, highlights and the play button. Off: no accent, buttons match the Dark or Light theme. Until you pick one, Classic uses green and the other layouts blue.',
     accentCustom: 'Pick any color for the accent. Its lighter and darker shades are worked out from it.',
     logo: 'Songsterr’s logo, and the word on the “plus” tag, on the color theme. Light: always white. Dark: always near-black. Auto: white, or near-black when the color is too pale for white.',
+    logoGradient: 'On: the box behind Songsterr’s logo fades into your color theme. Off: it is filled with that color.',
     theme: 'Dark or light controls, menus and panels. Auto follows Songsterr’s own theme setting, so the controls and the tab stay in the same scheme.',
     density: 'Size of the player buttons: Compact is 32px tall, Comfortable 38px.',
     animations: 'On: windows, menus and buttons slide and fade. Off: they open and change instantly. The tab and the playback cursor are not affected.',

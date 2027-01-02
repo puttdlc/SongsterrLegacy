@@ -23,7 +23,7 @@ The only data the extension saves is its own settings:
 | Classic bar buttons | spread / icons |
 | Theme, color theme, custom color and logo | choices you make in the popup |
 | Density and tab line thickness | choices you make in the popup |
-| Author line, animations, gradients, Stay open | on / off |
+| Author line, animations, gradients (buttons, logo), Stay open | on / off |
 | Note flash and its color | on / off, color |
 | Immerse mode, its style and button | on / off, pages / side scroll, whether the button's hint is still to be shown |
 | Nav bar, player and video panel | shown / collapsed |

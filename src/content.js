@@ -42,6 +42,7 @@
     keepOpen: true,         // Fusion: undo Songsterr folding the player on its own
     animations: true,       // false = UI transitions and animations cut to an instant (base.css)
     gradients: false,       // false = buttons and title strips filled flat, bevels kept (tokens.css)
+    logoGradient: true,     // false = the logo's box filled flat too (header.css); up to 0.7.6 part of `gradients` (see normalize)
     noteFlash: false,       // experimental: tab numbers flash during playback (page-flash.js)
     flashLyrics: true,      // Note flash: the words under the tab too
     immerse: false,         // experimental: a button on the page that zooms in on the bars being played (page-immerse.js)
@@ -63,7 +64,7 @@
     immerseStyle: ['pages', 'scroll'],
     flashColor: ['orange', 'pink', 'theme', 'custom']
   };
-  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'noteFlash', 'flashLyrics', 'immerse', 'immerseView', 'immerseHint'];
+  const BOOLEANS = ['showAuthor', 'navCollapsed', 'paneMinimized', 'videoCollapsed', 'keepOpen', 'animations', 'gradients', 'logoGradient', 'noteFlash', 'flashLyrics', 'immerse', 'immerseView', 'immerseHint'];
   const COLORS = ['accentCustom', 'flashCustom'];
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
   // Mirror of the last-known settings in the page's localStorage. It is read
@@ -146,7 +147,10 @@
   }
 
   function normalize(raw) {
-    const s = { ...DEFAULTS, ...(raw || {}) };
+    const s = { ...DEFAULTS };
+    for (const key of Object.keys(DEFAULTS)) if (raw && raw[key] !== undefined) s[key] = raw[key];
+    // Up to 0.7.6 Gradient: Off flattened the logo too: for whoever chose that, it stays flat.
+    if (raw && raw.gradients === false && raw.logoGradient === undefined) s.logoGradient = false;
     s.enabled = s.enabled !== false;
     for (const key of BOOLEANS) s[key] = typeof s[key] === 'boolean' ? s[key] : DEFAULTS[key];
     for (const [key, allowed] of Object.entries(VALID)) if (!allowed.includes(s[key])) s[key] = DEFAULTS[key];
@@ -207,6 +211,7 @@
     if (s.showAuthor) list.push('sc-show-author');
     if (!s.animations) list.push('sc-no-motion');
     if (!s.gradients) list.push('sc-flat');
+    if (!s.logoGradient) list.push('sc-logo-flat');
     if (s.logo !== 'auto') list.push(`sc-logo-${s.logo}`);
     if (s.noteFlash) {
       list.push('sc-note-flash');
@@ -1778,7 +1783,8 @@
 
   // 2. Source of truth + live updates.
   try {
-    chrome.storage.sync.get(DEFAULTS).then(apply, () => {});
+    // (everything stored, without the defaults: normalize tells them apart)
+    chrome.storage.sync.get(null).then(apply, () => {});
     // Welcome card: read everything stored, to tell a new user from one who
     // never changed a setting (see syncWelcome).
     chrome.storage.sync.get(null).then((stored) => {
