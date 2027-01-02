@@ -880,25 +880,26 @@
 
   // ---------------------------------------------------------------------------
   // Song lists (selectors.js: panels.songNames): anything in brackets, e.g.
-  // "(Revised)" or "(feat. ...)", is painted in the muted text color
+  // "(Revised)", "[Live]" or "(feat. ...)", is painted in the muted text color
   // (menus.css ::highlight(sc-brackets)). Like the tuning filter's matches it
   // leaves Songsterr's text nodes alone.
   // ---------------------------------------------------------------------------
   const SONG_NAMES = 'main[id^="panel-"] :is([data-field="name"], [data-field="artist"], [class*="_selectionName"] span)';
+  const BRACKETS = { ')': '(', ']': '[', '\uff09': '\uff08', '\u3011': '\u3010' };   // and the Japanese pairs
   let bracketsDirty = true;   // set by the observer
 
   // [from, to] of every bracketed part; brackets inside brackets belong to the
-  // outer pair, and one that is never closed doesn't count.
+  // outer pair, and one without its partner doesn't count.
   function bracketParts(text) {
     const parts = [];
-    const open = [];
+    const open = [];   // where the brackets not closed yet are
     for (let i = 0; i < text.length; i++) {
-      if (text[i] === '(' || text[i] === '\uff08') open.push(i);
-      else if ((text[i] === ')' || text[i] === '\uff09') && open.length) {
-        const from = open.pop();
-        while (parts.length && parts[parts.length - 1][0] > from) parts.pop();
-        parts.push([from, i + 1]);
-      }
+      if (Object.values(BRACKETS).includes(text[i])) open.push(i);
+      const from = BRACKETS[text[i]] ? open.findLastIndex((at) => text[at] === BRACKETS[text[i]]) : -1;
+      if (from === -1) continue;
+      const [start] = open.splice(from);
+      while (parts.length && parts[parts.length - 1][0] > start) parts.pop();
+      parts.push([start, i + 1]);
     }
     return parts;
   }
