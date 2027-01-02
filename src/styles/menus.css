@@ -1473,10 +1473,10 @@ html.sc-enabled #inbox-popup {
  * to use this shortcut", "Saved", errors). Songsterr's 20px-radius pills in
  * a solid kind color become square panels on the window surface; the kind
  * color (info / success / warn / error) moves to a strip on the left and
- * the icon. A click anywhere closes them. The old-draft banner in the editor
- * is the same component under its own id.
+ * the icon. A click anywhere closes them. The editor's old-draft banner and
+ * "Your new AI transcription is ready" are the same component under their own ids.
  * ------------------------------------------------------------------------- */
-html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) {
+html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"], [data-id="retab-choice"]) {
   --sc-note: var(--notification-info);
   min-height: 0;
   padding: 10px 14px;
@@ -1543,13 +1543,13 @@ html.sc-enabled :is([data-id="notification"], [data-id="stale-draft-banner"]) {
     background: var(--sc-note);
   }
 }
-/* The draft banner's Close does nothing to the draft: plain, not accent. */
-html.sc-enabled [data-id="stale-draft-banner"] [class*="_buttons"] > button#stale-draft-close {
+/* Close and "Not now" do nothing to the draft: plain, not accent. */
+html.sc-enabled [data-id] [class*="_buttons"] > button:is(#stale-draft-close, #retab-choice-later, #retab-choice-close) {
   border-color: var(--sc-border);
   background: var(--sc-btn-bg);
   color: var(--sc-text);
 }
-html.sc-enabled [data-id="stale-draft-banner"] [class*="_buttons"] > button#stale-draft-close:hover {
+html.sc-enabled [data-id] [class*="_buttons"] > button:is(#stale-draft-close, #retab-choice-later, #retab-choice-close):hover {
   background: var(--sc-btn-bg-hover);
 }
 
