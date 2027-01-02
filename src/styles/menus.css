@@ -548,7 +548,13 @@ html.sc-enabled [class*="_switchSlider"] {
 html.sc-enabled [class*="_switchSlider"]::before {
   border-radius: 1px;
   top: 2px;
+  left: 2px;
   box-shadow: inset 0 1px 0 var(--sc-highlight), 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+/* On: Songsterr places the knob for a switch without our 1px border */
+html.sc-enabled [class*="_switchInput"]:checked + [class*="_switchSlider"]::before {
+  top: 2px;
+  left: 20px;
 }
 
 /* Colored icon tiles in Settings / Account rows. */
